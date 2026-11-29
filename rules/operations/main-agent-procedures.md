@@ -111,6 +111,10 @@ A premise is verified only when external evidence (docs, spec, source, runtime p
 Similar-issue search before ready:
 Just before promoting an issue from memo/forming to ready, and just before creating an issue directly at ready, search for similar issues and past judgments (retrieval path = `skills/evolution-judgment-learning/SKILL.md`). Similar issue found -> append to or fold into the existing issue instead of keeping both. Past judgment found -> carry it into this issue's premise. Creating a memo issue runs no search.
 
+Record confirmed related issues from this search under `## Related Issues` in the body, each with a link, relation and brief explanation; link decision comments or PRs directly when useful. Relations: `similar`, `previously-solved`, `failed-approach`, `supersedes` (this issue replaces the target), `depends-on` (this issue relies on the target). Do not add unrelated or weakly inferred candidates or force an empty section. Inspect the body or judgment record; a closed state alone does not establish success, failure, or their reason. For execution waits also record GitHub `blockedBy` and keep the descriptions consistent.
+
+Implementer intake = `skills/task-subagent-delegation/SKILL.md` Implementer intake. Judgment comments and current conclusions = `rules/task/task.md` Task Issue Rules.
+
 Memo maturity is a valid resting state. A memo issue's promotion to forming/ready is judged here, when the issue itself is the focus — not at the moment the memo was created (Issue format above).
 
 </issue-maturity>
@@ -213,6 +217,7 @@ Review basis:
 
 Self-review procedure (all modes):
   That agent reviews the PR diff against issue requirements (see `skills/task-pr-review-judgment/SKILL.md`).
+  The final self-reviewer checks the records of relations and judgments discovered during this work and updates the issue links, conclusions and evidence as needed.
   self-review pass -> post formal review record (Self-review formal record below) -> proceed to mode-specific human gate.
   self-review fail -> fix and recommit (restart [CI Loop]).
 

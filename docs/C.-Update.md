@@ -173,7 +173,7 @@ api モードが clone モードと違うのはソースの取得元だけであ
   - 必要なら subdir を作成
   - ソースをそのままコピー（ソースは既に Claude Code skill frontmatter を含む）
   - ソースタグが一致する場合はスキップ
-- 古い skills の削除: `.claude/skills/` 配下で LI_PLUS_REPO/skills/ に存在しない `<name>/` ディレクトリは再帰削除
+- 古い skills の削除: `.claude/skills/` 配下で LI_PLUS_REPO/skills/ に存在せず、かつ `<name>/SKILL.md` の frontmatter に `layer:` キーを持つ（= Li+ が置いた）`<name>/` ディレクトリは再帰削除。`SKILL.md` を持たない、または frontmatter に `layer:` キーを持たないディレクトリは Li+ のものではないため触れない（ハーネスが生成したスキルやユーザー作成のスキルを残す）
 
 注意: Claude Code の skill 探索は `.claude/skills/` 配下の subdir を辿らない。skill 名は flat 階層で一意である必要があり、レイヤー属性は skill 名の接頭辞規約で表現する（例: `evolution-judgment-learning`）。
 
@@ -280,7 +280,7 @@ Codex ホストでは Phase 4 claude branch と同型に adapter / rules / skill
 - 4c.3 と同型だが、Codex ネイティブの skill 配置は `.agents/skills/`（`.claude/skills/` ではない）
 - `{workspace_root}/.agents/skills/` が存在しなければ作成
 - LI_PLUS_REPO の `skills/<name>/SKILL.md` を **flat** に走査し、`.agents/skills/<name>/SKILL.md` へそのままコピー（ソースタグ一致でスキップ）
-- 古い skills の削除: `.agents/skills/` 配下で LI_PLUS_REPO/skills/ に存在しない `<name>/` ディレクトリは再帰削除
+- 古い skills の削除: `.agents/skills/` 配下で LI_PLUS_REPO/skills/ に存在せず、かつ `<name>/SKILL.md` の frontmatter に `layer:` キーを持つ（= Li+ が置いた）`<name>/` ディレクトリは再帰削除。判定は 4c.3 と同一で、`SKILL.md` を持たない、または `layer:` キーを持たないディレクトリには触れない
 
 **4x.3. hooks の bootstrap**
 

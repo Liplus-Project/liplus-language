@@ -117,8 +117,9 @@ class RulesInstallationTest(unittest.TestCase):
         old = self.rules / CHARACTER
         self.config.write_bytes(b'developer_instructions = ""\n')
         original = self.config.read_bytes()
-        for content in (lin_lay, lin_lay.replace(b"\n", b"\r\n")):
-            with self.subTest(crlf=b"\r\n" in content):
+        pre_tag_wrap = lin_lay.replace(b"<characters>\n\n", b"").replace(b"\n\n</characters>\n", b"\n")
+        for content in (lin_lay, lin_lay.replace(b"\n", b"\r\n"), pre_tag_wrap):
+            with self.subTest(content=content[:60] + content[-20:]):
                 old.write_bytes(content)
                 result = install(self.source, self.workspace, self.config, "disabled", apply=True)
                 self.assertFalse(old.exists())

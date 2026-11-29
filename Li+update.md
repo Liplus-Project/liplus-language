@@ -516,7 +516,7 @@ grant trust in the GUI. See `docs/D.-Installation.md` for the step-by-step.
   or modified files stop installation without mutation. Native execution-policy
   files and unrecorded additional rules are preserved. An old character rule
   byte-identical (line endings aside) to the current or an earlier distributed
-  template, the Lin/Lay pair included, can be backed up and removed after native read-back;
+  template can be backed up and removed after native read-back;
   a custom copy already preserved verbatim in effective native instructions
   can also be backed up and retired. Divergent custom content requires
   preservation/ownership resolution before removal.

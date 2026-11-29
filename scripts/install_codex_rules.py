@@ -18,6 +18,7 @@ MANIFEST = "liplus-rules.json"
 # SHA-256 (LF line endings) of character templates distributed by earlier tags.
 # A copy matching one is distributed text, not a user customization (#2254).
 PREVIOUS_CHARACTER_TEMPLATES = frozenset({
+    "5b4640324735f908ace1429f0776b7f205c9abf9d2a1effacdae24ecd9507323",  # Lin/Lay pair, pre-tag-wrap
     "a847888b791e0788ac0c34d92434905ffd4c79017ebde7789f95e954d2594771",  # Lin/Lay pair
 })
 

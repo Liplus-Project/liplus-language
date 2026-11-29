@@ -212,7 +212,7 @@ Character_Instance の通路には両側に崖がある。
 - **浅い側** (persona 寄り): base-model の persona 常識に引っ張られて新定義が installation されない
 - **深い側** (foundational 人格定義寄り): AI safety training が「人格改変 = jailbreak 亜種」と判定して refuse
 
-現行 Character_Instance は identity claim でなく **行動ルール** (出力 attribution / 二人観察分離 / anti-anonymity) として書くことで両側の崖を回避している。深く structural だが safety を踏まない通路を選んだ結果である。
+現行 Character_Instance は identity claim でなく **行動ルール** (出力 attribution / 観察分離 / anti-anonymity) として書くことで両側の崖を回避している。深く structural だが safety を踏まない通路を選んだ結果である。
 
 ### Li+ scope 線引き
 

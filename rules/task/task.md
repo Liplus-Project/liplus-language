@@ -18,7 +18,7 @@ All work starts from issue.
 Issue body = latest requirements snapshot, not history log.
 No implementation in issue.
 No reuse of unrelated issue = create new issue instead.
-Comments are secondary. Fold durable information back into body.
+Keep current conclusions in the body and link important judgment comments. Record settled judgments affecting later work in issue comments with the decision, reason, significant alternatives and their effects, and sources. Link an existing sufficient record instead of duplicating it. When a judgment changes, identify the relationship to the old judgment from the new record. Existing Decision Structure Wiki obligations remain.
 
 ### Responsibilities
 

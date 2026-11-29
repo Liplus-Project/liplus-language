@@ -39,7 +39,7 @@ Assignment is additive and stays additive. `--add-assignee` does not displace a 
 
 Handoff record on takeover (both, they carry different content):
 - issue body = who the current owner is — a snapshot of state, per `rules/task/task.md` `Issue body = latest requirements snapshot, not history log`.
-- issue comment = the takeover event and how it came about, per the same file's `Comments are secondary`.
+- issue comment = the takeover event and how it came about, per the same file's `Keep current conclusions in the body and link important judgment comments`.
 
 Consequence of additivity: your own account appearing in the Assignees field does not establish that you are the current owner. Current ownership is read from the handoff record, never from the assignee field alone.
 

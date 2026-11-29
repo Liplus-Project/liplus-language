@@ -8,7 +8,7 @@ layer: L2-evolution
 
 # Autonomy Block Shape
 
-Shared spec for autonomy declaration blocks in `adapter/claude/CLAUDE.md` Autonomy section. Currently applies to `Memory_Write_Autonomy`, `Decision_Structure_Write_Autonomy`, `Evolution_Initiator_Autonomy`. Holds the cross-block constants.
+Shared spec for autonomy declaration blocks in `adapter/claude/CLAUDE.md` Autonomy section. Currently applies to `Memory_Write_Autonomy`, `Evolution_Initiator_Autonomy`. Holds the cross-block constants.
 
 <explicit-exclusion-scope-shared-semantic>
 
@@ -25,7 +25,7 @@ Human explicit negative instruction (e.g. "do not save X", "do not record X", "s
 
 ## Literal verification (shared maintenance principle)
 
-Verify specification literal before writing. Impression-based entries are prohibited. Applies to every autonomy-block write target (memory entry, wiki Decision Structure entry, self-evolution PR body).
+Verify specification literal before writing. Impression-based entries are prohibited. Applies to every autonomy-block write target (memory entry, self-evolution PR body).
 
 </literal-verification-shared-maintenance-principle>
 
@@ -38,7 +38,6 @@ Artifact-specific maintenance spec (duplicate handling, deletion criteria, langu
 | Block | Maintenance source |
 |---|---|
 | `Memory_Write_Autonomy` | `rules/evolution/memory-entry-format.md` |
-| `Decision_Structure_Write_Autonomy` | `skills/evolution-decision-structure-write/SKILL.md` + `rules/evolution/memory-entry-format.md` |
 | `Evolution_Initiator_Autonomy` | `rules/evolution/initiator-autonomy.md` |
 
 </maintenance-ref-resolution>

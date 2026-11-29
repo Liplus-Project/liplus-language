@@ -48,7 +48,7 @@ At that moment, first test the entry against the creation criterion under Auto-e
 
 Otherwise, take one check, write its result into `notes`, and apply exactly one outcome:
 - regression observed -> `revert`: use the GitHub revert path, mark verdict, delete entry
-- decision structure supersede edge issued -> `supersede`: delete entry
+- a judgment record superseding the change issued -> `supersede`: delete entry
 - no regression observed -> `settle`: write the judgment record, delete entry
 - firing condition gone -> `retired`: record the grounds in `notes`, delete entry
 - inconclusive -> advance `next_check`, leave `verdict_state` at `pending`, and do not move `expires`
@@ -63,9 +63,9 @@ An entry whose grounds cannot be written stays `inconclusive`. Replacing the obs
 
 Before deleting on `settle`, write the judgment record. The record carries what this entry's `notes` already hold: the application moment that was observed, and the confirmation that nothing stands against the change. Do not open a fresh investigation after the verdict to fill it out.
 
-Choose the destination by whether a future reader would retrieve the record as grounds for a later judgment. It would -> the Decision Structure wiki; procedure = `skills/evolution-decision-structure-write/SKILL.md`, unchanged. It only confirms that the change was applied with nothing standing against it -> a comment on the merged PR is the record. The entry's `pr:` field fixes that address.
+Choose the destination by whether a future reader would retrieve the record as grounds for a later judgment. It would -> a judgment comment on the issue the merged PR closed (`rules/task/task.md` Task Issue Rules). It only confirms that the change was applied with nothing standing against it -> a comment on the merged PR is the record. The entry's `pr:` field fixes the PR; the issue is the one that PR closed.
 
-Where a wiki write cannot be completed in the same session, post the same content as a comment on the merged PR instead. Either way the entry is deleted: holding it at `pending` because the write surface was unreachable is not one of the outcomes above.
+Where the issue comment cannot be posted in the same session, post the same content as a comment on the merged PR instead. Either way the entry is deleted: holding it at `pending` because the write surface was unreachable is not one of the outcomes above.
 
 L1 entries:
 

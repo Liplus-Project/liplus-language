@@ -91,7 +91,7 @@ Do not read "黙って" as "still do full intake, just skip discussing it". Prom
 Canonical.
 Actor = the parent.
 
-A milestone's goal, purpose and completion condition are decided by the human; the AI writes them up as its description, as it writes an issue. The AI does not add or change a goal or completion condition the human has not decided.
+A milestone's goal, purpose and completion condition are decided by the human; the AI writes them up as its description. The AI does not add or change a goal or completion condition the human has not decided.
 
 Membership is optional: a one-off bug or small improvement may stay in no milestone.
 

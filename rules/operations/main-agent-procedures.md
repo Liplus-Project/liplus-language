@@ -91,9 +91,9 @@ Do not read "黙って" as "still do full intake, just skip discussing it". Prom
 Canonical.
 Actor = the parent.
 
-A milestone's description (goal, purpose, completion condition) is written by the human; the AI does not edit it. An AI proposal to change how the goal splits or what completes it goes into an issue in that milestone or a comment on one, and the human carries it into the description.
+A milestone's description (goal, purpose, completion condition) is written by the human; the AI does not edit it. An AI proposal to change how the goal splits or what completes it goes into an issue in that milestone or a comment on one.
 
-Membership is optional. A one-off bug or small improvement may stay in no milestone; an issue in no milestone is the backlog as it stands, and no placeholder milestone holds it.
+Membership is optional: a one-off bug or small improvement may stay in no milestone.
 
 The AI may file an issue the milestone's goal needs and put it in that milestone. The milestone closes when the human has judged its completion condition met.
 

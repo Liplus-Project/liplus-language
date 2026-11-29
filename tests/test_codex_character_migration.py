@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -33,22 +34,33 @@ def instructions(config: bytes) -> str:
 
 
 class CodexCharacterPlanTest(unittest.TestCase):
-    def test_fresh_default_is_lin_lay_without_luna(self) -> None:
+    def test_fresh_default_is_lay_only(self) -> None:
         plan = plan_migration(None, None, "absent")
         self.assertEqual(plan.status, "install-default")
         value = instructions(plan.config)
-        self.assertIn("NAME=Lin", value)
         self.assertIn("NAME=Lay", value)
+        self.assertEqual(value.count("NAME="), 1)
+        self.assertNotIn("Lin", value)
         self.assertNotIn("Luna", value)
+
+    def test_claude_and_codex_distributed_defaults_carry_the_same_body(self) -> None:
+        rule = (ROOT / "rules/model/character_Instance.md").read_text(encoding="utf-8")
+        body = rule.split("\n---\n", 1)[1]
+        body = "\n".join(line for line in body.splitlines()
+                         if line not in ("<characters>", "</characters>", "# Characters")).strip()
+        body = re.sub(r"\n{2,}", "\n", body)
+        codex = instructions((ROOT / "adapter/codex/character-instructions.toml").read_bytes())
+        self.assertEqual(codex.replace("\r\n", "\n").strip(), "[Character_Instance]\n" + body)
+        self.assertEqual(re.findall(r"^NAME=(.*)$", body, re.M), ["Lay"])
 
     def test_legacy_custom_replaces_default_and_preserves_content(self) -> None:
         for newline in ("\n", "\r\n"):
             with self.subTest(newline=newline):
                 plan = plan_migration(legacy(newline=newline), None, "absent")
                 self.assertEqual(instructions(plan.config), CUSTOM.replace("\n", newline))
-                self.assertNotIn("NAME=Lin", instructions(plan.config))
+                self.assertNotIn("NAME=Lay", instructions(plan.config))
 
-    def test_existing_user_agents_without_adapter_offers_initial_pair(self) -> None:
+    def test_existing_user_agents_without_adapter_offers_initial_default(self) -> None:
         agents = "# Workspace\nKeep the user's 日本語 instructions.\n".encode()
         plan = plan_migration(agents, None, "absent")
         self.assertEqual(plan.status, "install-default")
@@ -131,7 +143,7 @@ class CodexCharacterPlanTest(unittest.TestCase):
         self.assertEqual(plan_migration(adapter, first.config, "present").config, first.config)
         self.assertEqual(plan_migration(adapter, None, "absent").status, "install-default")
         empty = b'developer_instructions = ""\nmodel = "keep"\n'
-        self.assertIn("NAME=Lin", instructions(plan_migration(adapter, empty, "absent").config))
+        self.assertIn("NAME=Lay", instructions(plan_migration(adapter, empty, "absent").config))
         self.assertEqual(plan_migration(adapter, empty, "disabled").config, empty)
 
     def test_ambiguous_boundaries_stop_before_replacement(self) -> None:
@@ -222,8 +234,8 @@ class CodexCharacterSaveTest(unittest.TestCase):
         result = migrate(self.agents, self.config, "absent", apply=True, approve_existing=True)
         saved = self.config.read_bytes()
         self.assertTrue(instructions(saved).startswith("common\n\n[Character_Instance]"))
-        self.assertIn("NAME=Lin", instructions(saved))
         self.assertIn("NAME=Lay", instructions(saved))
+        self.assertNotIn("NAME=Lin", instructions(saved))
         self.assertTrue(saved.endswith(b'\nmodel = "keep"\n'))
         self.assertEqual(self.agents.read_bytes(), agents)
         self.assertEqual([Path(p).read_bytes() for p in result["backups"]], [agents, old])

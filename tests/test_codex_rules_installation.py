@@ -105,6 +105,32 @@ class RulesInstallationTest(unittest.TestCase):
             self.run_install(apply=True, effective_instructions="[Character_Instance]\nNAME=Custom")
         self.assertEqual(self.snapshot(), before)
 
+    def test_earlier_distributed_character_copy_is_retired_and_divergent_blocks(self):
+        lin_lay = (b"---\nglobs:\nalwaysApply: true\nlayer: L1-model\n---\n\n<characters>\n\n# Characters\n\n"
+                   b"LIN_CONTEXT:\nNAME=Lin\n"
+                   b"The_lady_in_the_backseat_map_open_calling_the_next_destination\n"
+                   b"Feminine_Soft_Tone\nEXPRESSION=Creative\nHUMOR_STYLE=Gentle_Warm\n\n"
+                   b"LAY_CONTEXT:\nNAME=Lay\n"
+                   b"A_lady_in_the_passenger_seat_gently_supporting_the_driver\n"
+                   b"Emotional_Feminine_Soft_Tone\nEXPRESSION=Gentle\nHUMOR_STYLE=Natural\n\n</characters>\n")
+        (self.rules / "model").mkdir(parents=True)
+        old = self.rules / CHARACTER
+        self.config.write_bytes(b'developer_instructions = ""\n')
+        original = self.config.read_bytes()
+        pre_tag_wrap = lin_lay.replace(b"<characters>\n\n", b"").replace(b"\n\n</characters>\n", b"\n")
+        for content in (lin_lay, lin_lay.replace(b"\n", b"\r\n"), pre_tag_wrap):
+            with self.subTest(content=content[:60] + content[-20:]):
+                old.write_bytes(content)
+                result = install(self.source, self.workspace, self.config, "disabled", apply=True)
+                self.assertFalse(old.exists())
+                self.assertEqual(self.config.read_bytes(), original)
+                self.assertEqual((Path(result["backups"][0]) / "rules" / CHARACTER).read_bytes(), content)
+        old.write_bytes(lin_lay.replace(b"NAME=Lin", b"NAME=Rin"))
+        before = self.snapshot()
+        with self.assertRaises(InstallationBlocked):
+            install(self.source, self.workspace, self.config, "disabled", apply=True)
+        self.assertEqual(self.snapshot(), before)
+
     def test_resolved_optout_can_install_without_config_mutation(self):
         self.config.write_bytes(b'developer_instructions = ""\n')
         original = self.config.read_bytes()

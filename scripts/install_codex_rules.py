@@ -15,6 +15,12 @@ from codex_output_style import load
 
 CHARACTER = "model/character_Instance.md"
 MANIFEST = "liplus-rules.json"
+# SHA-256 (LF line endings) of character templates distributed by earlier tags.
+# A copy matching one is distributed text, not a user customization (#2254).
+PREVIOUS_CHARACTER_TEMPLATES = frozenset({
+    "5b4640324735f908ace1429f0776b7f205c9abf9d2a1effacdae24ecd9507323",  # Lin/Lay pair, pre-tag-wrap
+    "a847888b791e0788ac0c34d92434905ffd4c79017ebde7789f95e954d2594771",  # Lin/Lay pair
+})
 
 
 class InstallationBlocked(ValueError):
@@ -120,11 +126,14 @@ def install(source: Path, workspace: Path, config: Path, native_state: str, *,
                              and character_preserved(existing, instructions))):
                 raise InstallationBlocked("A managed rule was modified; preserve it before updating")
         elif existing is not None and existing != target:
-            # A byte-identical distributed character copy can be retired after
-            # native read-back. A saved custom copy can be retired; divergent content needs preservation.
+            # A byte-identical distributed character copy (current or earlier
+            # template) can be retired after native read-back. A saved custom
+            # copy can be retired; divergent content needs preservation.
             template = source / CHARACTER
+            normalized = existing.replace(b"\r\n", b"\n")
             if relative != CHARACTER or not (
-                    (template.is_file() and existing == template.read_bytes())
+                    (template.is_file() and normalized == template.read_bytes().replace(b"\r\n", b"\n"))
+                    or digest(normalized) in PREVIOUS_CHARACTER_TEMPLATES
                     or (native_state in ("present", "style") and character_preserved(existing, instructions))):
                 raise InstallationBlocked("An unowned rule conflicts with the installation")
         if existing != target:

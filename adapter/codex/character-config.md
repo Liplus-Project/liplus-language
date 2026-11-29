@@ -25,7 +25,7 @@ including false. Pullcept sets only this stem, not a body, for its account. One
 selected body replaces the default body; it is not appended to it. Empty override
 uses project selection. CLI `--style` takes precedence over the environment.
 No H1/persona name in the body is used as a selector. Luna is not a distributed
-default. Lin/Lay remains the initial opt-in template in
+default. Lay remains the initial opt-in template in
 `adapter/codex/character-instructions.toml` for the legacy bootstrap path.
 
 ## Artifact bytes and frontmatter

@@ -1,7 +1,9 @@
 # 判断構造レイヤー（Decision Structure）
 
 判断構造レイヤーは、要求仕様書（1-6）やユーザー向けドキュメント（A-D）とは異なる第三の用途を持つ。
-**実体エントリ（`<topic>.md` 形式の kebab-case ファイル名）は GitHub Wiki に格納される**。本ファイル（`docs/Decision-Structure.md`）はそのレイヤーの運用仕様としての index に専属する。
+**実体エントリ（`<topic>.md` 形式の kebab-case ファイル名）は GitHub Wiki に格納される**。本ファイル（`docs/Decision-Structure.md`）はそのエントリの index に専属する。
+
+**新しい書き込みは行わない（#2257）。** 固まった判断の一次記録は issue のコメントである（`rules/task/task.md` の Task Issue Rules）。既存のエントリは消さず、読むだけのものとして残す。エントリの追加・編集・削除はせず、issue へ一括で移すこともしない。
 
 ---
 
@@ -12,69 +14,41 @@
 > issue、docs、commit message は判断の履歴と根拠の外部記憶として機能する。
 > 外部記憶が記録するのは判断であり、一次情報ではない。
 
-判断構造レイヤーは、この外部記憶の原則に基づく。
-セッションをまたぐと消える判断知を蓄積する。
+判断構造レイヤーは、この外部記憶の原則に基づき、セッションをまたぐと消える判断知を #2257 まで蓄積してきた。
 
-**履歴 (log) ではなく構造 (structure) である**: Decision Structure は時間順 append-only の log ではない。判断ノード (state 形エントリ) と supersede / depend / conflict edge による意味グラフであり、volume は refine / replace で安定する。維持運用は refactor (normal operation) として扱う。
+**履歴 (log) ではなく構造 (structure) である**: Decision Structure は時間順 append-only の log ではない。判断ノード (state 形エントリ) と supersede / depend / conflict edge による意味グラフである。
 
-実体エントリは GitHub Wiki にあり、`github-rag-mcp >= v0.8.5` の wiki indexing 経由で RAG-MCP のセマンティック検索対象に入る（書くだけで検索される）。
+実体エントリは GitHub Wiki にあり、`github-rag-mcp >= v0.8.5` の wiki indexing 経由で RAG-MCP のセマンティック検索対象に入る。
 
-書き味は wiki の casual write（PR ceremony 不要、git push 直接）に乗る。仕様書（1-6 / A-D）の write は重い PR フローに残し、判断構造の write は軽量に保つ非対称設計。
+書き込みを止めた理由は、同じ判断を Wiki と issue の二か所に書く状態をなくすためである。#2251 で確定判断を issue のコメントに残す規則が入り、Wiki への書き込み義務と重なっていた。
 
-`docs/Decision-Structure.md`（本ファイル）はレイヤー運用仕様の固定 index として docs/ 側に残し、`adapter/claude/hooks/on-session-start.sh` が cold-start synthesis material として head を emit する経路を維持する。
-
----
-
-## 蓄積条件（いつ書くか）
-
-以下のいずれかに該当するとき、判断構造を wiki に追記または新規作成する：
-
-- 設計上の分岐で選択肢を比較し、理由をもって一方を選んだとき
-- アプローチを試して失敗し、原因が判明したとき
-- 前提を検証し、結果が確定したとき（成功・失敗を問わない。ただし self-evolution observation entry の `settle` は、置き場所を `skills/evolution-observation-entry/SKILL.md` に従って選ぶ）
-- 複数セッションにわたって同じ調査を繰り返していることに気づいたとき
-
-書かないもの：
-- 時間で変わる事実（API仕様、ライブラリのバージョン挙動）→ 鮮度問題があるため都度調査する
-- issue や commit body に既に書かれている判断 → 重複を避ける
-- 自明な選択（選択肢が実質一つしかないもの）
+`docs/Decision-Structure.md`（本ファイル）は index として docs/ 側に残し、`adapter/claude/hooks/on-session-start.sh` が cold-start synthesis material として head を emit する経路を維持する。
 
 ---
 
-## エントリ shape (state-form 推奨)
+## エントリ shape
 
-新規エントリは state 形で記述する:
+多くのエントリは state 形で書かれている:
 
 - **Question** = どの問いに対する判断か
 - **Current resolution** = 現在の答え (state、現在形)
 - **Edges** = supersede / depend / conflict edge の宣言
 
-state 形は時間順 implicit ordering ではなく現在 state を主語にする。判断は時間とともに refine / replace されるため、最新 state が「今どう判断しているか」を直接表すほうが読み手に効く。詳細は `skills/evolution-decision-structure-write/SKILL.md` を参照。
-
-既存エントリは遡及書き換えしない。新規エントリと既存 entry の意味更新時に state 形を用いる（forward guidance）。
-
----
-
-## 書く前の振り分け（対象リポジトリと要件仕様）
-
-本文を書く前に、二つの問いで書く内容を振り分ける。
-
-- **誰の判断か**：判断記録（Question / Current resolution / 根拠 / Edges）は、どのリポジトリについての判断であっても本 wiki の Decision Structure に置く。判断グラフは単一に保ち、リポジトリごとに分けない。entry を持つ wiki のリポジトリ以外が対象の判断では、本文冒頭に `Target repository: <owner>/<repo>` を 1 行で明記する
-- **判断記録か要件仕様か**：実装が満たすべき条件（契約・順序・データ形・success oracle など）は要件仕様である。entry には書かず、対象リポジトリの `docs/` に置き（docs/ が正本、`rules/operations/operations.md`）、entry からそこへリンクする。対象リポジトリの `docs/` にまだ無いときは、そのリポジトリに追加の issue を立て、entry からはその issue にリンクする
-
-振り分けは今回の書き込みが加える内容に適用する。既存 entry を掃き出して一括移動することはしない。手順は `skills/evolution-decision-structure-write/SKILL.md` の Procedure を参照。
+state 形を持たない古いエントリ（event 形）もある。どちらも書き換えない。
 
 ---
 
 ## Edge taxonomy (primary edge vocabulary)
 
-state 形エントリは適用可能な edge を declare することが推奨される。primary edge は 3 種:
+state 形エントリが declare する primary edge は 3 種:
 
-- **supersedes** = この判断は別 entry の判断を置き換える。旧 entry は graph に残る（削除しない）が、検索路は最新 entry に集まる
+- **supersedes** = この判断は別 entry の判断を置き換える。旧 entry は graph に残るが、検索路は最新 entry に集まる
 - **depends on** = この判断は別 entry の判断を前提とする。前提が崩れた場合は本判断も再評価対象になる
 - **conflicts with** = この判断は別 entry の判断と一部または全体で矛盾する。未解決の論点を可視化する surface
 
-edge は前方リンク（本 entry から相手 entry へのリンク）として書く。逆方向のリンクは次回 wiki sync の cross-reference integrity check で整合性が観測される。
+edge は前方リンク（本 entry から相手 entry へのリンク）として書かれている。逆方向のリンクの整合性は wiki sync の cross-reference integrity check が観測する。
+
+既存エントリの判断を後から置き換える判断は、エントリを足して edge を張るのではなく、issue のコメントに記録し、その記録の中で旧判断（エントリ）との関係を示す（`rules/task/task.md` の Task Issue Rules）。
 
 ---
 
@@ -90,38 +64,14 @@ edge は前方リンク（本 entry から相手 entry へのリンク）とし�
 
 ---
 
-## メンテナンス (refactor framing)
-
-判断構造は構造体である。削除や統合は「履歴を消すこと」ではなく「構造を refactor すること」として normal operation の中に位置づける。
-
-**supersede via link を上書きより positive default として優先する**。既存 entry が無効化された場合、旧 entry を削除するのではなく新 entry を立て、旧 entry に supersede edge を張る。検索路は最新 entry に集まりつつ、graph 構造は維持される。
-
-削除条件（条件に該当する場合のみ）：
-
-- 前提が変わり、記録された判断の根拠が無効になったとき
-- 対象の機能やコードが削除され、判断自体が無意味になったとき
-- 要求仕様書に統合され、独立した記録として残す必要がなくなったとき
-
-これらは「履歴を抹消する」ではなく「structure が更新された結果として旧ノードを撤去する」操作である。条件未充足の状態で「念のため消す」ことはしない。
-
-wiki 上のファイルは git history に残るので、削除しても reflog 経由で復元可能。
-
-タイトル（ファイル名）の変更も自由化されている。整理整頓の一環としてエントリ名を rename する場合は、`git mv old-slug.md new-slug.md` + 全 entry の cross-reference 追従 + `_Sidebar.md` の slug 更新 + 本 index 表の更新を 1 コミットで行う。broken cross-reference は `skills/operations-on-wiki-sync/SKILL.md` の Cross-reference integrity assertion が次回 wiki sync で検出する。
-
----
-
 ## ファイル命名と所在
 
 | ファイル | 所在 | 用途 |
 |----------|------|------|
-| `Decision-Structure.md` | docs/ + wiki | レイヤー運用仕様（本ファイル）。docs/ は cold-start hook 用、wiki は nav 用 |
+| `Decision-Structure.md` | docs/ + wiki | エントリの index（本ファイル）。docs/ は cold-start hook 用、wiki は nav 用 |
 | `<topic>.md` | wiki のみ | 個別の判断構造（kebab-case トピック名、prefix なし） |
 
-ファイル名は **kebab-case のトピック名のみ**（例: `wiki-sync-sidebar-integrity-check.md`）。順序を示す prefix は付けない。理由は以下:
-
-- 26 字上限の構造的天井を取り除く
-- トピックの整理整頓（rename / restructure）を自由化する
-- filesystem 順序ではなく本 index と `_Sidebar.md` で順序を明示する
+ファイル名は **kebab-case のトピック名のみ**（例: `wiki-sync-sidebar-integrity-check.md`）。順序を示す prefix は持たず、順序は本 index と `_Sidebar.md` が示す。
 
 wiki 内の閲覧は wiki sidebar の「判断構造」セクション、または `mcp__github-rag-mcp__search` の `type: "wiki_doc"` 経由。
 
@@ -266,6 +216,6 @@ wiki 内の閲覧は wiki sidebar の「判断構造」セクション、また�
 
 `skills/operations-on-wiki-sync/SKILL.md` の Post-release wiki sync は、docs/ → wiki の方向で同期する。所有は配置場所で決まり、`docs/` 直下のすべての `*.md` が docs/ 所有である。判断構造 entry（wiki 専属の kebab-case `<topic>.md` ファイル群）と `_Sidebar.md` は同名の counterpart を docs/ に持たないため、Wiki 専属の明示リストとして sync の delete 対象から外れ、copy 対象からも外れる。例外は `_Sidebar.md` の先頭部（`**判断構造**` 行より上）で、source は `docs/wiki/_Sidebar-head.md` であり sync がそこから copy する。wiki sidebar の「判断構造」セクション（同行からファイル末尾まで）は Wiki オーサリングのままで、sync は書かない。
 
-**本 index は、その明示リストの source でもある。** sync は本ファイルが持つ wiki link target から entry の slug を抽出して Wiki 専属集合を組む。ゆえに `docs/` にも本 index にも無い Wiki ページは unclassified となり、削除されずに人間へエスカレートされる。`skills/evolution-decision-structure-write/SKILL.md` は entry を Wiki へ先に push し、本 index の更新を後続の main repo PR に載せるため、その間の entry は unclassified として上がる。これは異常ではなく、削除ではなく確認へ倒す設計上の既定動作である。
+**本 index は、その明示リストの source でもある。** sync は本ファイルが持つ wiki link target から entry の slug を抽出して Wiki 専属集合を組む。ゆえに `docs/` にも本 index にも無い Wiki ページは unclassified となり、削除されずに人間へエスカレートされる。本 index に行が欠けている entry は unclassified として上がり、削除ではなく確認へ倒れる。修復先は本 index の当該行である。
 
 `docs/Decision-Structure.md` 自身は docs/ 所有ファイルとして通常の sync flow に乗る（docs/ 側は cold-start hook の input、wiki 側は nav と運用仕様の表示）。index する entry がすべて Wiki 専属であることは、本ファイルの所有を変えない。

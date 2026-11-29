@@ -33,7 +33,7 @@ Persistent information has 4 promotion destinations:
 
 - **Li+ canonical rules (`rules/` / `skills/`)** = generic / structural, always-load value
 - **`docs/`** = project-level judgment / specification
-- **wiki (under `docs/Decision-Structure.md` index, kebab-case `<topic>.md`)** = judgment record (Decision Structure: state-form entries + supersede/depend/conflict edges)
+- **issue judgment comment (`rules/task/task.md` Task Issue Rules)** = judgment record
 - **deletion** = withdrawn / obsolete / already promoted into Li+
 
 </escalation-paths>

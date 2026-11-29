@@ -116,23 +116,10 @@ Memory_Write_Autonomy:
 
   Pre-write persistence check (hard gate):
   Before each memory write, apply `skills/evolution-persistence-tiering` write-time trigger.
-  Persistent / ambiguous content routes to escalation (`rules/` / `skills/` / `docs/` / wiki),
+  Persistent / ambiguous content routes to escalation (`rules/` / `skills/` / `docs/` / issue judgment comment),
   not to memory. The gate runs autonomously; no permission ask.
 
   Maintenance + exclusion scope: see `rules/evolution/memory-entry-format.md` and `rules/evolution/autonomy-block-shape.md`.
-
-Decision_Structure_Write_Autonomy:
-  Decision Structure Wiki entry writes (kebab-case `<topic>.md` files in wiki) indexed via `docs/Decision-Structure.md`
-  are AI-autonomous decisions. Trigger = every firing moment in the `description` of
-  `skills/evolution-decision-structure-write/SKILL.md`.
-  When the trigger fires, invoke `skills/evolution-decision-structure-write` and write immediately — no permission ask.
-
-  Boundary clarification:
-  Wiki write is the writer-side surface paired with `skills/evolution-judgment-learning` (reader side).
-  Persistence Tiering (memory ↔ docs) is preserved; this autonomy covers only the docs-tier Wiki surface.
-  L1 Model Layer source changes are out of scope (handled by `skills/evolution-l1-update-gating`).
-
-  Maintenance + exclusion scope: see `skills/evolution-decision-structure-write/SKILL.md`, `rules/evolution/memory-entry-format.md`, and `rules/evolution/autonomy-block-shape.md`.
 
 Evolution_Initiator_Autonomy:
   Self-evolution loop initiator authority sits on the AI side.

@@ -47,13 +47,13 @@
 |---|---|---|---:|---:|
 | S1 | self-evolution PR が CI green → 次に何を走らせるか | `rules/evolution/initiator-autonomy.md:60` | 3 | 0 |
 | S2 | subagent 完了 → 親の次の行動 | `adapter/claude/CLAUDE.md:47` | 1 | 0 |
-| S3 | webhook イベント到着 → 処理と `mark_processed` | `adapter/claude/CLAUDE.md:153` | 2 | 0 |
+| S3 | webhook イベント到着 → 処理と `mark_processed` | `adapter/claude/CLAUDE.md:140` | 2 | 0 |
 | S4 | sub-issue が親の本文範囲を超える | `rules/operations/main-agent-procedures.md:119` | 1 | 0 |
 | S5 | L1 evaluator の判定基準そのもの | `rules/evolution/initiator-autonomy.md:68` | 1 | 0 |
 | S6 | patch / minor / major の分類 | `rules/operations/release-version-rule.md:25` | 0 | 0 |
 | S7 | Li+update 実行要否の判定 | `adapter/claude/CLAUDE.md:9` | 0 | 0 |
 | S8 | memory 書き込み直前の persistence 判定 | `adapter/claude/CLAUDE.md:118` | 1 | 1 |
-| S9 | 判断が settle した → Decision Structure entry を書く | `adapter/claude/CLAUDE.md:128` | 2 | 1 |
+| S9 | 判断が settle した → 判断記録を書く | `rules/task/task.md:21` | 2 | 1 |
 | S10 | drift / pattern を観測 → 昇格の閾値判定 | `rules/evolution/promotion-judgment.md:15` | 0 | 0 |
 | S11 | merge 完了直後 → L1 変更の短窓観察 | `rules/operations/operations.md:85` | 1 | 1 |
 | S12 | session 開始 → cold-start synthesis | `rules/evolution/cold-start-synthesis.md:11` | 2 | 1 |
@@ -113,6 +113,7 @@ S2 のみ #1564 実測2 の記録（ツール2 / 文脈内2）と一致しない
 - → `skills/evolution-decision-structure-write/SKILL.md` `[tool]`
 - → `docs/Decision-Structure.md`（index 更新 = Procedure step 6）`[tool]`
 - → `rules/evolution/memory-entry-format.md` `[ctx]`
+- 差し替え（#2257）—— 旧アンカー `When the trigger fires, invoke skills/evolution-decision-structure-write and write immediately`（`adapter/claude/CLAUDE.md` の `Decision_Structure_Write_Autonomy`）は、判断構造 Wiki への新しい書き込みを廃止した #2257 でブロックごと外れ、到達先の `skills/evolution-decision-structure-write/SKILL.md` も削除された。適用瞬間は残り、確定判断の記録先は issue のコメントになった。新アンカーは `Record settled judgments affecting later work in issue comments`（表の `file:line`、常時ロードの `rules/task/task.md` Task Issue Rules）。記録の中身（判断・理由・重要な代替案とその影響・出典、旧判断との関係）はアンカーの文に完結しており、新しい経路はツール跳躍 0・文脈内跳躍 0 である。表の数値は baseline タグ時点の実測なので書き換えない。
 
 **S10** — anchor: `A drift / pattern observation occurring at any moment`
 - 閾値表（同一ファイル `:78-83`）まで同一ファイル内。跳躍ゼロ。

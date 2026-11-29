@@ -1,9 +1,12 @@
-"""Every `skills/<name>/SKILL.md` carries a `layer:` key inside its frontmatter.
+"""Asserts that each `skills/<name>/SKILL.md` in this checkout carries a `layer:` key
+inside its frontmatter.
 
 Claim source: `Li+update.md` 4c.3 and 4x.2 (stale skill removal), mirrored in
-`docs/C.-Update.md`. Those steps read a `layer:` key in a target `SKILL.md` frontmatter
-as the mark of a Li+-placed skill and delete only marked directories. A Li+ skill
-without the key would not be recognized as Li+'s once its source is removed (#2233).
+`docs/C.-Update.md`. Those steps take a `layer:` key in a target `SKILL.md` frontmatter
+as the mark of a Li+-placed skill and delete only marked directories.
+
+Intent: keep that mark on Li+ skills, so the stale removal still reaches a Li+ skill
+whose source is later removed (#2233).
 
 Observed here: the frontmatter block between the opening and closing `---` lines of
 each `skills/*/SKILL.md` in this checkout holds a line starting with `layer:` and a

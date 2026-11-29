@@ -245,7 +245,8 @@ Adapter, rules, skills, and hooks generation. Rules/skills generation doubles as
   - Create target subdirectory if needed.
   - Copy source verbatim (source already has Claude Code skill frontmatter).
   - If source tag matches: skip.
-- Remove stale skills: for each `<name>/` directory in `.claude/skills/` that no longer exists in LI_PLUS_REPO/skills/, recursively delete it.
+- Remove stale skills: for each `<name>/` directory in `.claude/skills/` that no longer exists in LI_PLUS_REPO/skills/ and whose `<name>/SKILL.md` frontmatter carries a `layer:` key (Li+-placed), recursively delete it.
+  A directory with no `SKILL.md`, or whose `SKILL.md` frontmatter has no `layer:` key, is not Li+'s: leave it untouched.
 
 Note: Claude Code's skill discovery does NOT recurse into subdirectories under `.claude/skills/`. Skill names must be unique at the flat level. Layer attribution is expressed via prefix convention in the skill name (e.g. `evolution-judgment-learning`).
 
@@ -544,7 +545,10 @@ grant trust in the GUI. See `docs/D.-Installation.md` for the step-by-step.
     the same `name` / `description` progressive-disclosure fields).
   - If source tag matches: skip.
 - Remove stale skills: for each `<name>/` directory in `.agents/skills/` that no
-  longer exists in LI_PLUS_REPO/skills/, recursively delete it.
+  longer exists in LI_PLUS_REPO/skills/ and whose `<name>/SKILL.md` frontmatter
+  carries a `layer:` key (Li+-placed), recursively delete it. A directory with no
+  `SKILL.md`, or whose `SKILL.md` frontmatter has no `layer:` key, is not Li+'s:
+  leave it untouched.
 
 Note: Codex skill discovery uses the flat `<name>/SKILL.md` layout (same as the
 Claude host). Skill auto-invocation is by `description` match with NO trust gate

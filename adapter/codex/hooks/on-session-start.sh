@@ -141,6 +141,28 @@ if [ -f "$CONFIG_FILE" ]; then
   LI_PLUS_MODE_VAL=$(sed -n 's/^[[:space:]]*LI_PLUS_MODE[[:space:]]*=[[:space:]]*\(.*\)$/\1/p' "$CONFIG_FILE" | head -n 1 | tr -d '\r' | sed 's/[[:space:]]*$//')
 fi
 
+# --- target repository (#2237) ---
+# Every GitHub call below asks the repository LI_PLUS_REPO names, so a seat on a
+# fork compares against its own tags. Mirrors the claude port, which holds the
+# accepted URL forms and the upstream fallback.
+LI_PLUS_REPO_SLUG="Liplus-Project/liplus-language"
+if [ -f "$CONFIG_FILE" ]; then
+  LI_PLUS_REPO_VAL=$(sed -n 's/^[[:space:]]*LI_PLUS_REPO[[:space:]]*=[[:space:]]*\(.*\)$/\1/p' "$CONFIG_FILE" | head -n 1 | tr -d '\r' | sed 's/[[:space:]]*$//')
+  REPO_PATH=""
+  case "$LI_PLUS_REPO_VAL" in
+    [Hh][Tt][Tt][Pp][Ss]://[Gg][Ii][Tt][Hh][Uu][Bb].[Cc][Oo][Mm]/*) REPO_PATH="${LI_PLUS_REPO_VAL#*://*/}" ;;
+    [Gg][Ii][Tt]@[Gg][Ii][Tt][Hh][Uu][Bb].[Cc][Oo][Mm]:*) REPO_PATH="${LI_PLUS_REPO_VAL#*:}" ;;
+  esac
+  REPO_PATH="${REPO_PATH%/}"
+  REPO_PATH="${REPO_PATH%.git}"
+  case "$REPO_PATH" in
+    */*/*|/*|*/|*[!A-Za-z0-9._/-]*) ;;
+    */*) LI_PLUS_REPO_SLUG="$REPO_PATH" ;;
+  esac
+fi
+LI_PLUS_REPO_OWNER="${LI_PLUS_REPO_SLUG%%/*}"
+LI_PLUS_REPO_NAME="${LI_PLUS_REPO_SLUG#*/}"
+
 # --- guard: liplus source not resolved yet ---
 # api mode holds no clone by design, so a missing clone is not "unresolved" there.
 if [ "$LI_PLUS_MODE_VAL" != "api" ] && [ ! -d "$LIPLUS_DIR" ]; then
@@ -179,7 +201,7 @@ if [ "$LI_PLUS_MODE_VAL" = "api" ]; then
   if [ -n "$ADAPTER_TAG" ] && [ ! -d "$EXTRACT_ROOT/$ADAPTER_TAG" ] && command -v gh >/dev/null 2>&1 && command -v tar >/dev/null 2>&1; then
     PARTIAL_DIR="$EXTRACT_ROOT/.partial-$$"
     mkdir -p "$PARTIAL_DIR" 2>/dev/null
-    if gh api "repos/Liplus-Project/liplus-language/tarball/$ADAPTER_TAG" 2>/dev/null \
+    if gh api "repos/$LI_PLUS_REPO_SLUG/tarball/$ADAPTER_TAG" 2>/dev/null \
         | tar -xz --strip-components=1 -C "$PARTIAL_DIR" 2>/dev/null \
         && [ -d "$PARTIAL_DIR/rules" ]; then
       mv "$PARTIAL_DIR" "$EXTRACT_ROOT/$ADAPTER_TAG" 2>/dev/null
@@ -276,12 +298,12 @@ if [ "$MATCHER" = "startup" ]; then
   [ -n "$LI_PLUS_CHANNEL_VAL" ] || LI_PLUS_CHANNEL_VAL="release"
   TARGET_TAG=""
   case "$LI_PLUS_CHANNEL_VAL" in
-    latest)  TARGET_TAG=$(gh release view --repo Liplus-Project/liplus-language --json tagName --jq '.tagName' 2>/dev/null) ;;
-    release) TARGET_TAG=$(gh release list --repo Liplus-Project/liplus-language --limit 1 --json tagName --jq '.[0].tagName' 2>/dev/null) ;;
+    latest)  TARGET_TAG=$(gh release view --repo "$LI_PLUS_REPO_SLUG" --json tagName --jq '.tagName' 2>/dev/null) ;;
+    release) TARGET_TAG=$(gh release list --repo "$LI_PLUS_REPO_SLUG" --limit 1 --json tagName --jq '.[0].tagName' 2>/dev/null) ;;
     tag)
       # api mode has no clone to ask, so it asks the repository URL directly.
       if [ "$LI_PLUS_MODE_VAL" = "api" ]; then
-        TAG_REFS=$(git ls-remote --tags --sort=-v:refname https://github.com/Liplus-Project/liplus-language 2>/dev/null)
+        TAG_REFS=$(git ls-remote --tags --sort=-v:refname "https://github.com/$LI_PLUS_REPO_SLUG" 2>/dev/null)
       else
         TAG_REFS=$(git -C "$LIPLUS_DIR" ls-remote --tags --sort=-v:refname origin 2>/dev/null)
       fi
@@ -404,10 +426,10 @@ RULES_TREE=""
 [ -d "$RULES_ROOT" ] && RULES_TREE=$(cd "$PROJECT_ROOT" && find .codex/rules -type f -name '*.md' ! -path '*/model/character_Instance.md' 2>/dev/null | LC_ALL=C sort)
 register_section "rules_tree" "Rules tree (fetch address table for rules/ cache)" "$RULES_TREE"
 
-LATEST_RELEASE=$(gh release list -R Liplus-Project/liplus-language --limit 3 2>/dev/null | head -n 3)
+LATEST_RELEASE=$(gh release list -R "$LI_PLUS_REPO_SLUG" --limit 3 2>/dev/null | head -n 3)
 register_section "recent_releases" "Recent releases (includes prereleases)" "$LATEST_RELEASE"
 
-OPEN_ISSUES=$(gh api "search/issues?q=repo:Liplus-Project/liplus-language+is:issue+is:open+status:%22In+progress%22&per_page=5" \
+OPEN_ISSUES=$(gh api "search/issues?q=repo:$LI_PLUS_REPO_SLUG+is:issue+is:open+status:%22In+progress%22&per_page=5" \
   --jq '.items[] | "#\(.number) \(.title) [\(.labels | map(.name) | join(","))]"' 2>/dev/null)
 register_section "open_in_progress_issues" "Open issues at status In progress (max 5)" "$OPEN_ISSUES"
 
@@ -421,14 +443,14 @@ register_section "open_in_progress_issues" "Open issues at status In progress (m
 # repository is named with its owner/repo.
 BLOCKED_BY_OPEN=""
 if command -v node >/dev/null 2>&1; then
-  BLOCKED_RAW=$(gh api graphql -f owner=Liplus-Project -f name=liplus-language \
+  BLOCKED_RAW=$(gh api graphql -f owner="$LI_PLUS_REPO_OWNER" -f name="$LI_PLUS_REPO_NAME" \
     -f query='query($owner:String!,$name:String!){repository(owner:$owner,name:$name){issues(states:OPEN,first:100,orderBy:{field:CREATED_AT,direction:ASC}){pageInfo{hasNextPage} nodes{number title blockedBy(first:50,orderBy:{field:CREATED_AT,direction:ASC}){nodes{number state repository{nameWithOwner}}}}}}}' 2>/dev/null)
   if [ -n "$BLOCKED_RAW" ]; then
-    BLOCKED_BY_OPEN=$(printf '%s' "$BLOCKED_RAW" | node -e '
+    BLOCKED_BY_OPEN=$(printf '%s' "$BLOCKED_RAW" | LI_PLUS_REPO_SLUG="$LI_PLUS_REPO_SLUG" node -e '
       let s = "";
       process.stdin.on("data", d => s += d).on("end", () => {
         try {
-          const home = "Liplus-Project/liplus-language";
+          const home = String(process.env.LI_PLUS_REPO_SLUG || "").toLowerCase();
           const issues = JSON.parse(s).data.repository.issues;
           const out = [];
           for (const n of issues.nodes || []) {
@@ -436,7 +458,7 @@ if command -v node >/dev/null 2>&1; then
               .filter(b => b && b.state === "OPEN")
               .map(b => {
                 const repo = b.repository && b.repository.nameWithOwner;
-                return (repo && repo !== home ? repo : "") + "#" + b.number;
+                return (repo && repo.toLowerCase() !== home ? repo : "") + "#" + b.number;
               });
             if (open.length) out.push("#" + n.number + " " + n.title + " <- blocked by " + open.join(", "));
           }

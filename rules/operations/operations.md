@@ -58,8 +58,6 @@ A procedure whose actor can be the main agent is held canonically in `rules/oper
 
 A green static check (TS check, unit tests, CI) establishes nothing about runtime behavior (subrequest limits, IPC, rate limits, schema migration side effects and similar paths); only observation of the running system does. This holds regardless of who is at the wheel, execution mode, or whether the run reaches production.
 
-When testing a runtime hypothesis, consider a setup close to the relevant real-use conditions, and check the test's own side effects and required approvals. Report an isolated result with its environment and differences from real use; do not present it as a production observation.
-
 When AI runs without human at the wheel (overnight, semi_auto/auto execution mode reaching deploy), "deploy succeeded" is not the stop condition.
 
 Required final step in any autonomous run that reaches production:

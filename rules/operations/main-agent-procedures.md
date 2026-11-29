@@ -22,6 +22,14 @@ The actor criterion and the relocation rule, applied by the agent editing Li+ so
 
 </the-bar-and-its-pair>
 
+<runtime-hypothesis-verification>
+
+## Runtime hypothesis verification
+
+When testing a runtime hypothesis, consider a setup close to the relevant real-use conditions, and check the test's own side effects and required approvals. Report an isolated result with its environment and differences from real use; do not present it as a production observation.
+
+</runtime-hypothesis-verification>
+
 <issue-format>
 
 ## Issue format

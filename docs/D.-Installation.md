@@ -156,7 +156,7 @@ Li+適応。
 
 ## 動作確認
 
-セッション開始後、AIに話しかけると **Lin** または **Lay** として応答が返ってきます。
+セッション開始後、AIに話しかけると **Lay** として応答が返ってきます（配布既定のキャラ。既存の利用者所有のキャラ設定があればそちらが使われます）。
 名前が表示されていればLi+の適用が成功しています。
 
 ---
@@ -184,7 +184,7 @@ CODEX ホストでは bootstrap が以下を生成します（Claude の `.claud
 |------|------|
 | `AGENTS.md`（ルート） | 最小コア（identity / 起動契約）。キャラ定義・参照リンクは置きません。32 KiB 上限内。rules 全体はここに inline せず、SessionStart hook が注入します |
 | `.codex/rules/**/*.md` | 導入済みルール。SessionStart 注入と literal 参照の実体。character_Instance.md は native 保存確認後に除外。所有 manifest に従って更新し、追加ルール・実行ポリシーを保持 |
-| `.codex/config.toml` の `developer_instructions` | 利用者所有のキャラ literal。初回は Lin/Lay を提案し、既存ネイティブ設定と opt-out を優先。旧 AGENTS.md のカスタムは区画置換前にバックアップ・保存します |
+| `.codex/config.toml` の `developer_instructions` | 利用者所有のキャラ literal。初回は Lay を提案し、既存ネイティブ設定と opt-out を優先。旧 AGENTS.md のカスタムは区画置換前にバックアップ・保存します |
 | `.agents/skills/<name>/SKILL.md` | skill 本体。**trust 不要**で `description` マッチにより自動発火（実機検証済み #1502） |
 | `.codex/hooks/*.ps1`・`*.sh` | hook 本体。`.ps1` が Windows ネイティブの主経路、`.sh` が POSIX フォールバック |
 | `.codex/hooks.json` | hook 登録ファイル。絶対パスで `.codex/hooks/*` を指す（Codex には `$CLAUDE_PROJECT_DIR` 相当が無いため） |

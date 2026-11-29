@@ -217,6 +217,7 @@ Review basis:
 
 Self-review procedure (all modes):
   That agent reviews the PR diff against issue requirements (see `skills/task-pr-review-judgment/SKILL.md`).
+  The final self-reviewer checks the records of relations and judgments discovered during this work and updates the issue links, conclusions and evidence as needed.
   self-review pass -> post formal review record (Self-review formal record below) -> proceed to mode-specific human gate.
   self-review fail -> fix and recommit (restart [CI Loop]).
 

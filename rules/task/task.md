@@ -36,6 +36,8 @@ Create issue when topic becomes durable work unit or should survive session.
 Human does not need to say "make issue" or equivalent trigger phrase.
 Update issue when: accepted requirements changed, maturity changed, task split needed.
 Close issue when: implementation done, CI pass, released | user confirms working.
+When closing without a PR as Not Planned, record the settled reason and, if known, conditions for reconsideration in the issue.
+When real-device verification is performed after merge, record its conditions and result in the issue at the time of verification.
 Keep open when: operational testing in progress.
 Do not touch: issues marked as permanent reference.
 Ask human when required information is missing.

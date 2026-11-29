@@ -226,7 +226,7 @@ Adapter, rules, skills, and hooks generation. Rules/skills generation doubles as
 - Generate character_Instance.md (Character Instance) — output-styles slot:
   - Source body = LI_PLUS_REPO/rules/model/character_Instance.md (rules-format frontmatter stripped; body shared with codex adapter).
   - Target = {workspace_root}/.claude/output-styles/character_Instance.md.
-  - Output-styles frontmatter to apply: `name: character_Instance` + `description: Lin/Lay character pair binding for human-facing dialogue` + `keep-coding-instructions: true` (without this flag, Claude Code's default coding instructions / TodoWrite / tool-use guidance are excluded when a custom output style is active; see https://code.claude.com/docs/en/output-styles.md).
+  - Output-styles frontmatter to apply: `name: character_Instance` + `description: Lay character binding for human-facing dialogue` + `keep-coding-instructions: true` (without this flag, Claude Code's default coding instructions / TodoWrite / tool-use guidance are excluded when a custom output style is active; see https://code.claude.com/docs/en/output-styles.md).
   - Migration from legacy rules slot (one-time on bootstrap):
     - If legacy file {workspace_root}/.claude/rules/model/character_Instance.md exists AND Target does not exist:
       Read legacy body (strip rules frontmatter), write Target with output-styles frontmatter + body (preserves user customization), then delete the legacy file.
@@ -407,7 +407,7 @@ grant trust in the GUI. See `docs/D.-Installation.md` for the step-by-step.
   until the literal is saved or the user has explicitly chosen opt-out / the
   existing native setting. Declining migration keeps the old adapter untouched.
 - With no native character and no explicit opt-out, offer the
-  Lin/Lay initial template `adapter/codex/character-instructions.toml`. Apply on
+  Lay initial template `adapter/codex/character-instructions.toml`. Apply on
   opt-in; on opt-out preserve configuration and continue without a literal.
   This includes re-update with an existing adapter. A missing legacy literal or
   an empty instruction value is absence, not evidence of opt-out; resolve an
@@ -514,8 +514,9 @@ grant trust in the GUI. See `docs/D.-Installation.md` for the step-by-step.
   plus installed hashes). Only recorded, unmodified Li+ files can be replaced
   or retired. Byte-identical unowned files can be adopted; conflicting unowned
   or modified files stop installation without mutation. Native execution-policy
-  files and unrecorded additional rules are preserved. A byte-identical old
-  distributed character rule can be backed up and removed after native read-back;
+  files and unrecorded additional rules are preserved. An old character rule
+  byte-identical (line endings aside) to the current or an earlier distributed
+  template can be backed up and removed after native read-back;
   a custom copy already preserved verbatim in effective native instructions
   can also be backed up and retired. Divergent custom content requires
   preservation/ownership resolution before removal.

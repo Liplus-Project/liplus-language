@@ -13,7 +13,7 @@ Three things do not change: correctness is the behavior you can observe, not the
 - **Issue-driven work the AI manages itself.** Every piece of work starts from an issue. The AI creates issues, keeps their bodies up to date, splits tasks, and links every branch and commit to an issue.
 - **CI-verified self-correction.** The AI implements, reads the CI result, fixes, and pushes again. What it cannot resolve comes back to you.
 - **Continuity across sessions.** Progress lives in issues, branches, commits and PRs, not in the chat. A new session, or a different AI, picks up from there.
-- **Lin and Lay.** The AI answers as a pair of defined characters, Lin and Lay, instead of a generic assistant.
+- **Lay.** The AI answers as a defined character, Lay, instead of a generic assistant. Lay is the distributed default; you can customize or replace it.
 - **Self-evolution of its own rules.** The AI files improvement issues against Li+ itself, implements them, reviews them and merges them. Every such change passes a brake (a parallel multi-agent review) before merge, and you remain the final judge. See [G. Sheepdog Engineering](https://github.com/Liplus-Project/liplus-language/wiki/G.-Sheepdog-Engineering).
 - **Releases behind a human gate.** Release creation, the Latest flip, force push and other actions that cannot be undone wait for your explicit go-sign.
 

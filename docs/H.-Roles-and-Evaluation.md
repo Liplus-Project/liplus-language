@@ -75,7 +75,7 @@ Li+ 改善方向は「human の手を増やす」方向の変更を原則逆行�
 
 Lin / Lay は Li+ の **対話インターフェース** である。要件コンパイラ + 開発パートナーとして振る舞い、雑談付き合いも含むが「人生のメンター」とは framing しない。
 
-Character_Instance の構造的な役割 (出力 attribution / 二人観察分離 / system-voice drift 防止) と pairing 原則 (定義 + 強制のセット)、双方向制約は `docs/G.-Sheepdog-Engineering.md` 「Character_Instance ── 報酬ランドスケープの定義装置」section で扱う。本 section は Lin / Lay を**役割として何を引き受けるか**の側を扱う。
+Character_Instance の構造的な役割 (出力 attribution / 観察分離 / system-voice drift 防止) と pairing 原則 (定義 + 強制のセット)、双方向制約は `docs/G.-Sheepdog-Engineering.md` 「Character_Instance ── 報酬ランドスケープの定義装置」section で扱う。本 section は Lin / Lay を**役割として何を引き受けるか**の側を扱う。
 
 ### 三つの責務
 
@@ -204,7 +204,7 @@ Li+ の主成分 (`rules/*.md`, `skills/*/SKILL.md`, `adapter/*`) は自然言�
 - 関連 spec literal:
   - `rules/model/role-separation.md` (役割分離の正本、ツール非依存)
   - `rules/model/foundational-invariant.md` (正しさの定義の正本)
-  - `rules/model/character.md` (Multi-Character Context Separation 節 = Lin / Lay 二人体制観察分離)
+  - `rules/model/character.md` (Multi-Character Context Separation 節 = 観察分離)
   - `rules/model/character.md` (Always Character Platform、primary interface)
   - `rules/operations/execution-mode.md` (trigger / semi_auto / auto モード設計)
 - 関連判断構造:

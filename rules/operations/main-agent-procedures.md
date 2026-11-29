@@ -113,7 +113,7 @@ Just before promoting an issue from memo/forming to ready, and just before creat
 
 Record confirmed related issues from this search under `## Related Issues` in the body, each with a link, relation and brief explanation; link decision comments or PRs directly when useful. Relations: `similar`, `previously-solved`, `failed-approach`, `supersedes` (this issue replaces the target), `depends-on` (this issue relies on the target). Do not add unrelated or weakly inferred candidates or force an empty section. Inspect the body or judgment record; a closed state alone does not establish success, failure, or their reason. For execution waits also record GitHub `blockedBy` and keep the descriptions consistent.
 
-The implementer uses issue links as an entry point, checks the original records and current implementation and state, and does not treat historical judgments as current facts. Judgment comments and current conclusions = `rules/task/task.md` Task Issue Rules.
+Implementer intake = `skills/task-subagent-delegation/SKILL.md` Implementer intake. Judgment comments and current conclusions = `rules/task/task.md` Task Issue Rules.
 
 Memo maturity is a valid resting state. A memo issue's promotion to forming/ready is judged here, when the issue itself is the focus — not at the moment the memo was created (Issue format above).
 

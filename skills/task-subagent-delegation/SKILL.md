@@ -59,6 +59,14 @@ Intent is already in issue body.
 
 </rules>
 
+<implementer-intake>
+
+## Implementer intake
+
+At the start of implementation, the implementer reads the issue first. Use its links as an entry point to check the original records and current implementation and state before deciding the implementation approach. Do not treat historical judgments as current facts.
+
+</implementer-intake>
+
 <responsibilities>
 
 ## Responsibilities

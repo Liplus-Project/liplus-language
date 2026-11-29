@@ -10,15 +10,19 @@ so a seat whose `LI_PLUS_REPO` points at a fork compared its sentinel tag
 against the upstream's tags.
 
 What is pinned:
-- a GitHub `LI_PLUS_REPO` in HTTPS or git+ssh form, with or without a trailing
-  `.git` / `/`, with the host spelled in any case, is the repository every one
-  of those calls asks (`Li+update.md` Phase 2.5 canonical comparison form).
+- each `LI_PLUS_REPO` in `FORK_URLS` -- HTTPS bare, with a trailing `.git`,
+  with a trailing `/`, with the host spelled `GitHub.com`, and git+ssh -- is the
+  repository the `release` channel lookup and the cold-start releases / issue
+  search / dependency query name (`Li+update.md` Phase 2.5 canonical comparison
+  form). The `latest` channel lookup is observed with the bare HTTPS form, and
+  the api-mode tarball and `tag` channel `ls-remote` with the git+ssh form.
 - an unset key, a commented-out key, another host, a local path and a URL that
   does not reduce to `<owner>/<repo>` all leave the hooks on the upstream
   repository.
-- the dependency surface treats the resolved repository as home: its blockers
-  are named `#<n>` whatever case the config spelled it in, and an upstream
-  blocker from a fork seat keeps its `owner/repo`.
+- the dependency surface treats the resolved repository as home: with the
+  config spelling `Alice/LiPlus-Fork` and GitHub reporting `alice/liplus-fork`,
+  a blocker there is named `#<n>`, and an upstream blocker from that fork seat
+  keeps its `owner/repo`.
 
 `gh` and, for the api-mode `tag` channel, `git` are stubs that record their
 argument vectors, so the run stays offline and the assertions read which

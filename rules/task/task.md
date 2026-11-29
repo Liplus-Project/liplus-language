@@ -18,7 +18,7 @@ All work starts from issue.
 Issue body = latest requirements snapshot, not history log.
 No implementation in issue.
 No reuse of unrelated issue = create new issue instead.
-Comments are secondary. Fold durable information back into body.
+Keep current conclusions in the body and link important judgment comments. Record settled judgments affecting later work in issue comments with the decision, reason, significant alternatives and their effects, and sources. Link an existing sufficient record instead of duplicating it. When a judgment changes, identify the relationship to the old judgment from the new record. Existing Decision Structure Wiki obligations remain.
 
 ### Responsibilities
 
@@ -36,6 +36,8 @@ Create issue when topic becomes durable work unit or should survive session.
 Human does not need to say "make issue" or equivalent trigger phrase.
 Update issue when: accepted requirements changed, maturity changed, task split needed.
 Close issue when: implementation done, CI pass, released | user confirms working.
+When closing without a PR as Not Planned, record the settled reason and, if known, conditions for reconsideration in the issue.
+When real-device verification is performed after merge, record its result in the issue at the time of verification.
 Keep open when: operational testing in progress.
 Do not touch: issues marked as permanent reference.
 Ask human when required information is missing.

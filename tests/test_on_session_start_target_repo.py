@@ -1,0 +1,255 @@
+"""Behavioural coverage for the repository the session-start hooks ask. Issue #2237.
+
+Target = the three `adapter/*/hooks/on-session-start.*` implementations
+(claude bash / codex bash / codex PowerShell).
+
+What was observed: every GitHub call the hooks make -- the api-mode tarball, the
+target tag per `LI_PLUS_CHANNEL`, and the cold-start releases / In progress
+issues / dependency surface -- named `Liplus-Project/liplus-language` literally,
+so a seat whose `LI_PLUS_REPO` points at a fork compared its sentinel tag
+against the upstream's tags.
+
+What is pinned:
+- a GitHub `LI_PLUS_REPO` in HTTPS or git+ssh form, with or without a trailing
+  `.git` / `/`, with the host spelled in any case, is the repository every one
+  of those calls asks (`Li+update.md` Phase 2.5 canonical comparison form).
+- an unset key, a commented-out key, another host, a local path and a URL that
+  does not reduce to `<owner>/<repo>` all leave the hooks on the upstream
+  repository.
+- the dependency surface treats the resolved repository as home: its blockers
+  are named `#<n>` whatever case the config spelled it in, and an upstream
+  blocker from a fork seat keeps its `owner/repo`.
+
+`gh` and, for the api-mode `tag` channel, `git` are stubs that record their
+argument vectors, so the run stays offline and the assertions read which
+repository each call named, not what it returned.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import sys
+import unittest
+from pathlib import Path
+
+from test_on_session_start_dependency_surface import (
+    dependency_section,
+    graphql_response,
+    issue_node,
+    surfaced,
+)
+from test_on_session_start_observation_surface import (
+    ADAPTERS,
+    NODE,
+    Workspace,
+    posix_path,
+)
+
+
+UPSTREAM = "Liplus-Project/liplus-language"
+FORK = "alice/liplus-fork"
+TAG = "build-2099-01-01.1"
+REAL_GIT = shutil.which("git")
+
+FORK_URLS = (
+    "https://github.com/alice/liplus-fork",
+    "https://github.com/alice/liplus-fork.git",
+    "https://github.com/alice/liplus-fork/",
+    "https://GitHub.com/alice/liplus-fork",
+    "git@github.com:alice/liplus-fork.git",
+)
+
+UPSTREAM_FALLBACK_LINES = (
+    None,  # no LI_PLUS_REPO line at all
+    "# LI_PLUS_REPO=https://github.com/alice/liplus-fork",
+    "LI_PLUS_REPO=",
+    "LI_PLUS_REPO=https://gitlab.com/alice/liplus-fork",
+    "LI_PLUS_REPO=/home/alice/liplus-fork",
+    "LI_PLUS_REPO=file:///home/alice/liplus-fork",
+    "LI_PLUS_REPO=https://github.com/alice",
+    "LI_PLUS_REPO=https://github.com/alice/liplus-fork/tree/main",
+)
+
+
+class TargetRepoWorkspace(Workspace):
+    """Workspace whose `gh` (and optionally `git`) records every call."""
+
+    def __init__(self, stub_git: bool = False) -> None:
+        super().__init__()
+        self.gh_log = self.root / "gh-calls.jsonl"
+        self.git_log = self.root / "git-calls.jsonl"
+        self.response = self.root / "graphql.json"
+        self._write_recording_stub(
+            "gh",
+            self.gh_log,
+            "if argv[:2] == ['api', 'graphql'] and response.is_file():\n"
+            "    sys.stdout.write(response.read_text(encoding='utf-8'))\n",
+        )
+        if stub_git:
+            if not REAL_GIT:
+                raise unittest.SkipTest("git is required to pass non-ls-remote calls through")
+            self._write_recording_stub(
+                "git",
+                self.git_log,
+                "if argv[:1] != ['ls-remote']:\n"
+                f"    sys.exit(subprocess.run([{REAL_GIT!r}] + argv).returncode)\n",
+            )
+
+    def _write_recording_stub(self, name: str, log: Path, tail: str) -> None:
+        stub_py = self.stub_bin / f"{name}_stub.py"
+        stub_py.write_text(
+            "import json, subprocess, sys\n"
+            "from pathlib import Path\n"
+            "argv = sys.argv[1:]\n"
+            f"response = Path({str(self.response)!r})\n"
+            f"with open({str(log)!r}, 'a', encoding='utf-8') as handle:\n"
+            "    handle.write(json.dumps(argv) + '\\n')\n"
+            + tail,
+            encoding="utf-8",
+        )
+        unix_stub = self.stub_bin / name
+        unix_stub.write_text(
+            "#!/bin/sh\n"
+            f'exec "{posix_path(Path(sys.executable))}" "{posix_path(stub_py)}" "$@"\n',
+            encoding="utf-8",
+        )
+        os.chmod(unix_stub, 0o755)
+        (self.stub_bin / f"{name}.cmd").write_text(
+            f'@"{sys.executable}" "{stub_py}" %*\r\n', encoding="ascii"
+        )
+
+    def configure(self, repo_line: str | None, channel: str = "release", mode: str = "clone") -> None:
+        lines = [] if repo_line is None else [repo_line]
+        lines += [
+            f"LI_PLUS_MODE={mode}",
+            f"LI_PLUS_CHANNEL={channel}",
+            "LI_PLUS_BASE_LANGUAGE=ja",
+            "LI_PLUS_PROJECT_LANGUAGE=ja",
+        ]
+        self.write(self.workspace, "Li+config.md", "\n".join(lines) + "\n")
+        sentinel = f"# --- Li+ BEGIN ({TAG}) ---\nbody\n# --- Li+ END ---\n"
+        self.write(self.workspace / ".claude", "CLAUDE.md", sentinel)
+        self.write(self.workspace, "AGENTS.md", sentinel)
+
+    @staticmethod
+    def _read(log: Path) -> list[list[str]]:
+        if not log.is_file():
+            return []
+        return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if line]
+
+    def gh_calls(self) -> list[list[str]]:
+        return self._read(self.gh_log)
+
+    def git_calls(self) -> list[list[str]]:
+        return self._read(self.git_log)
+
+
+def repos_named(calls: list[list[str]]) -> dict[str, set[str]]:
+    """Which repository each kind of GitHub call named.
+
+    Kind -> set of `<owner>/<repo>` values read out of the argument vector, so a
+    call that went to two repositories, or one that kept the literal, shows up
+    as an extra member rather than passing a containment check.
+    """
+    found: dict[str, set[str]] = {}
+
+    def add(kind: str, value: str) -> None:
+        found.setdefault(kind, set()).add(value)
+
+    for argv in calls:
+        if argv[:1] == ["release"] and len(argv) > 1:
+            for flag in ("--repo", "-R"):
+                if flag in argv:
+                    add(f"release {argv[1]}", argv[argv.index(flag) + 1])
+        elif argv[:1] == ["api"] and len(argv) > 1:
+            target = argv[1]
+            if target == "graphql":
+                fields = dict(
+                    argv[i + 1].split("=", 1)
+                    for i, arg in enumerate(argv[:-1])
+                    if arg == "-f" and not argv[i + 1].startswith("query=")
+                )
+                add("graphql", f"{fields.get('owner')}/{fields.get('name')}")
+            elif target.startswith("search/issues?q=repo:"):
+                add("search", target[len("search/issues?q=repo:"):].split("+", 1)[0])
+            elif target.startswith("repos/") and "/tarball/" in target:
+                add("tarball", target[len("repos/"):].split("/tarball/", 1)[0])
+    return found
+
+
+class TargetRepoTestCase(unittest.TestCase):
+    def new_workspace(self, stub_git: bool = False) -> TargetRepoWorkspace:
+        ws = TargetRepoWorkspace(stub_git=stub_git)
+        self.addCleanup(ws.cleanup)
+        return ws
+
+    def assert_every_call_names(self, ws: TargetRepoWorkspace, expected: str, kinds: tuple[str, ...]) -> None:
+        named = repos_named(ws.gh_calls())
+        for kind in kinds:
+            self.assertEqual(named.get(kind), {expected}, f"{kind}: {named}")
+
+    COLD_START_KINDS = ("release list", "search", "graphql")
+
+    def test_fork_url_forms_resolve_to_the_fork(self) -> None:
+        for url in FORK_URLS:
+            for adapter in ADAPTERS:
+                with self.subTest(url=url, adapter=adapter):
+                    ws = self.new_workspace()
+                    ws.configure(f"LI_PLUS_REPO={url}")
+                    ws.run(adapter)
+                    self.assert_every_call_names(ws, FORK, self.COLD_START_KINDS)
+
+    def test_unresolvable_values_fall_back_to_upstream(self) -> None:
+        for line in UPSTREAM_FALLBACK_LINES:
+            for adapter in ADAPTERS:
+                with self.subTest(line=line, adapter=adapter):
+                    ws = self.new_workspace()
+                    ws.configure(line)
+                    ws.run(adapter)
+                    self.assert_every_call_names(ws, UPSTREAM, self.COLD_START_KINDS)
+
+    def test_latest_channel_asks_the_fork(self) -> None:
+        for adapter in ADAPTERS:
+            with self.subTest(adapter=adapter):
+                ws = self.new_workspace()
+                ws.configure(f"LI_PLUS_REPO=https://github.com/{FORK}", channel="latest")
+                ws.run(adapter)
+                self.assert_every_call_names(ws, FORK, ("release view",))
+
+    def test_api_mode_fetches_and_lists_tags_from_the_fork(self) -> None:
+        for adapter in ADAPTERS:
+            with self.subTest(adapter=adapter):
+                ws = self.new_workspace(stub_git=True)
+                shutil.rmtree(ws.liplus)
+                ws.configure(f"LI_PLUS_REPO=git@github.com:{FORK}.git", channel="tag", mode="api")
+                ws.run(adapter)
+                self.assert_every_call_names(ws, FORK, ("tarball",))
+                ls_remote = [argv for argv in ws.git_calls() if argv[:1] == ["ls-remote"]]
+                self.assertTrue(ls_remote, "the tag channel asks the remote")
+                for argv in ls_remote:
+                    self.assertEqual(argv[-1], f"https://github.com/{FORK}", argv)
+
+    def test_dependency_surface_reads_the_resolved_repository_as_home(self) -> None:
+        nodes = [
+            # blocker in the fork, reported by GitHub in its canonical case
+            issue_node(101, "Waits in the fork", [(90, "OPEN", FORK)]),
+            # blocker left in the upstream: another repository from a fork seat
+            issue_node(102, "Waits upstream", [(91, "OPEN", UPSTREAM)]),
+        ]
+        for adapter in ADAPTERS:
+            with self.subTest(adapter=adapter):
+                if adapter != "codex_ps1" and not NODE:
+                    if os.environ.get("CI"):
+                        raise AssertionError("node is required for the bash dependency filter on CI")
+                    self.skipTest("node not available on this host")
+                ws = self.new_workspace()
+                ws.response.write_text(json.dumps(graphql_response(nodes)), encoding="utf-8")
+                ws.configure("LI_PLUS_REPO=https://github.com/Alice/LiPlus-Fork")
+                body = dependency_section(ws.run(adapter))
+                self.assertEqual(surfaced(body), {101: {"#90"}, 102: {f"{UPSTREAM}#91"}}, body)
+
+
+if __name__ == "__main__":
+    unittest.main()

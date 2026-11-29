@@ -123,6 +123,30 @@ if (Test-Path -LiteralPath $configFile) {
   if ($ml) { $liplusMode = $ml.Matches[0].Groups[1].Value.Trim() }
 }
 
+# ---------- target repository (#2237) ----------
+# Every GitHub call below asks the repository LI_PLUS_REPO names, so a seat on a
+# fork compares against its own tags. Mirrors the claude port, which holds the
+# accepted URL forms and the upstream fallback: scheme and host match
+# case-insensitively (`-match`), one trailing `/` then one trailing `.git` is
+# dropped, and the rest must be exactly `<owner>/<repo>` (`-cmatch`).
+$liplusRepo = 'Liplus-Project/liplus-language'
+if (Test-Path -LiteralPath $configFile) {
+  $rl = Select-String -Encoding UTF8 -LiteralPath $configFile -CaseSensitive -Pattern '^\s*LI_PLUS_REPO\s*=\s*(.*)$' -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($rl) {
+    $repoUrl = $rl.Matches[0].Groups[1].Value.Trim()
+    $repoPath = $null
+    if ($repoUrl -match '^https://github\.com/(.*)$') { $repoPath = $matches[1] }
+    elseif ($repoUrl -match '^git@github\.com:(.*)$') { $repoPath = $matches[1] }
+    if ($null -ne $repoPath) {
+      if ($repoPath.EndsWith('/', [System.StringComparison]::Ordinal)) { $repoPath = $repoPath.Substring(0, $repoPath.Length - 1) }
+      if ($repoPath.EndsWith('.git', [System.StringComparison]::Ordinal)) { $repoPath = $repoPath.Substring(0, $repoPath.Length - 4) }
+      if ($repoPath -cmatch '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$') { $liplusRepo = $repoPath }
+    }
+  }
+}
+$liplusRepoOwner = $liplusRepo.Split('/')[0]
+$liplusRepoName = $liplusRepo.Split('/')[1]
+
 # ---------- guard: liplus source not resolved yet (pre-bootstrap) ----------
 # api mode holds no clone by design, so a missing clone is not "unresolved" there.
 if ($liplusMode -cne 'api' -and -not (Test-Path -LiteralPath $liplusDir)) {
@@ -174,7 +198,7 @@ if ($liplusMode -ceq 'api') {
     if (-not (Test-Path -LiteralPath $tagDir) -and (Get-Command gh -ErrorAction SilentlyContinue) -and (Get-Command tar -ErrorAction SilentlyContinue)) {
       $partialDir = Join-Path $extractRoot ('.partial-' + $PID)
       New-Item -ItemType Directory -Path $partialDir -Force -ErrorAction SilentlyContinue | Out-Null
-      $tarballApi = "repos/Liplus-Project/liplus-language/tarball/$adapterTag"
+      $tarballApi = "repos/$liplusRepo/tarball/$adapterTag"
       $pushed = $false
       try {
         Push-Location -LiteralPath $partialDir -ErrorAction Stop
@@ -357,14 +381,14 @@ if ($matcher -ceq 'startup') {
   # LI_PLUS_UPDATE_STATUS values depending on which host adapter ran (#1804).
   $targetTag = ''
   switch -CaseSensitive ($channel) {
-    'latest' { $targetTag = (gh release view --repo Liplus-Project/liplus-language --json tagName --jq '.tagName' 2>$null) }
-    'release' { $targetTag = (gh release list --repo Liplus-Project/liplus-language --limit 1 --json tagName --jq '.[0].tagName' 2>$null) }
+    'latest' { $targetTag = (gh release view --repo $liplusRepo --json tagName --jq '.tagName' 2>$null) }
+    'release' { $targetTag = (gh release list --repo $liplusRepo --limit 1 --json tagName --jq '.[0].tagName' 2>$null) }
     'tag' {
       # ls-remote is the only source of truth (stale local clone must not emit a
       # false "unnecessary"). On failure leave empty -> forces "needed".
       # api mode has no clone to ask, so it asks the repository URL directly.
       if ($liplusMode -ceq 'api') {
-        $remote = git ls-remote --tags --sort=-v:refname https://github.com/Liplus-Project/liplus-language 2>$null
+        $remote = git ls-remote --tags --sort=-v:refname "https://github.com/$liplusRepo" 2>$null
       } else {
         $remote = git -C $liplusDir ls-remote --tags --sort=-v:refname origin 2>$null
       }
@@ -535,13 +559,13 @@ Register-Section 'rules_tree' 'Rules tree (fetch address table for rules/ cache)
 
 # recent releases (includes prereleases)
 $recentReleases = ''
-$rr = gh release list -R Liplus-Project/liplus-language --limit 3 2>$null
+$rr = gh release list -R $liplusRepo --limit 3 2>$null
 if ($rr) { $recentReleases = (($rr -split "`n") | Select-Object -First 3) -join "`n" }
 Register-Section 'recent_releases' 'Recent releases (includes prereleases)' $recentReleases
 
 # open issues at status In progress (max 5)
 $openIssues = ''
-$oi = gh api 'search/issues?q=repo:Liplus-Project/liplus-language+is:issue+is:open+status:%22In+progress%22&per_page=5' --jq '.items[] | "#\(.number) \(.title) [\(.labels | map(.name) | join(","))]"' 2>$null
+$oi = gh api "search/issues?q=repo:$liplusRepo+is:issue+is:open+status:%22In+progress%22&per_page=5" --jq '.items[] | "#\(.number) \(.title) [\(.labels | map(.name) | join(","))]"' 2>$null
 if ($oi) { $openIssues = ($oi -split "`n" | Where-Object { $_ }) -join "`n" }
 Register-Section 'open_in_progress_issues' 'Open issues at status In progress (max 5)' $openIssues
 
@@ -555,7 +579,7 @@ Register-Section 'open_in_progress_issues' 'Open issues at status In progress (m
 # ports: only OPEN blockers count, another repository's blocker keeps owner/repo.
 $blockedByOpen = ''
 $blockedQuery = 'query($owner:String!,$name:String!){repository(owner:$owner,name:$name){issues(states:OPEN,first:100,orderBy:{field:CREATED_AT,direction:ASC}){pageInfo{hasNextPage} nodes{number title blockedBy(first:50,orderBy:{field:CREATED_AT,direction:ASC}){nodes{number state repository{nameWithOwner}}}}}}}'
-$blockedRaw = gh api graphql -f owner=Liplus-Project -f name=liplus-language -f "query=$blockedQuery" 2>$null
+$blockedRaw = gh api graphql -f "owner=$liplusRepoOwner" -f "name=$liplusRepoName" -f "query=$blockedQuery" 2>$null
 if ($blockedRaw) {
   try {
     $blockedIssues = (($blockedRaw -join "`n") | ConvertFrom-Json).data.repository.issues
@@ -566,7 +590,7 @@ if ($blockedRaw) {
       foreach ($b in @($n.blockedBy.nodes)) {
         if ($null -eq $b -or $b.state -cne 'OPEN') { continue }
         $repo = $b.repository.nameWithOwner
-        $prefix = if ($repo -and $repo -cne 'Liplus-Project/liplus-language') { $repo } else { '' }
+        $prefix = if ($repo -and $repo -ne $liplusRepo) { $repo } else { '' }
         $open += "$prefix#$($b.number)"
       }
       if ($open.Count -gt 0) { $blockedLines += "#$($n.number) $($n.title) <- blocked by $($open -join ', ')" }

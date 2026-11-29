@@ -84,6 +84,25 @@ Do not read "黙って" as "still do full intake, just skip discussing it". Prom
 
 </issue-format>
 
+<milestones>
+
+## Milestones
+
+Canonical.
+Actor = the parent.
+
+A milestone's goal, purpose and completion condition are decided by the human; the AI writes them up as its description. The AI does not add or change a goal or completion condition the human has not decided.
+
+Membership is optional: a one-off bug or small improvement may stay in no milestone.
+
+The AI may file an issue the milestone's goal needs and put it in that milestone. The milestone closes when the human has judged its completion condition met.
+
+Name a milestone for its goal, not a version number. The version type stays the release-time judgment of `rules/operations/release-version-rule.md`.
+
+A goal spanning repositories gets one milestone, in one of them. An issue it needs in another repository is connected from an issue in the milestone by a `depends-on` entry under its `## Related Issues` (Issue maturity below) and a GitHub `blockedBy` (Issue format above), not as a sub-issue.
+
+</milestones>
+
 <issue-maturity>
 
 ## Issue maturity

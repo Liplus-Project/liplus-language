@@ -9,7 +9,7 @@
 - [5. Notifications](5.-Notifications)
 - [6. Adapter](6.-Adapter)
 
-**参考文書 (A-L)**
+**参考文書 (A-M)**
 
 - [A. Concept](A.-Concept)
 - [B. Configuration](B.-Configuration)
@@ -22,3 +22,4 @@
 - [H. Roles and Evaluation](H.-Roles-and-Evaluation)
 - [K. Source File Format](K.-Source-File-Format)
 - [L. Hop Count Instrument](L.-Hop-Count-Instrument)
+- [M. Issue-driven AI Development](M.-Issue-driven-AI-Development)

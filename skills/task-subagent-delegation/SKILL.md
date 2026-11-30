@@ -65,6 +65,8 @@ Intent is already in issue body.
 
 At the start of implementation, the implementer reads the issue first. Use its links as an entry point to check the original records and current implementation and state before deciding the implementation approach. Do not treat historical judgments as current facts.
 
+Default to one link depth: open `depends-on` and `failed-approach` issues and read their bodies and judgment comments; open `previously-solved` if using its solution; read only the one-line explanations for `supersedes` and `similar`, opening `supersedes` when its replacement reason is needed. This is a stopping point, not a guarantee that nothing lies beyond it. If an opened issue marks itself replaced, follow the replacement chain to the latest. If the evidence read is insufficient or contradictory, follow further as needed to verify the evidence. Add a missing relevant link to the issue's `## Related Issues` when found.
+
 </implementer-intake>
 
 <responsibilities>

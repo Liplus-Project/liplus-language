@@ -64,6 +64,16 @@ Li+ source ファイル (`rules/*.md` / `skills/*/SKILL.md`) の構造仕様と�
 
 ---
 
+## 運用の考え方（M）
+
+個々のルールが「なぜこの形なのか」と全体像を、ルールの文面を写さずに説明する。
+
+| ページ | 内容 |
+|--------|------|
+| [M. Issue-driven-AI-Development](M.-Issue-driven-AI-Development) | Issue の 4 層（本文 / コメント / Related Issues / 状態）、人間は Milestone で目標を決め AI が Issue を回す分担、知識の置き場と探し方の分離、判断構造 Wiki の位置 |
+
+---
+
 ## 判断構造（抜粋）
 
 セッションをまたぐ判断知を #2257 まで蓄積してきた Decision Structure。設計上の分岐で選んだ理由、検証で確定した前提、外部システム依存などを kebab-case トピック名で記録している（順序 prefix なし）。新しい判断は issue のコメントに記録し、既存エントリは読むだけのものとして残る。判断ノード（state 形エントリ）と supersede / depend / conflict edge による意味グラフであり、時間順 append-only の履歴ではない。全エントリの index は [Decision Structure](Decision-Structure) を参照。

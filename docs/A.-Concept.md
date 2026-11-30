@@ -12,7 +12,7 @@ AI は、人間の代わりにはならない。だが、人間が理想だと�
 
 ## 設計思想（DiDD ＋ E-H）への navigation
 
-Li+ プログラムの設計思想は、三軸（対話駆動 / 構造駆動 / 現実駆動）を束ねる総称 **DiDD（対話駆動開発）** と、各軸を軸別に蒸留した 4 つの独立 docs (E-H) からなる。本文書 (A.-Concept) は概要と Lin / Lay コメント、最低動作環境表を担う。
+Li+ プログラムの設計思想は、三軸（対話駆動 / 構造駆動 / 現実駆動）を束ねる総称 **DiDD（対話駆動開発）** と、各軸を軸別に蒸留した 4 つの独立 docs (E-H) からなる。本文書 (A.-Concept) は概要と Lin / Lay コメント、動作環境（README への案内と platform の試行履歴）を担う。
 
 | 文書 | 担う軸 | 主要トピック |
 |------|--------|--------------|
@@ -38,29 +38,21 @@ Lay: 少し悔しいのは、正しい構造がもうあるのに、私たち自
 
 ---
 
-## 最低動作環境
+## 動作環境
 
 Li+AI として機能するには、それなりの性能が必要だ。これは思想ではなく、実験結果である。
 
-| モデル | 結果 | 理由 |
-|--------|------|------|
-| **Claude Code (Opus 4.7, 1M context)** | **◎ 推奨** | **hooks と subagent delegation をフル活用できる現行推奨環境** |
-| Claude Code (Opus 4.6) | ○ | 旧推奨ティア。Opus 4.7 登場前の基準 |
-| Claude Code (Sonnet 4.6) | ○ | 開発作業に強い |
-| Claude Sonnet 4.6 (claude.ai) | △ | ドキュメント作業には強いが、継続的な作業には向かない |
-| Codex (GPT 5.4) | ○ | 実用的。ただし構造寄りに重みが偏りがち |
-| ChatGPT 5.2 | △ | 推論性能は高い。しかしプラットフォーム制限で長いワークフローに向かない |
-| Claude Haiku 4.5 | × | L1 Model layer (`rules/model/*.md`) を信頼できる形で適用できない |
+どの環境で動くかの評価と、モデルの目安は、[README の「対応環境」](https://github.com/Liplus-Project/liplus-language/blob/main/README.ja.md#対応環境)（[英語版は Compatibility](https://github.com/Liplus-Project/liplus-language/blob/main/README.md#compatibility)）を正本とする。本文書は表を写さない。
 
 AI にも向き不向きがある。賢ければよいわけではない。構造を受け入れられるか、長い作業で判断を崩さずにいられるかが分かれ目になる。
-
-**最低動作環境: Claude Sonnet 4.6 相当以上、またはそれ以上の性能を有する AI**
 
 ---
 
 ### 試行履歴 ── どこで Li+ は走り、どこでは走らなかったか
 
-最低動作環境表は能力ティアの literal だが、その背景には platform 試行履歴がある。能力だけでなく **運用 surface** (hooks / subagent / 自動掃除 / IDE 統合) が揃わないと Li+ の現運用はできない。
+動作環境の評価の背景には、platform の試行履歴がある。能力だけでなく **運用 surface** (hooks / subagent / 自動掃除 / IDE 統合) が揃わないと当時の運用はできなかった。
+
+次の表は 2026-05 時点の記録であり、「現運用」「現在」も当時を指す。
 
 | Platform | 結果 | 課題 |
 |----------|------|------|
@@ -71,6 +63,6 @@ AI にも向き不向きがある。賢ければよいわけではない。構�
 | Codex (CLI) | 全機能完成 | 大規模改修で局所最適化に振れる |
 | **Claude Code (CLI)** | **現運用** | **hooks + subagent + 1M context、Opus 4.7 で完備** |
 
-「動く platform で動かす」は Li+ の foundational 制約である。能力ティア (Sonnet 4.6 以上) と運用 surface (hooks / subagent / 自動掃除) の両方が揃う必要があり、現運用は Claude Code CLI に集約されている。`adapter/codex/` は一時停止扱い (`docs/G.-Sheepdog-Engineering.md` 譲歩構造 section の literal)。
+「動く platform で動かす」は Li+ の foundational 制約である。当時は能力ティア (Sonnet 4.6 以上) と運用 surface (hooks / subagent / 自動掃除) の両方が揃う platform として、運用を Claude Code CLI に集約し、`adapter/codex/` を一時停止扱いとした。現在は `adapter/codex/` も保守しており、Claude Code と Codex CLI の両方が [README の「対応環境」](https://github.com/Liplus-Project/liplus-language/blob/main/README.ja.md#対応環境)の表に載っている。
 
 この試行履歴は Li+ が「思想は実装の後から生まれる」(`docs/F.-Behavior-First.md`) を地で行った経緯でもある。理論先行で platform を選んだのではなく、動かしてみて違和感が出る場面を観察し、運用が成立する surface に集約した結果である。

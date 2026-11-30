@@ -107,7 +107,7 @@ Guideline: Claude Sonnet 5.5 or above, or GPT-6.1 or above on Codex. Only enviro
 | [4. Operations](https://github.com/Liplus-Project/liplus-language/wiki/4.-Operations) | Operations layer specification |
 | [5. Notifications](https://github.com/Liplus-Project/liplus-language/wiki/5.-Notifications) | Notifications layer specification |
 | [6. Adapter](https://github.com/Liplus-Project/liplus-language/wiki/6.-Adapter) | Adapter layer specification |
-| [A. Concept](https://github.com/Liplus-Project/liplus-language/wiki/A.-Concept) | Overview, navigation, Lin/Lay comments, minimum environment |
+| [A. Concept](https://github.com/Liplus-Project/liplus-language/wiki/A.-Concept) | Overview, navigation, Lin/Lay comments, runtime environment (pointer to Compatibility, trial history) |
 | [B. Configuration](https://github.com/Liplus-Project/liplus-language/wiki/B.-Configuration) | Configuration reference |
 | [C. Update](https://github.com/Liplus-Project/liplus-language/wiki/C.-Update) | Adapter / configuration sync procedure |
 | [D. Installation](https://github.com/Liplus-Project/liplus-language/wiki/D.-Installation) | Quickstart setup |
@@ -116,6 +116,9 @@ Guideline: Claude Sonnet 5.5 or above, or GPT-6.1 or above on Codex. Only enviro
 | [F. Behavior-First](https://github.com/Liplus-Project/liplus-language/wiki/F.-Behavior-First) | Design theory: foundational invariant and behavior axis |
 | [G. Sheepdog-Engineering](https://github.com/Liplus-Project/liplus-language/wiki/G.-Sheepdog-Engineering) | Design theory: harness-to-sheepdog migration, pal / Lilayer |
 | [H. Roles-and-Evaluation](https://github.com/Liplus-Project/liplus-language/wiki/H.-Roles-and-Evaluation) | Design theory: role separation and evaluation axis |
+| [K. Source-File-Format](https://github.com/Liplus-Project/liplus-language/wiki/K.-Source-File-Format) | Source file format: semantic tag wrapping for `rules/` and `skills/` |
+| [L. Hop-Count-Instrument](https://github.com/Liplus-Project/liplus-language/wiki/L.-Hop-Count-Instrument) | Hop-count measurement: fixed scenario set, counting rules, baseline |
+| [M. Issue-driven-AI-Development](https://github.com/Liplus-Project/liplus-language/wiki/M.-Issue-driven-AI-Development) | Operating approach: why issue-driven AI development takes its form, and how its rules connect |
 
 ---
 

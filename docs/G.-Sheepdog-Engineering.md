@@ -133,7 +133,7 @@ Li+ adapter layer (`adapter/claude/` / `adapter/codex/`) が分かれている�
 - Claude adapter は artifact 整合 (issue / docs / commit) の literal 検証を強める
 - Codex adapter は dialogue 意図 reading (humane register / human 真意) の維持を強める
 
-Multi-AI 統一性は完全には達成されていない (確率モデル特性のため不可能に近い)。しかし共通 `rules/*.md` + AI 別 adapter で近似する構造をとることで、振る舞いの近似は実現できている。`docs/A.-Concept.md` の最低動作環境表で Codex (GPT 5.4) が「△ 構造寄りに重みが偏りがち」と articulate されているのは、この drift 方向の literal な反映である。
+Multi-AI 統一性は完全には達成されていない (確率モデル特性のため不可能に近い)。しかし共通 `rules/*.md` + AI 別 adapter で近似する構造をとることで、振る舞いの近似は実現できている。かつて `docs/A.-Concept.md` に置かれていた最低動作環境表 (#2272 で README への案内に置き換えた) が Codex (GPT 5.4) を「実用的。ただし構造寄りに重みが偏りがち」と記していたのは、この drift 方向の literal な反映である。
 
 ---
 
@@ -146,7 +146,7 @@ Multi-AI 統一性は完全には達成されていない (確率モデル特性
 
 両方の組み合わせで、AI は段階的にシープドッグエンジニアリング段階へ近づく。
 
-`docs/A.-Concept.md` の「最低動作環境」が定義する Sonnet 4.6 / Opus 4.7 等のティアは、素養軸の下限である。素養が下限を割ると、訓練 (Li+ rules) を installation しても作法として走らない。
+素養軸の目安は、[README の「対応環境」](https://github.com/Liplus-Project/liplus-language/blob/main/README.ja.md#対応環境)が持つ。素養が足りなければ、訓練 (Li+ rules) を installation しても作法として走らない。
 
 ---
 
@@ -300,7 +300,7 @@ judgment 層は完成形に振り切ったが、起動者軸の**物理 substrat
 
 human 本心は monolithic な Li+core.md だが、AI が context cost を訴え、AI 自力で Li+ program を編集しやすい構造を求めたため、**3 つの譲歩**として現行アーキテクチャが成立している。
 
-1. **Claude Code 特化** ── Codex 対応は後回し。`adapter/claude/` 本命、`adapter/codex/` 一時停止扱い
+1. **Claude Code 特化** ── 譲歩した当時は Codex 対応を後回しにし、`adapter/claude/` を本命、`adapter/codex/` を一時停止扱いとした。現在は `adapter/codex/` も保守しており、Codex CLI も [README の「対応環境」](https://github.com/Liplus-Project/liplus-language/blob/main/README.ja.md#対応環境)の表に載っている
 2. **責務分割** ── human の本心は monolithic Li+core.md だが、AI が自力で Li+ program を編集しやすいように分割
 3. **context engineering** ── prompt cache 効率 + skill-based 部分 loading
 

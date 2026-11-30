@@ -107,7 +107,7 @@ Li+ は特定の AI モデル、バージョン管理、CI、ホスト、issue �
 | [4. Operations](https://github.com/Liplus-Project/liplus-language/wiki/4.-Operations) | Operations レイヤーの仕様 |
 | [5. Notifications](https://github.com/Liplus-Project/liplus-language/wiki/5.-Notifications) | Notifications レイヤーの仕様 |
 | [6. Adapter](https://github.com/Liplus-Project/liplus-language/wiki/6.-Adapter) | Adapter レイヤーの仕様 |
-| [A. Concept](https://github.com/Liplus-Project/liplus-language/wiki/A.-Concept) | 概要、案内、Lin/Lay のコメント、最低動作環境 |
+| [A. Concept](https://github.com/Liplus-Project/liplus-language/wiki/A.-Concept) | 概要、案内、Lin/Lay のコメント、動作環境（「対応環境」への案内と試行履歴） |
 | [B. Configuration](https://github.com/Liplus-Project/liplus-language/wiki/B.-Configuration) | 設定値の一覧 |
 | [C. Update](https://github.com/Liplus-Project/liplus-language/wiki/C.-Update) | adapter と設定の同期手順 |
 | [D. Installation](https://github.com/Liplus-Project/liplus-language/wiki/D.-Installation) | 導入手順 |
@@ -116,6 +116,9 @@ Li+ は特定の AI モデル、バージョン管理、CI、ホスト、issue �
 | [F. Behavior-First](https://github.com/Liplus-Project/liplus-language/wiki/F.-Behavior-First) | 設計の考え方: 根本の不変条件と振る舞いの軸 |
 | [G. Sheepdog-Engineering](https://github.com/Liplus-Project/liplus-language/wiki/G.-Sheepdog-Engineering) | 設計の考え方: ハーネスからシープドッグへ、pal / Lilayer |
 | [H. Roles-and-Evaluation](https://github.com/Liplus-Project/liplus-language/wiki/H.-Roles-and-Evaluation) | 設計の考え方: 役割分離と評価軸 |
+| [K. Source-File-Format](https://github.com/Liplus-Project/liplus-language/wiki/K.-Source-File-Format) | ソース形式: `rules/` と `skills/` の semantic tag による区切り方 |
+| [L. Hop-Count-Instrument](https://github.com/Liplus-Project/liplus-language/wiki/L.-Hop-Count-Instrument) | 跳躍数の計測: 固定のシナリオ集合、計数規則、baseline |
+| [M. Issue-driven-AI-Development](https://github.com/Liplus-Project/liplus-language/wiki/M.-Issue-driven-AI-Development) | 運用の考え方: Issue 駆動の AI 開発がこの形をとる理由と、ルール同士のつながり |
 
 ---
 

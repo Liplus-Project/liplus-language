@@ -55,7 +55,7 @@ edge は前方リンク（本 entry から相手 entry へのリンク）とし�
 ## 検索のタイミング（いつ読まれるか）
 
 判断構造に専用のトリガーは設けない。
-`mcp__github-rag-mcp__search` のセマンティック検索を `type: "wiki_doc"` または `"all"` で叩いた際に自然に引っかかる。
+github-rag-mcp の `search` のセマンティック検索を `type: "wiki_doc"` または `"all"` で叩いた際に自然に引っかかる。
 
 主な検索機会：
 
@@ -73,7 +73,7 @@ edge は前方リンク（本 entry から相手 entry へのリンク）とし�
 
 ファイル名は **kebab-case のトピック名のみ**（例: `wiki-sync-sidebar-integrity-check.md`）。順序を示す prefix は持たず、順序は本 index と `_Sidebar.md` が示す。
 
-wiki 内の閲覧は wiki sidebar の「判断構造」セクション、または `mcp__github-rag-mcp__search` の `type: "wiki_doc"` 経由。
+wiki 内の閲覧は wiki sidebar の「判断構造」セクション、または github-rag-mcp の `search` の `type: "wiki_doc"` 経由。
 
 ---
 

@@ -21,8 +21,8 @@ Query order:
 Decision Structure entries (wiki kebab-case `<topic>.md`, indexed via `docs/Decision-Structure.md`) are RAG-indexed and reach the retrieval path by design. Query the past-judgment graph (state-form entries + supersede/depend/conflict edges) before forming a new judgment.
 Do not skip retrieval because "the answer feels obvious". Verify.
 Feedback, where the server offers the tools:
-- `record_source_use` = for a source opened, checked and actually used in the judgment or answer, send `selected`, `validated`, `used` with the `trace_id` and `source_id` its search returned. Retrieval alone is not use.
-- `record_outcome` `confirmed` = when that judgment is later established as right (merge, real-device check, human approval), for the sources recorded as `used`. An unestablished judgment is not confirmed. `trace_id` not at hand -> `memory_history`.
+- `record_source_use` = only for a source opened, checked and actually used in the judgment or answer, send `selected`, `validated`, `used` with the `trace_id` and `source_id` its search returned.
+- `record_outcome` `confirmed` = only when that judgment is later established as right (merge, real-device check, human approval), for the sources recorded as `used`. `trace_id` not at hand -> `memory_history`.
 - `record_outcome` `corrected` = when a judgment already sent as `confirmed` turns out wrong, with that receipt's `confirmation_id`. Wrong with no `confirmed` sent -> send nothing.
 
 </judgment-learning>

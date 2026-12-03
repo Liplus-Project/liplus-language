@@ -1177,8 +1177,10 @@ class MatcherResolutionTest(ObservationSurfaceTestCase):
     """Coverage area 5: SessionStart matcher resolution (#1632 F1 / F6).
 
     `docs/2.-Evolution.md` Cold-start Synthesis (hook output contract) — on a
-    non-startup matcher only the cold-start rule anchor is re-emitted and the
-    diff-only set is not re-evaluated; the state file is not updated.
+    non-startup matcher the cold-start rule anchor is re-emitted and the
+    diff-only set is not re-evaluated; the state file is not updated. The
+    surfaces outside the diff-only set are emitted on that matcher as well;
+    this case does not observe them (test_on_session_start_resume_surfaces does).
 
     Both halves are read out of behaviour rather than out of banner text. A
     token planted in the cold-start rule stands for the anchor, a token planted

@@ -531,7 +531,11 @@ $memoRaw = gh api "search/issues?q=repo:$liplusRepo+is:issue+is:open+label:memo&
 if ($memoRaw) {
   try {
     $memoRes = ($memoRaw -join "`n") | ConvertFrom-Json
-    $memoItems = @(@($memoRes.items) | Where-Object { $null -ne $_ -and (@($_.labels) | Where-Object { $_ -and $_.name -ceq 'memo' }) } | Sort-Object { [int]$_.number })
+    # Ordered by issue number through [Array]::Sort on integer keys, not
+    # Sort-Object, so no culture enters the ordering (same order as node).
+    $memoItems = [object[]]@(@($memoRes.items) | Where-Object { $null -ne $_ -and (@($_.labels) | Where-Object { $_ -and $_.name -ceq 'memo' }) })
+    $memoKeys = [int[]]@($memoItems | ForEach-Object { [int]$_.number })
+    if ($memoItems.Count -gt 1) { [Array]::Sort($memoKeys, $memoItems) }
     $memoLines = @()
     foreach ($i in $memoItems) {
       $due = ''

@@ -139,7 +139,7 @@ Real files, copied verbatim into `{workspace_root}/.claude/hooks/` on bootstrap
 (with `{LI_PLUS_TAG}` placeholder replaced by the resolved target tag):
 
 - `adapter/claude/hooks/on-user-prompt.sh` — per-turn Li+ update status re-emit (re-emits the `LI_PLUS_UPDATE_STATUS=needed` marker with its `sentinel-tag(...)` reason while `{workspace_root}/.claude/state/update-status.txt` records a non-empty target tag, the `.claude/CLAUDE.md` sentinel tag differs from it, and the sentinel still equals the one recorded beside it; local reads only, silent otherwise and when the file is absent) + Trigger Check Gate re-arm + webhook re-arm (the call half is `poll`-only; the handling half is emitted in every delivery mode — see the mcp_tool entry behavior section below). Character_Instance is loaded via output-styles, not per-turn re-notify
-- `adapter/claude/hooks/on-session-start.sh` — Cold-start Synthesis material emitter (matcher-aware: `startup` runs diff-only against `{workspace_root}/.claude/state/last-cold-start-emit.json`; `resume` / `clear` / `compact` / `fork` re-anchor only the cold-start rule anchor — see `docs/2.-Evolution.md` Cold-start Synthesis for the emission-state table)
+- `adapter/claude/hooks/on-session-start.sh` — Cold-start Synthesis material emitter (matcher-aware: `startup` runs diff-only against `{workspace_root}/.claude/state/last-cold-start-emit.json`; `resume` / `clear` / `compact` / `fork` re-anchor the cold-start rule anchor and emit the surfaces outside the diff-only set — see `docs/2.-Evolution.md` Cold-start Synthesis for the emission-state table)
 
   `LI_PLUS_AGENT_KEY` (env var, default `default`): partitions the diff-only
   state file per key — see `docs/2.-Evolution.md` Cold-start Synthesis (hook

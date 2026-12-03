@@ -17,7 +17,9 @@
 #   anchor is always emitted (drift recovery anchor), as are the three
 #   date-driven surfaces: the self-evolution observation surface, the
 #   promotion tally expiry surface and the memory consolidate due surface (see
-#   their gather blocks). When no section changed and none of those three has
+#   their gather blocks). Those three, the clone branch fetch surface and the
+#   memo expiry surface are emitted ahead of the non-startup exit, so every
+#   matcher carries them (#2280). When no section changed and none of those three has
 #   anything due, a single
 #   "No new orientation material since last session" marker is emitted so the
 #   human can still observe that a session boundary occurred.
@@ -32,8 +34,8 @@
 #   trigger.
 #
 #   resume / clear / compact / fork matchers do not run diff comparison (the
-#   work context is continuous; only the cold-start rule anchor is
-#   re-anchored).
+#   work context is continuous; the cold-start rule anchor is re-anchored and
+#   only the surfaces outside the diff-only set are emitted beside it).
 #
 #   Multi-session partition (#1811): the state file's "agents" map holds one
 #   independent {sections, last_emit_at} entry per AGENT_KEY value (env var
@@ -1637,25 +1639,12 @@ if [ -n "$MEMO_BODY" ]; then
   MEMO_EMITTED=1
 fi
 
-# Non-startup matchers (resume / clear / compact / fork): only the cold-start
-# anchor is emitted. The work context is continuous; re-emitting the full
-# material set would be the redundant noise this diff-only design exists to
-# eliminate.
-if [ "$MATCHER" != "startup" ]; then
-  cat <<EOF
-━━━ Cold-start Synthesis: instruction ━━━
-Matcher = ${MATCHER}. Session is continuous (resume/clear/compact/fork). Only
-the cold-start rule anchor is re-anchored above. Treat the prior session's
-in-context state as authoritative; do not re-orient from scratch.
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-EOF
-  exit 0
-fi
-
 # --- self-evolution observation surface (outside the diff-only set) ---
 # Emitted before the diff sections so a due/overdue entry is not buried under
 # whatever else changed. Empty body = silent skip (see gather phase above).
+# This surface and the three below sit ahead of the non-startup exit, like the
+# memo surface, so every matcher carries them (#2280): a seat that restarts
+# itself reopens the same conversation and arrives as `resume`.
 OBSERVATION_EMITTED=0
 if [ -n "$OBSERVATION_BODY" ]; then
   emit_section "Self-evolution observation (due / overdue)" "$OBSERVATION_BODY"
@@ -1701,10 +1690,9 @@ fi
 # walkthrough.
 #
 # Gathered here rather than in the gather phase because it is not in the diff
-# set, so its body is needed only at this point, and this point is past the
-# non-startup exit -- the `git` call is not spent on resume / clear / compact /
-# fork. Silent skip when the directory is not a clone (api mode) or `git` is
-# absent: neither state is evidence about a refspec.
+# set, so its body is needed only at this point. Silent skip when the directory
+# is not a clone (api mode) or `git` is absent: neither state is evidence about
+# a refspec.
 CLONE_REFSPEC_EMITTED=0
 if [ -e "$LIPLUS_DIR/.git" ] && command -v git >/dev/null 2>&1; then
   CLONE_FETCH_RAW=$(git -C "$LIPLUS_DIR" config --get-all remote.origin.fetch 2>/dev/null)
@@ -1742,6 +1730,22 @@ there. Contract = rules/evolution/cold-start-synthesis.md Clone Branch Fetch
 Surface."
     CLONE_REFSPEC_EMITTED=1
   fi
+fi
+
+# Non-startup matchers (resume / clear / compact / fork): only the cold-start
+# anchor and the surfaces outside the diff-only set above are emitted. The work
+# context is continuous; re-emitting the diff-only material set would be the
+# redundant noise this diff-only design exists to eliminate.
+if [ "$MATCHER" != "startup" ]; then
+  cat <<EOF
+━━━ Cold-start Synthesis: instruction ━━━
+Matcher = ${MATCHER}. Session is continuous (resume/clear/compact/fork). Only
+the cold-start rule anchor is re-anchored above. Treat the prior session's
+in-context state as authoritative; do not re-orient from scratch.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+EOF
+  exit 0
 fi
 
 # --- diff-only logic (startup matcher only) ---

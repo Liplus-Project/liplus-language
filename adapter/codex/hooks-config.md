@@ -254,7 +254,7 @@ is `.ps1` (Windows native, primary on the verified Codex Windows env) + `.sh`
   partitioned by `LI_PLUS_AGENT_KEY` (env var, default `default`) — see
   `docs/2.-Evolution.md` Cold-start Synthesis (hook output contract).
   On `resume` / `clear` / `compact`: rules re-injection + language contract marker
-  + cold-start anchor only.
+  + cold-start anchor + the surfaces outside the diff-only set.
   Windows clone mode extracts a locally resolved installed sentinel tag through
   a temporary archive file (`git archive --output` then `tar -xf`), preserving
   binary bytes in Windows PowerShell 5.1. Both exit codes and extracted

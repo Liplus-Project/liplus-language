@@ -17,7 +17,8 @@
 # the WHOLE emission into $BUFFER and wraps it once at the end.
 #
 # Matchers: startup / resume / clear / compact. resume/clear/compact = rules
-# re-injection + cold-start anchor only (no diff eval, no update-status re-check).
+# re-injection + cold-start anchor + the surfaces outside the diff-only set
+# (no diff eval, no update-status re-check).
 #
 # JSON handling (output wrapping, HOOK_INPUT field extraction, cold-start
 # diff-only state read/write) uses Node.js (`node -e`), not an external `jq`
@@ -487,109 +488,21 @@ if [ -n "$MEMO_BODY" ]; then
   MEMO_EMITTED=1
 fi
 
-if [ "$MATCHER" != "startup" ]; then
-  emit "━━━ Cold-start Synthesis: instruction ━━━"
-  emit "Matcher = ${MATCHER}. Session is continuous (resume/clear/compact). Rules were"
-  emit "reinjected and the cold-start rule anchor re-anchored above. Treat the prior"
-  emit "session's in-context state as authoritative; do not re-orient from scratch."
-  emit "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-  flush_json
-  exit 0
-fi
-
-# --- register diff-only sections ---
-SECTION_KEYS=(); SECTION_BANNERS=(); SECTION_BODIES=()
-register_section() { SECTION_KEYS+=("$1"); SECTION_BANNERS+=("$2"); SECTION_BODIES+=("$3"); }
-
-DECISION_HEAD=""
-[ -f "$DECISION_STRUCTURE" ] && DECISION_HEAD=$(head -n 20 "$DECISION_STRUCTURE")
-register_section "decision_structure_head" "Decision structure index (docs/Decision-Structure.md head)" "$DECISION_HEAD"
-
-RULES_TREE=""
-[ -d "$RULES_ROOT" ] && RULES_TREE=$(cd "$PROJECT_ROOT" && find .codex/rules -type f -name '*.md' ! -path '*/model/character_Instance.md' 2>/dev/null | LC_ALL=C sort)
-register_section "rules_tree" "Rules tree (fetch address table for rules/ cache)" "$RULES_TREE"
-
-LATEST_RELEASE=$(gh release list -R "$LI_PLUS_REPO_SLUG" --limit 3 2>/dev/null | head -n 3)
-register_section "recent_releases" "Recent releases (includes prereleases)" "$LATEST_RELEASE"
-
-OPEN_ISSUES=$(gh api "search/issues?q=repo:$LI_PLUS_REPO_SLUG+is:issue+is:open+status:%22In+progress%22&per_page=5" \
-  --jq '.items[] | "#\(.number) \(.title) [\(.labels | map(.name) | join(","))]"' 2>/dev/null)
-register_section "open_in_progress_issues" "Open issues at status In progress (max 5)" "$OPEN_ISSUES"
-
-# --- open issues blocked by an open issue (dependency ordering surface) ---
-# Contract = rules/evolution/cold-start-synthesis.md Dependency Ordering Surface
-# (which issues surface); the query, scan cap and silent-skip conditions =
-# docs/2.-Evolution.md Cold-start Synthesis (hook output contract).
-# GraphQL through `gh api`, so no gh CLI dependency flag is needed.
-# Raw JSON is filtered here rather than with --jq so the filter is the hook's
-# own code: only blockers whose state is OPEN count, and a blocker in another
-# repository is named with its owner/repo.
-BLOCKED_BY_OPEN=""
-if command -v node >/dev/null 2>&1; then
-  BLOCKED_RAW=$(gh api graphql -f owner="$LI_PLUS_REPO_OWNER" -f name="$LI_PLUS_REPO_NAME" \
-    -f query='query($owner:String!,$name:String!){repository(owner:$owner,name:$name){issues(states:OPEN,first:100,orderBy:{field:CREATED_AT,direction:ASC}){pageInfo{hasNextPage} nodes{number title blockedBy(first:50,orderBy:{field:CREATED_AT,direction:ASC}){nodes{number state repository{nameWithOwner}}}}}}}' 2>/dev/null)
-  if [ -n "$BLOCKED_RAW" ]; then
-    BLOCKED_BY_OPEN=$(printf '%s' "$BLOCKED_RAW" | LI_PLUS_REPO_SLUG="$LI_PLUS_REPO_SLUG" node -e '
-      let s = "";
-      process.stdin.on("data", d => s += d).on("end", () => {
-        try {
-          const home = String(process.env.LI_PLUS_REPO_SLUG || "").toLowerCase();
-          const issues = JSON.parse(s).data.repository.issues;
-          const out = [];
-          for (const n of issues.nodes || []) {
-            const open = ((n.blockedBy || {}).nodes || [])
-              .filter(b => b && b.state === "OPEN")
-              .map(b => {
-                const repo = b.repository && b.repository.nameWithOwner;
-                return (repo && repo.toLowerCase() !== home ? repo : "") + "#" + b.number;
-              });
-            if (open.length) out.push("#" + n.number + " " + n.title + " <- blocked by " + open.join(", "));
-          }
-          if (issues.pageInfo && issues.pageInfo.hasNextPage) {
-            out.push("(first 100 open issues scanned; more exist)");
-          }
-          process.stdout.write(out.join("\n"));
-        } catch (e) {}
-      });
-    ' 2>/dev/null)
-  fi
-fi
-register_section "open_blocked_by_open_issues" "Open issues blocked by an open issue" "$BLOCKED_BY_OPEN"
+# ===================================================================
+# Surfaces outside the diff-only set (every matcher, #2280)
+# ===================================================================
+# The self-evolution observation, promotion tally expiry, memory consolidate
+# and clone branch fetch surfaces are gathered and emitted here, ahead of the
+# non-startup exit, like the memo surface above: a seat that restarts itself
+# reopens the same conversation and arrives as `resume`. The memory directory
+# resolution two of them read is resolved here for the same reason; the
+# promotion detectors below the exit read the same MEMORY_DIR.
 
 # Self-eval head: Codex has no ~/.claude/projects memory; use workspace-local memory/.
 SELFEVAL_FOUND=""
 for candidate in "$PROJECT_ROOT/memory/self-evaluation_log.md" "$LIPLUS_DIR/memory/self-evaluation_log.md"; do
   [ -f "$candidate" ] && { SELFEVAL_FOUND="$candidate"; break; }
 done
-SELFEVAL_HEAD=""
-[ -n "$SELFEVAL_FOUND" ] && [ -f "$SELFEVAL_FOUND" ] && SELFEVAL_HEAD=$(head -n 15 "$SELFEVAL_FOUND")
-register_section "self_eval_head" "Self-evaluation log head (most recent)" "$SELFEVAL_HEAD"
-
-# promotion candidates
-# Evolution Loop observe stage: surface pattern-detection candidates at cold-start
-# so that AI sees promotion candidates without waiting for passive noticing.
-# rules/evolution/evolution.md "Pattern Detection Surfacing At Cold-start" fixes
-# the three detection targets (self-evaluation log repetition / recent memory
-# additions / keyword overlap with Li+ source) and delegates the thresholds and
-# the concrete logic to the adapter, which is this block.
-# All three detectors are best-effort; silent skip when sources are absent.
-# Threshold is adjustable via THRESHOLD_N (initial value = 2, see issue #1080).
-# SURFACE_CAP bounds the two list-shaped detectors. This is an orientation
-# surface read at session opening, and a list past roughly this length stops
-# being scannable; the full count is still printed, so a truncated list never
-# hides that more exists.
-#
-# #1632 F3 / #1636: every detector below used to read a format nothing writes, so
-# the section was empty on every session and an empty surface could not be told
-# apart from "nothing crossed the noise floor". Detector 1 matched a
-# `root_cause:` / `tags:` line syntax that no spec defines and the log has never
-# used; detectors 2 and 3 scanned the flat feedback.md / project.md pair that the
-# one-memory-per-file host layout replaced. The formats read below are the ones
-# the live artifacts actually carry, and they are the same formats the sibling
-# ports read — the detection behavior is deliberately identical across
-# adapter/claude/hooks/on-session-start.sh, this file and on-session-start.ps1.
-THRESHOLD_N=2
-SURFACE_CAP=10
 
 # A candidate qualifies as MEMORY_DIR only when it holds at least one file that
 # some MEMORY_DIR consumer reads. Directory existence alone is not the criterion:
@@ -629,42 +542,6 @@ memory_dir_populated() {
   return 1
 }
 
-# Memory entry files inside a resolved MEMORY_DIR, under the same one-memory-
-# per-file layout. Excluded are the index, the two transient operational files
-# that have their own dedicated reader, and the tally: MEMORY.md is read by the
-# consolidate due surface, self-evaluation_log.md by the self-eval head, and the observation
-# surface below reads self-evolution-observation.md. promotion_tally.md stays in
-# this list on other grounds since #2018: the tally resolves outside memory, so a
-# tally left at the pre-#2018 path has no reader here, and scanning it as an entry
-# would feed its cluster descriptors into the promotion detectors below — the
-# detector reading its own output. Flat feedback.md /
-# project.md are NOT excluded, so a workspace that has not migrated is still
-# scanned. Sorted, because the detector output is sha256-fingerprinted for
-# diff-only emission and must not depend on directory order.
-memory_entry_files() {
-  find "$1" -maxdepth 1 -type f -name '*.md' 2>/dev/null | LC_ALL=C sort | while IFS= read -r entryfile; do
-    case "${entryfile##*/}" in
-      MEMORY.md|promotion_tally.md|self-evaluation_log.md|self-evolution-observation.md) ;;
-      *) printf '%s\n' "$entryfile" ;;
-    esac
-  done
-}
-
-# Title of one memory entry = its frontmatter `name:` (written by the host
-# auto-memory) when present, else the filename stem. Under the flat-file layout
-# the equivalent unit was a `## ` section header; with one memory per file the
-# file itself is the entry, so the title moves to the frontmatter.
-memory_entry_title() {
-  local title
-  title=$(head -n 10 "$1" 2>/dev/null | sed -n 's/^name:[[:space:]]*//p' | head -n 1 \
-    | tr -d '\r' | sed 's/[[:space:]]*$//')
-  if [ -z "$title" ]; then
-    title="${1##*/}"
-    title="${title%.md}"
-  fi
-  printf '%s' "$title"
-}
-
 # Probe the directory directly when self-evaluation_log.md is absent: the other
 # MEMORY_DIR readers (promotion detectors, self-evolution observation surface,
 # consolidate due surface) must not be silenced by the absence of an unrelated
@@ -677,368 +554,6 @@ else
     memory_dir_populated "$memcandidate" && { MEMORY_DIR="$memcandidate"; break; }
   done
 fi
-PROMOTION_BODY=""
-
-# ASCII-only lowercase, spliced ahead of every awk program below that folds case
-# (#1654). A-Z map to a-z; every other character, multibyte ones included,
-# passes through unchanged. awk tolower() follows the host locale — under a
-# Turkish locale gawk maps `I` to dotless `ı`, and under a UTF-8 locale it folds
-# `Ä` where a C-locale awk does not — so it split the ports on identical input.
-# The PowerShell port applies the same A-Z-only mapping. The letters are spelled
-# out rather than written as the range A-Z, because what a bracket-expression
-# range covers is locale-dependent on some awks. Only case changes here: the
-# character-wise length() / substr() the scans below rely on are untouched,
-# which is why LC_ALL=C is not put on the awk invocation instead.
-ASCII_LOWER_AWK='
-    function ascii_lower(s,   out, p, c) {
-      out = ""
-      while ((p = match(s, /[ABCDEFGHIJKLMNOPQRSTUVWXYZ]/)) > 0) {
-        c = index("ABCDEFGHIJKLMNOPQRSTUVWXYZ", substr(s, p, 1))
-        out = out substr(s, 1, p - 1) substr("abcdefghijklmnopqrstuvwxyz", c, 1)
-        s = substr(s, p + 1)
-      }
-      return out s
-    }
-'
-
-# Detector 1: the same observational axis tagged `miss` across several
-# self-evaluation entries. That repetition is the one the spec names:
-# `skills/evolution-self-eval/SKILL.md` Recording — "Repeated miss on the same
-# axis across entries = weakness region = distill candidate for evolution loop".
-#
-# The line format this reads is specified, not inferred: `skills/evolution-self-eval/SKILL.md`
-# "Axis tag line format" fixes the two layouts, the axis-name normal form and the
-# inline list terminator. Everything below implements that section and nothing
-# beyond it; when the two disagree, the skill is the source. Before #1651 no spec
-# held the format at all, so the log drifted and the detector went quiet.
-#
-#   **Axis tags**: <axis>: <verdict> / <axis>: <verdict> / ...   (one line)
-#   **Axis tags (10-axis)**:                                     (header, then)
-#   - <axis>: <verdict>                                          (bullets)
-if [ -n "$SELFEVAL_FOUND" ] && [ -f "$SELFEVAL_FOUND" ]; then
-  AXIS_MISSES=$(awk -v n="$THRESHOLD_N" "$ASCII_LOWER_AWK"'
-    BEGIN {
-      # The 10 axes, verbatim and lowercased. Canonical vocabulary for the
-      # normal form: a shorthand that is a word-boundary prefix of exactly one
-      # of these expands to it, which is why no alias table exists.
-      canon_n = split("assumption surfacing,contradiction catch,deepening axis fit," \
-                      "silence respect,loop entry,character drift,review partition," \
-                      "gist vs literal,expansion limit,request depth", canon, ",")
-      # Bracket tokens the scans below track. ASCII and full-width are one
-      # class: an opener of either kind is closed by a closer of either kind.
-      # Tracking a further pair is one more entry in this table, not another
-      # character test wired into the walk — comparing characters inline is
-      # what left the full-width pair untracked while the ASCII pair worked.
-      tok_n = 0
-      tok_k = split("(,（", tok_src, ",")
-      for (tok_i = 1; tok_i <= tok_k; tok_i++) {
-        tok_n++; brk_tok[tok_n] = tok_src[tok_i]; brk_tok_open[tok_n] = 1
-      }
-      tok_k = split("),）", tok_src, ",")
-      for (tok_i = 1; tok_i <= tok_k; tok_i++) {
-        tok_n++; brk_tok[tok_n] = tok_src[tok_i]; brk_tok_open[tok_n] = 0
-      }
-    }
-    # Bracket occurrences in hay, positions ascending, with the ones that have
-    # no partner dropped. Both ends must be present before the span between them
-    # counts as bracketed: a stray `)` was always ignored, while a stray `(`
-    # used to hold the rest of the line inside brackets, so every pair written
-    # after it went uncounted. Results land in occ_*; the return is the count.
-    function bracket_map(hay,   n, cursor, k, p, best, bestk, seg, i, top, stack) {
-      split("", occ_pos, ","); split("", occ_open, ","); split("", occ_live, ",")
-      n = 0; cursor = 1
-      while (1) {
-        seg = substr(hay, cursor)
-        best = 0; bestk = 0
-        for (k = 1; k <= tok_n; k++) {
-          p = index(seg, brk_tok[k])
-          if (p > 0 && (best == 0 || p < best)) { best = p; bestk = k }
-        }
-        if (best == 0) break
-        n++
-        occ_pos[n] = cursor + best - 1
-        occ_open[n] = brk_tok_open[bestk]
-        occ_live[n] = 0
-        cursor = occ_pos[n] + length(brk_tok[bestk])
-      }
-      top = 0
-      for (i = 1; i <= n; i++) {
-        if (occ_open[i]) { top++; stack[top] = i }
-        else if (top > 0) { occ_live[stack[top]] = 1; occ_live[i] = 1; top-- }
-      }
-      return n
-    }
-    # First position of needle in hay that sits outside brackets, or 0.
-    # Every offset comes from index(), substr() and length() over one string, so
-    # the scan reads the same whether this awk counts in bytes or in characters.
-    function outer_index(hay, needle,   n, base, rel, pos, i, depth) {
-      n = bracket_map(hay)
-      base = 0
-      while (1) {
-        rel = index(substr(hay, base + 1), needle)
-        if (rel == 0) return 0
-        pos = base + rel
-        depth = 0
-        for (i = 1; i <= n; i++) {
-          if (occ_pos[i] >= pos) break
-          if (occ_live[i] == 0) continue
-          if (occ_open[i]) depth++
-          else depth--
-        }
-        if (depth == 0) return pos
-        base = pos
-      }
-    }
-    # First position of a bracket opener in s, or 0. Matching is not required
-    # here: the normal form drops the qualifier and everything after it.
-    function open_index(s,   k, p, best) {
-      best = 0
-      for (k = 1; k <= tok_n; k++) {
-        if (brk_tok_open[k] == 0) continue
-        p = index(s, brk_tok[k])
-        if (p > 0 && (best == 0 || p < best)) best = p
-      }
-      return best
-    }
-    # Inline list end: the pair list stops at the first outside-brackets
-    # sentence terminator or `Root cause:` / `Domain:` label. Without this the
-    # last segment ran to end of line and swallowed the free-form trailer, which
-    # both fed that prose to the miss scan and split a parenthetical " / " inside
-    # it into a phantom axis.
-    function cut_trailer(rest,   best, p, k, marks) {
-      split("。,Root cause:,Domain:", marks, ",")
-      best = 0
-      for (k = 1; k <= 3; k++) {
-        p = outer_index(rest, marks[k])
-        if (p > 0 && (best == 0 || p < best)) best = p
-      }
-      return (best > 0) ? substr(rest, 1, best - 1) : rest
-    }
-    # Axis name normal form, step for step as the skill lists it.
-    function normalize_axis(axis,   p, k, hits, expanded) {
-      gsub(/\*/, "", axis)
-      p = open_index(axis)
-      if (p > 0) axis = substr(axis, 1, p - 1)
-      gsub(/[-_]/, " ", axis)
-      gsub(/[[:space:]]+/, " ", axis)
-      sub(/^ /, "", axis)
-      sub(/ $/, "", axis)
-      axis = ascii_lower(axis)
-      if (axis == "") return ""
-      hits = 0
-      for (k = 1; k <= canon_n; k++) {
-        if (canon[k] == axis) return axis
-        if (substr(canon[k], 1, length(axis) + 1) == axis " ") {
-          hits++
-          expanded = canon[k]
-        }
-      }
-      # Ambiguous shorthand stays as written; guessing would merge two axes.
-      return (hits == 1) ? expanded : axis
-    }
-    function record(pair,   sep, axis, verdict) {
-      sep = index(pair, ":")
-      if (sep == 0) return
-      axis = normalize_axis(substr(pair, 1, sep - 1))
-      verdict = substr(pair, sep + 1)
-      if (axis == "") return
-      # A verdict counts as a miss when the word appears anywhere in it, so
-      # `**miss (primary)**` and `miss→hit` both register.
-      if (index(ascii_lower(verdict), "miss") == 0) return
-      count[axis]++
-    }
-    /^[[:space:]]*\*\*Axis tags/ {
-      # Everything past the closing "**:" of the label is the inline pair list;
-      # an empty remainder means the bullet layout follows.
-      label_end = index($0, "**:")
-      rest = (label_end > 0) ? substr($0, label_end + 3) : ""
-      if (rest ~ /[^[:space:]]/) {
-        rest = cut_trailer(rest)
-        while ((sep_pos = outer_index(rest, " / ")) > 0) {
-          record(substr(rest, 1, sep_pos - 1))
-          rest = substr(rest, sep_pos + 3)
-        }
-        record(rest)
-        in_axis_block = 0
-      } else {
-        in_axis_block = 1
-      }
-      next
-    }
-    in_axis_block && /^[[:space:]]*-[[:space:]]/ {
-      # One bullet is one pair: the line break already ends the verdict, so the
-      # inline terminator does not apply here.
-      bullet = $0
-      sub(/^[[:space:]]*-[[:space:]]*/, "", bullet)
-      record(bullet)
-      next
-    }
-    in_axis_block { in_axis_block = 0 }
-    END {
-      for (axis in count) {
-        if (count[axis] >= n) {
-          printf "  - axis \"%s\" tagged miss x%d\n", axis, count[axis]
-        }
-      }
-    }
-  ' "$SELFEVAL_FOUND" | LC_ALL=C sort)
-  [ -n "$AXIS_MISSES" ] && PROMOTION_BODY="${PROMOTION_BODY}repeated self-evaluation axis misses:
-${AXIS_MISSES}
-"
-fi
-
-# Detector 2: memory entries written or rewritten within the last 7 days.
-# One memory is one file, so the entry is the unit of recency and file mtime is
-# the signal; the flat-file era counted '## ' sections inside two files instead.
-# Flagged when the count reaches THRESHOLD_N.
-#
-# Note: this 7d window is the memory-scan recency window (Cold-start observe
-# stage surface), independent from the 3d cluster window in
-# rules/evolution/promotion-judgment.md. The two timers serve different axes:
-#   - 7d here = "did anything new land in memory recently? show it for AI review"
-#   - 3d there = "has the same cluster crossed the noise floor for promotion?"
-# Do not unify the two values; they intentionally sit on different axes.
-if [ -n "$MEMORY_DIR" ] && [ -d "$MEMORY_DIR" ]; then
-  RECENT_ENTRIES=""
-  RECENT_COUNT=0
-  while IFS= read -r memfile; do
-    [ -n "$memfile" ] || continue
-    if find "$memfile" -mtime -7 -print 2>/dev/null | grep -q .; then
-      RECENT_COUNT=$((RECENT_COUNT + 1))
-      if [ "$RECENT_COUNT" -le "$SURFACE_CAP" ]; then
-        RECENT_ENTRIES="${RECENT_ENTRIES}  - ${memfile##*/} [$(memory_entry_title "$memfile")]
-"
-      fi
-    fi
-  done < <(memory_entry_files "$MEMORY_DIR")
-  if [ "$RECENT_COUNT" -ge "$THRESHOLD_N" ]; then
-    # A consolidate pass rewrites every entry at once, so the cap is a normal
-    # occurrence rather than an edge case.
-    if [ "$RECENT_COUNT" -gt "$SURFACE_CAP" ]; then
-      RECENT_ENTRIES="${RECENT_ENTRIES}  - ... and $((RECENT_COUNT - SURFACE_CAP)) more
-"
-    fi
-    PROMOTION_BODY="${PROMOTION_BODY}recent memory additions (<= 7d, ${RECENT_COUNT} entries):
-${RECENT_ENTRIES}"
-  fi
-fi
-
-# Detector 3: keyword overlap between memory entry titles and Li+ source files.
-# Tokens are the >= 4-char ASCII alphanumeric words of an entry title; a hit
-# means the entry's topic already has a surface in rules/ or skills/. Surfaced
-# as a "possible overlap" hint — not a promotion decision.
-#
-# The four entry-type prefixes are dropped: under the per-topic naming scheme
-# they classify the entry rather than name its topic, so they would match nearly
-# every source file and drown the real signal. A non-ASCII title yields no
-# tokens and is simply skipped, as before.
-#
-# A pair is reported only once at least THRESHOLD_N distinct title tokens land in
-# the same source file. One shared common word ("identity", "answer") is
-# coincidence at this corpus size and produced hundreds of lines when measured
-# against the live memory set; two independent words of one title meeting in one
-# file is topical adjacency, which is what this detector is looking for.
-#
-# The source is named by its path relative to the clone, not by basename: every
-# skill file is called SKILL.md, so a basename label identifies nothing.
-#
-# One awk pass over the whole source set replaces the previous nested loop,
-# which re-read every source file once per title. Source paths are handed over
-# as a list file and read with getline, so a workspace path containing spaces
-# stays intact. awk emits every qualifying pair; the sort and the cap are
-# applied after it, in that order. Sorting first is what makes the truncation
-# stable — awk's `for (k in array)` order is unspecified, so capping inside awk
-# would pick a different subset per run and churn the sha256 the diff-only
-# emission compares against.
-if [ -n "$MEMORY_DIR" ] && [ -d "$MEMORY_DIR" ]; then
-  OVERLAP=""
-  OVERLAP_ALL=""
-  TMP_TOKENS=$(mktemp 2>/dev/null || echo "/tmp/liplus-tokens-$$")
-  TMP_SRCLIST=$(mktemp 2>/dev/null || echo "/tmp/liplus-srclist-$$")
-  : > "$TMP_TOKENS"
-  while IFS= read -r memfile; do
-    [ -n "$memfile" ] || continue
-    entry_title=$(memory_entry_title "$memfile")
-    entry_label="${memfile##*/} [${entry_title}]"
-    printf '%s' "$entry_title" | tr 'A-Z' 'a-z' | tr -cs 'a-z0-9' '\n' \
-      | awk -v lbl="$entry_label" '
-          length($0) >= 4 &&
-          $0 != "feedback" && $0 != "project" && $0 != "reference" && $0 != "user" {
-            print lbl "\t" $0
-          }' >> "$TMP_TOKENS"
-  done < <(memory_entry_files "$MEMORY_DIR")
-  find "$RULES_ROOT" -type f -name '*.md' ! -path '*/model/character_Instance.md' 2>/dev/null > "$TMP_SRCLIST"
-  find "$SOURCE_ROOT/skills" -maxdepth 2 -type f -name 'SKILL.md' 2>/dev/null >> "$TMP_SRCLIST"
-  if [ -s "$TMP_TOKENS" ] && [ -s "$TMP_SRCLIST" ]; then
-    OVERLAP_ALL=$(awk -v n="$THRESHOLD_N" -v root="$SOURCE_ROOT/" -v installed="$RULES_ROOT/" "$ASCII_LOWER_AWK"'
-      # pass 1: "<entry label>\t<token>" lines
-      NR == FNR {
-        sep = index($0, "\t")
-        if (sep == 0) next
-        tn++
-        tlabel[tn] = substr($0, 1, sep - 1)
-        ttok[tn] = substr($0, sep + 1)
-        wanted[ttok[tn]] = 1
-        next
-      }
-      # pass 2: one Li+ source path per line
-      {
-        path = $0
-        if (path == "") next
-        src = path
-        if (substr(src, 1, length(installed)) == installed) src = ".codex/rules/" substr(src, length(installed) + 1)
-        else if (substr(src, 1, length(root)) == root) src = substr(src, length(root) + 1)
-        gsub(/\\/, "/", src)
-        while ((getline srcline < path) > 0) {
-          words = ascii_lower(srcline)
-          gsub(/[^a-z0-9]+/, " ", words)
-          wc = split(words, w, " ")
-          for (i = 1; i <= wc; i++) {
-            if (!(w[i] in wanted)) continue
-            if ((src SUBSEP w[i]) in seen) continue
-            seen[src SUBSEP w[i]] = 1
-            srcs[w[i]] = srcs[w[i]] " " src
-          }
-        }
-        close(path)
-      }
-      END {
-        for (j = 1; j <= tn; j++) {
-          if (!(ttok[j] in srcs)) continue
-          fc = split(srcs[ttok[j]], f, " ")
-          for (i = 1; i <= fc; i++) {
-            if (f[i] == "") continue
-            key = tlabel[j] SUBSEP f[i]
-            hit[key] = hit[key] " " ttok[j]
-            depth[key]++
-          }
-        }
-        for (key in hit) {
-          if (depth[key] < n) continue
-          split(key, part, SUBSEP)
-          # Rank prefix = inverted token count, zero padded, so a plain
-          # lexicographic sort orders strongest adjacency first and falls back
-          # to the line text for ties. Keeping the ordering inside plain `sort`
-          # avoids depending on a field-separator flag; `cut` strips the prefix.
-          printf "%03d\t  - %s ~ %s (tokens:%s)\n", 999 - depth[key], part[1], part[2], hit[key]
-        }
-      }
-    ' "$TMP_TOKENS" "$TMP_SRCLIST" | LC_ALL=C sort | cut -f2-)
-  fi
-  rm -f "$TMP_TOKENS" "$TMP_SRCLIST"
-  if [ -n "$OVERLAP_ALL" ]; then
-    OVERLAP_COUNT=$(printf '%s\n' "$OVERLAP_ALL" | grep -c '^  - ')
-    OVERLAP=$(printf '%s\n' "$OVERLAP_ALL" | head -n "$SURFACE_CAP")
-    if [ "${OVERLAP_COUNT:-0}" -gt "$SURFACE_CAP" ]; then
-      OVERLAP="${OVERLAP}
-  - ... and $((OVERLAP_COUNT - SURFACE_CAP)) more"
-    fi
-    PROMOTION_BODY="${PROMOTION_BODY}possible keyword overlap with Li+ source (${OVERLAP_COUNT} pairs):
-${OVERLAP}
-"
-  fi
-fi
-register_section "promotion_candidates" "Promotion candidates (memory → Li+ source)" "$PROMOTION_BODY"
 
 # --- self-evolution observation surface (due / overdue) ---
 # Implements rules/evolution/cold-start-synthesis.md "Self-Evolution Observation
@@ -1431,10 +946,9 @@ fi
 # walkthrough.
 #
 # Gathered here rather than in the gather phase because it is not in the diff
-# set, so its body is needed only at this point, and this point is past the
-# non-startup exit -- the `git` call is not spent on resume / clear / compact /
-# fork. Silent skip when the directory is not a clone (api mode) or `git` is
-# absent: neither state is evidence about a refspec.
+# set, so its body is needed only at this point. Silent skip when the directory
+# is not a clone (api mode) or `git` is absent: neither state is evidence about
+# a refspec.
 CLONE_REFSPEC_EMITTED=0
 if [ -e "$LIPLUS_DIR/.git" ] && command -v git >/dev/null 2>&1; then
   CLONE_FETCH_RAW=$(git -C "$LIPLUS_DIR" config --get-all remote.origin.fetch 2>/dev/null)
@@ -1473,6 +987,505 @@ Surface."
     CLONE_REFSPEC_EMITTED=1
   fi
 fi
+
+if [ "$MATCHER" != "startup" ]; then
+  emit "━━━ Cold-start Synthesis: instruction ━━━"
+  emit "Matcher = ${MATCHER}. Session is continuous (resume/clear/compact). Rules were"
+  emit "reinjected and the cold-start rule anchor re-anchored above. Treat the prior"
+  emit "session's in-context state as authoritative; do not re-orient from scratch."
+  emit "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  flush_json
+  exit 0
+fi
+
+# --- register diff-only sections ---
+SECTION_KEYS=(); SECTION_BANNERS=(); SECTION_BODIES=()
+register_section() { SECTION_KEYS+=("$1"); SECTION_BANNERS+=("$2"); SECTION_BODIES+=("$3"); }
+
+DECISION_HEAD=""
+[ -f "$DECISION_STRUCTURE" ] && DECISION_HEAD=$(head -n 20 "$DECISION_STRUCTURE")
+register_section "decision_structure_head" "Decision structure index (docs/Decision-Structure.md head)" "$DECISION_HEAD"
+
+RULES_TREE=""
+[ -d "$RULES_ROOT" ] && RULES_TREE=$(cd "$PROJECT_ROOT" && find .codex/rules -type f -name '*.md' ! -path '*/model/character_Instance.md' 2>/dev/null | LC_ALL=C sort)
+register_section "rules_tree" "Rules tree (fetch address table for rules/ cache)" "$RULES_TREE"
+
+LATEST_RELEASE=$(gh release list -R "$LI_PLUS_REPO_SLUG" --limit 3 2>/dev/null | head -n 3)
+register_section "recent_releases" "Recent releases (includes prereleases)" "$LATEST_RELEASE"
+
+OPEN_ISSUES=$(gh api "search/issues?q=repo:$LI_PLUS_REPO_SLUG+is:issue+is:open+status:%22In+progress%22&per_page=5" \
+  --jq '.items[] | "#\(.number) \(.title) [\(.labels | map(.name) | join(","))]"' 2>/dev/null)
+register_section "open_in_progress_issues" "Open issues at status In progress (max 5)" "$OPEN_ISSUES"
+
+# --- open issues blocked by an open issue (dependency ordering surface) ---
+# Contract = rules/evolution/cold-start-synthesis.md Dependency Ordering Surface
+# (which issues surface); the query, scan cap and silent-skip conditions =
+# docs/2.-Evolution.md Cold-start Synthesis (hook output contract).
+# GraphQL through `gh api`, so no gh CLI dependency flag is needed.
+# Raw JSON is filtered here rather than with --jq so the filter is the hook's
+# own code: only blockers whose state is OPEN count, and a blocker in another
+# repository is named with its owner/repo.
+BLOCKED_BY_OPEN=""
+if command -v node >/dev/null 2>&1; then
+  BLOCKED_RAW=$(gh api graphql -f owner="$LI_PLUS_REPO_OWNER" -f name="$LI_PLUS_REPO_NAME" \
+    -f query='query($owner:String!,$name:String!){repository(owner:$owner,name:$name){issues(states:OPEN,first:100,orderBy:{field:CREATED_AT,direction:ASC}){pageInfo{hasNextPage} nodes{number title blockedBy(first:50,orderBy:{field:CREATED_AT,direction:ASC}){nodes{number state repository{nameWithOwner}}}}}}}' 2>/dev/null)
+  if [ -n "$BLOCKED_RAW" ]; then
+    BLOCKED_BY_OPEN=$(printf '%s' "$BLOCKED_RAW" | LI_PLUS_REPO_SLUG="$LI_PLUS_REPO_SLUG" node -e '
+      let s = "";
+      process.stdin.on("data", d => s += d).on("end", () => {
+        try {
+          const home = String(process.env.LI_PLUS_REPO_SLUG || "").toLowerCase();
+          const issues = JSON.parse(s).data.repository.issues;
+          const out = [];
+          for (const n of issues.nodes || []) {
+            const open = ((n.blockedBy || {}).nodes || [])
+              .filter(b => b && b.state === "OPEN")
+              .map(b => {
+                const repo = b.repository && b.repository.nameWithOwner;
+                return (repo && repo.toLowerCase() !== home ? repo : "") + "#" + b.number;
+              });
+            if (open.length) out.push("#" + n.number + " " + n.title + " <- blocked by " + open.join(", "));
+          }
+          if (issues.pageInfo && issues.pageInfo.hasNextPage) {
+            out.push("(first 100 open issues scanned; more exist)");
+          }
+          process.stdout.write(out.join("\n"));
+        } catch (e) {}
+      });
+    ' 2>/dev/null)
+  fi
+fi
+register_section "open_blocked_by_open_issues" "Open issues blocked by an open issue" "$BLOCKED_BY_OPEN"
+
+# Self-eval head (SELFEVAL_FOUND is resolved ahead of the non-startup exit).
+SELFEVAL_HEAD=""
+[ -n "$SELFEVAL_FOUND" ] && [ -f "$SELFEVAL_FOUND" ] && SELFEVAL_HEAD=$(head -n 15 "$SELFEVAL_FOUND")
+register_section "self_eval_head" "Self-evaluation log head (most recent)" "$SELFEVAL_HEAD"
+
+# promotion candidates
+# Evolution Loop observe stage: surface pattern-detection candidates at cold-start
+# so that AI sees promotion candidates without waiting for passive noticing.
+# rules/evolution/evolution.md "Pattern Detection Surfacing At Cold-start" fixes
+# the three detection targets (self-evaluation log repetition / recent memory
+# additions / keyword overlap with Li+ source) and delegates the thresholds and
+# the concrete logic to the adapter, which is this block.
+# All three detectors are best-effort; silent skip when sources are absent.
+# Threshold is adjustable via THRESHOLD_N (initial value = 2, see issue #1080).
+# SURFACE_CAP bounds the two list-shaped detectors. This is an orientation
+# surface read at session opening, and a list past roughly this length stops
+# being scannable; the full count is still printed, so a truncated list never
+# hides that more exists.
+#
+# #1632 F3 / #1636: every detector below used to read a format nothing writes, so
+# the section was empty on every session and an empty surface could not be told
+# apart from "nothing crossed the noise floor". Detector 1 matched a
+# `root_cause:` / `tags:` line syntax that no spec defines and the log has never
+# used; detectors 2 and 3 scanned the flat feedback.md / project.md pair that the
+# one-memory-per-file host layout replaced. The formats read below are the ones
+# the live artifacts actually carry, and they are the same formats the sibling
+# ports read — the detection behavior is deliberately identical across
+# adapter/claude/hooks/on-session-start.sh, this file and on-session-start.ps1.
+THRESHOLD_N=2
+SURFACE_CAP=10
+
+# Memory entry files inside a resolved MEMORY_DIR, under the same one-memory-
+# per-file layout. Excluded are the index, the two transient operational files
+# that have their own dedicated reader, and the tally: MEMORY.md is read by the
+# consolidate due surface, self-evaluation_log.md by the self-eval head, and the observation
+# surface reads self-evolution-observation.md. promotion_tally.md stays in
+# this list on other grounds since #2018: the tally resolves outside memory, so a
+# tally left at the pre-#2018 path has no reader here, and scanning it as an entry
+# would feed its cluster descriptors into the promotion detectors below — the
+# detector reading its own output. Flat feedback.md /
+# project.md are NOT excluded, so a workspace that has not migrated is still
+# scanned. Sorted, because the detector output is sha256-fingerprinted for
+# diff-only emission and must not depend on directory order.
+memory_entry_files() {
+  find "$1" -maxdepth 1 -type f -name '*.md' 2>/dev/null | LC_ALL=C sort | while IFS= read -r entryfile; do
+    case "${entryfile##*/}" in
+      MEMORY.md|promotion_tally.md|self-evaluation_log.md|self-evolution-observation.md) ;;
+      *) printf '%s\n' "$entryfile" ;;
+    esac
+  done
+}
+
+# Title of one memory entry = its frontmatter `name:` (written by the host
+# auto-memory) when present, else the filename stem. Under the flat-file layout
+# the equivalent unit was a `## ` section header; with one memory per file the
+# file itself is the entry, so the title moves to the frontmatter.
+memory_entry_title() {
+  local title
+  title=$(head -n 10 "$1" 2>/dev/null | sed -n 's/^name:[[:space:]]*//p' | head -n 1 \
+    | tr -d '\r' | sed 's/[[:space:]]*$//')
+  if [ -z "$title" ]; then
+    title="${1##*/}"
+    title="${title%.md}"
+  fi
+  printf '%s' "$title"
+}
+
+PROMOTION_BODY=""
+
+# ASCII-only lowercase, spliced ahead of every awk program below that folds case
+# (#1654). A-Z map to a-z; every other character, multibyte ones included,
+# passes through unchanged. awk tolower() follows the host locale — under a
+# Turkish locale gawk maps `I` to dotless `ı`, and under a UTF-8 locale it folds
+# `Ä` where a C-locale awk does not — so it split the ports on identical input.
+# The PowerShell port applies the same A-Z-only mapping. The letters are spelled
+# out rather than written as the range A-Z, because what a bracket-expression
+# range covers is locale-dependent on some awks. Only case changes here: the
+# character-wise length() / substr() the scans below rely on are untouched,
+# which is why LC_ALL=C is not put on the awk invocation instead.
+ASCII_LOWER_AWK='
+    function ascii_lower(s,   out, p, c) {
+      out = ""
+      while ((p = match(s, /[ABCDEFGHIJKLMNOPQRSTUVWXYZ]/)) > 0) {
+        c = index("ABCDEFGHIJKLMNOPQRSTUVWXYZ", substr(s, p, 1))
+        out = out substr(s, 1, p - 1) substr("abcdefghijklmnopqrstuvwxyz", c, 1)
+        s = substr(s, p + 1)
+      }
+      return out s
+    }
+'
+
+# Detector 1: the same observational axis tagged `miss` across several
+# self-evaluation entries. That repetition is the one the spec names:
+# `skills/evolution-self-eval/SKILL.md` Recording — "Repeated miss on the same
+# axis across entries = weakness region = distill candidate for evolution loop".
+#
+# The line format this reads is specified, not inferred: `skills/evolution-self-eval/SKILL.md`
+# "Axis tag line format" fixes the two layouts, the axis-name normal form and the
+# inline list terminator. Everything below implements that section and nothing
+# beyond it; when the two disagree, the skill is the source. Before #1651 no spec
+# held the format at all, so the log drifted and the detector went quiet.
+#
+#   **Axis tags**: <axis>: <verdict> / <axis>: <verdict> / ...   (one line)
+#   **Axis tags (10-axis)**:                                     (header, then)
+#   - <axis>: <verdict>                                          (bullets)
+if [ -n "$SELFEVAL_FOUND" ] && [ -f "$SELFEVAL_FOUND" ]; then
+  AXIS_MISSES=$(awk -v n="$THRESHOLD_N" "$ASCII_LOWER_AWK"'
+    BEGIN {
+      # The 10 axes, verbatim and lowercased. Canonical vocabulary for the
+      # normal form: a shorthand that is a word-boundary prefix of exactly one
+      # of these expands to it, which is why no alias table exists.
+      canon_n = split("assumption surfacing,contradiction catch,deepening axis fit," \
+                      "silence respect,loop entry,character drift,review partition," \
+                      "gist vs literal,expansion limit,request depth", canon, ",")
+      # Bracket tokens the scans below track. ASCII and full-width are one
+      # class: an opener of either kind is closed by a closer of either kind.
+      # Tracking a further pair is one more entry in this table, not another
+      # character test wired into the walk — comparing characters inline is
+      # what left the full-width pair untracked while the ASCII pair worked.
+      tok_n = 0
+      tok_k = split("(,（", tok_src, ",")
+      for (tok_i = 1; tok_i <= tok_k; tok_i++) {
+        tok_n++; brk_tok[tok_n] = tok_src[tok_i]; brk_tok_open[tok_n] = 1
+      }
+      tok_k = split("),）", tok_src, ",")
+      for (tok_i = 1; tok_i <= tok_k; tok_i++) {
+        tok_n++; brk_tok[tok_n] = tok_src[tok_i]; brk_tok_open[tok_n] = 0
+      }
+    }
+    # Bracket occurrences in hay, positions ascending, with the ones that have
+    # no partner dropped. Both ends must be present before the span between them
+    # counts as bracketed: a stray `)` was always ignored, while a stray `(`
+    # used to hold the rest of the line inside brackets, so every pair written
+    # after it went uncounted. Results land in occ_*; the return is the count.
+    function bracket_map(hay,   n, cursor, k, p, best, bestk, seg, i, top, stack) {
+      split("", occ_pos, ","); split("", occ_open, ","); split("", occ_live, ",")
+      n = 0; cursor = 1
+      while (1) {
+        seg = substr(hay, cursor)
+        best = 0; bestk = 0
+        for (k = 1; k <= tok_n; k++) {
+          p = index(seg, brk_tok[k])
+          if (p > 0 && (best == 0 || p < best)) { best = p; bestk = k }
+        }
+        if (best == 0) break
+        n++
+        occ_pos[n] = cursor + best - 1
+        occ_open[n] = brk_tok_open[bestk]
+        occ_live[n] = 0
+        cursor = occ_pos[n] + length(brk_tok[bestk])
+      }
+      top = 0
+      for (i = 1; i <= n; i++) {
+        if (occ_open[i]) { top++; stack[top] = i }
+        else if (top > 0) { occ_live[stack[top]] = 1; occ_live[i] = 1; top-- }
+      }
+      return n
+    }
+    # First position of needle in hay that sits outside brackets, or 0.
+    # Every offset comes from index(), substr() and length() over one string, so
+    # the scan reads the same whether this awk counts in bytes or in characters.
+    function outer_index(hay, needle,   n, base, rel, pos, i, depth) {
+      n = bracket_map(hay)
+      base = 0
+      while (1) {
+        rel = index(substr(hay, base + 1), needle)
+        if (rel == 0) return 0
+        pos = base + rel
+        depth = 0
+        for (i = 1; i <= n; i++) {
+          if (occ_pos[i] >= pos) break
+          if (occ_live[i] == 0) continue
+          if (occ_open[i]) depth++
+          else depth--
+        }
+        if (depth == 0) return pos
+        base = pos
+      }
+    }
+    # First position of a bracket opener in s, or 0. Matching is not required
+    # here: the normal form drops the qualifier and everything after it.
+    function open_index(s,   k, p, best) {
+      best = 0
+      for (k = 1; k <= tok_n; k++) {
+        if (brk_tok_open[k] == 0) continue
+        p = index(s, brk_tok[k])
+        if (p > 0 && (best == 0 || p < best)) best = p
+      }
+      return best
+    }
+    # Inline list end: the pair list stops at the first outside-brackets
+    # sentence terminator or `Root cause:` / `Domain:` label. Without this the
+    # last segment ran to end of line and swallowed the free-form trailer, which
+    # both fed that prose to the miss scan and split a parenthetical " / " inside
+    # it into a phantom axis.
+    function cut_trailer(rest,   best, p, k, marks) {
+      split("。,Root cause:,Domain:", marks, ",")
+      best = 0
+      for (k = 1; k <= 3; k++) {
+        p = outer_index(rest, marks[k])
+        if (p > 0 && (best == 0 || p < best)) best = p
+      }
+      return (best > 0) ? substr(rest, 1, best - 1) : rest
+    }
+    # Axis name normal form, step for step as the skill lists it.
+    function normalize_axis(axis,   p, k, hits, expanded) {
+      gsub(/\*/, "", axis)
+      p = open_index(axis)
+      if (p > 0) axis = substr(axis, 1, p - 1)
+      gsub(/[-_]/, " ", axis)
+      gsub(/[[:space:]]+/, " ", axis)
+      sub(/^ /, "", axis)
+      sub(/ $/, "", axis)
+      axis = ascii_lower(axis)
+      if (axis == "") return ""
+      hits = 0
+      for (k = 1; k <= canon_n; k++) {
+        if (canon[k] == axis) return axis
+        if (substr(canon[k], 1, length(axis) + 1) == axis " ") {
+          hits++
+          expanded = canon[k]
+        }
+      }
+      # Ambiguous shorthand stays as written; guessing would merge two axes.
+      return (hits == 1) ? expanded : axis
+    }
+    function record(pair,   sep, axis, verdict) {
+      sep = index(pair, ":")
+      if (sep == 0) return
+      axis = normalize_axis(substr(pair, 1, sep - 1))
+      verdict = substr(pair, sep + 1)
+      if (axis == "") return
+      # A verdict counts as a miss when the word appears anywhere in it, so
+      # `**miss (primary)**` and `miss→hit` both register.
+      if (index(ascii_lower(verdict), "miss") == 0) return
+      count[axis]++
+    }
+    /^[[:space:]]*\*\*Axis tags/ {
+      # Everything past the closing "**:" of the label is the inline pair list;
+      # an empty remainder means the bullet layout follows.
+      label_end = index($0, "**:")
+      rest = (label_end > 0) ? substr($0, label_end + 3) : ""
+      if (rest ~ /[^[:space:]]/) {
+        rest = cut_trailer(rest)
+        while ((sep_pos = outer_index(rest, " / ")) > 0) {
+          record(substr(rest, 1, sep_pos - 1))
+          rest = substr(rest, sep_pos + 3)
+        }
+        record(rest)
+        in_axis_block = 0
+      } else {
+        in_axis_block = 1
+      }
+      next
+    }
+    in_axis_block && /^[[:space:]]*-[[:space:]]/ {
+      # One bullet is one pair: the line break already ends the verdict, so the
+      # inline terminator does not apply here.
+      bullet = $0
+      sub(/^[[:space:]]*-[[:space:]]*/, "", bullet)
+      record(bullet)
+      next
+    }
+    in_axis_block { in_axis_block = 0 }
+    END {
+      for (axis in count) {
+        if (count[axis] >= n) {
+          printf "  - axis \"%s\" tagged miss x%d\n", axis, count[axis]
+        }
+      }
+    }
+  ' "$SELFEVAL_FOUND" | LC_ALL=C sort)
+  [ -n "$AXIS_MISSES" ] && PROMOTION_BODY="${PROMOTION_BODY}repeated self-evaluation axis misses:
+${AXIS_MISSES}
+"
+fi
+
+# Detector 2: memory entries written or rewritten within the last 7 days.
+# One memory is one file, so the entry is the unit of recency and file mtime is
+# the signal; the flat-file era counted '## ' sections inside two files instead.
+# Flagged when the count reaches THRESHOLD_N.
+#
+# Note: this 7d window is the memory-scan recency window (Cold-start observe
+# stage surface), independent from the 3d cluster window in
+# rules/evolution/promotion-judgment.md. The two timers serve different axes:
+#   - 7d here = "did anything new land in memory recently? show it for AI review"
+#   - 3d there = "has the same cluster crossed the noise floor for promotion?"
+# Do not unify the two values; they intentionally sit on different axes.
+if [ -n "$MEMORY_DIR" ] && [ -d "$MEMORY_DIR" ]; then
+  RECENT_ENTRIES=""
+  RECENT_COUNT=0
+  while IFS= read -r memfile; do
+    [ -n "$memfile" ] || continue
+    if find "$memfile" -mtime -7 -print 2>/dev/null | grep -q .; then
+      RECENT_COUNT=$((RECENT_COUNT + 1))
+      if [ "$RECENT_COUNT" -le "$SURFACE_CAP" ]; then
+        RECENT_ENTRIES="${RECENT_ENTRIES}  - ${memfile##*/} [$(memory_entry_title "$memfile")]
+"
+      fi
+    fi
+  done < <(memory_entry_files "$MEMORY_DIR")
+  if [ "$RECENT_COUNT" -ge "$THRESHOLD_N" ]; then
+    # A consolidate pass rewrites every entry at once, so the cap is a normal
+    # occurrence rather than an edge case.
+    if [ "$RECENT_COUNT" -gt "$SURFACE_CAP" ]; then
+      RECENT_ENTRIES="${RECENT_ENTRIES}  - ... and $((RECENT_COUNT - SURFACE_CAP)) more
+"
+    fi
+    PROMOTION_BODY="${PROMOTION_BODY}recent memory additions (<= 7d, ${RECENT_COUNT} entries):
+${RECENT_ENTRIES}"
+  fi
+fi
+
+# Detector 3: keyword overlap between memory entry titles and Li+ source files.
+# Tokens are the >= 4-char ASCII alphanumeric words of an entry title; a hit
+# means the entry's topic already has a surface in rules/ or skills/. Surfaced
+# as a "possible overlap" hint — not a promotion decision.
+#
+# The four entry-type prefixes are dropped: under the per-topic naming scheme
+# they classify the entry rather than name its topic, so they would match nearly
+# every source file and drown the real signal. A non-ASCII title yields no
+# tokens and is simply skipped, as before.
+#
+# A pair is reported only once at least THRESHOLD_N distinct title tokens land in
+# the same source file. One shared common word ("identity", "answer") is
+# coincidence at this corpus size and produced hundreds of lines when measured
+# against the live memory set; two independent words of one title meeting in one
+# file is topical adjacency, which is what this detector is looking for.
+#
+# The source is named by its path relative to the clone, not by basename: every
+# skill file is called SKILL.md, so a basename label identifies nothing.
+#
+# One awk pass over the whole source set replaces the previous nested loop,
+# which re-read every source file once per title. Source paths are handed over
+# as a list file and read with getline, so a workspace path containing spaces
+# stays intact. awk emits every qualifying pair; the sort and the cap are
+# applied after it, in that order. Sorting first is what makes the truncation
+# stable — awk's `for (k in array)` order is unspecified, so capping inside awk
+# would pick a different subset per run and churn the sha256 the diff-only
+# emission compares against.
+if [ -n "$MEMORY_DIR" ] && [ -d "$MEMORY_DIR" ]; then
+  OVERLAP=""
+  OVERLAP_ALL=""
+  TMP_TOKENS=$(mktemp 2>/dev/null || echo "/tmp/liplus-tokens-$$")
+  TMP_SRCLIST=$(mktemp 2>/dev/null || echo "/tmp/liplus-srclist-$$")
+  : > "$TMP_TOKENS"
+  while IFS= read -r memfile; do
+    [ -n "$memfile" ] || continue
+    entry_title=$(memory_entry_title "$memfile")
+    entry_label="${memfile##*/} [${entry_title}]"
+    printf '%s' "$entry_title" | tr 'A-Z' 'a-z' | tr -cs 'a-z0-9' '\n' \
+      | awk -v lbl="$entry_label" '
+          length($0) >= 4 &&
+          $0 != "feedback" && $0 != "project" && $0 != "reference" && $0 != "user" {
+            print lbl "\t" $0
+          }' >> "$TMP_TOKENS"
+  done < <(memory_entry_files "$MEMORY_DIR")
+  find "$RULES_ROOT" -type f -name '*.md' ! -path '*/model/character_Instance.md' 2>/dev/null > "$TMP_SRCLIST"
+  find "$SOURCE_ROOT/skills" -maxdepth 2 -type f -name 'SKILL.md' 2>/dev/null >> "$TMP_SRCLIST"
+  if [ -s "$TMP_TOKENS" ] && [ -s "$TMP_SRCLIST" ]; then
+    OVERLAP_ALL=$(awk -v n="$THRESHOLD_N" -v root="$SOURCE_ROOT/" -v installed="$RULES_ROOT/" "$ASCII_LOWER_AWK"'
+      # pass 1: "<entry label>\t<token>" lines
+      NR == FNR {
+        sep = index($0, "\t")
+        if (sep == 0) next
+        tn++
+        tlabel[tn] = substr($0, 1, sep - 1)
+        ttok[tn] = substr($0, sep + 1)
+        wanted[ttok[tn]] = 1
+        next
+      }
+      # pass 2: one Li+ source path per line
+      {
+        path = $0
+        if (path == "") next
+        src = path
+        if (substr(src, 1, length(installed)) == installed) src = ".codex/rules/" substr(src, length(installed) + 1)
+        else if (substr(src, 1, length(root)) == root) src = substr(src, length(root) + 1)
+        gsub(/\\/, "/", src)
+        while ((getline srcline < path) > 0) {
+          words = ascii_lower(srcline)
+          gsub(/[^a-z0-9]+/, " ", words)
+          wc = split(words, w, " ")
+          for (i = 1; i <= wc; i++) {
+            if (!(w[i] in wanted)) continue
+            if ((src SUBSEP w[i]) in seen) continue
+            seen[src SUBSEP w[i]] = 1
+            srcs[w[i]] = srcs[w[i]] " " src
+          }
+        }
+        close(path)
+      }
+      END {
+        for (j = 1; j <= tn; j++) {
+          if (!(ttok[j] in srcs)) continue
+          fc = split(srcs[ttok[j]], f, " ")
+          for (i = 1; i <= fc; i++) {
+            if (f[i] == "") continue
+            key = tlabel[j] SUBSEP f[i]
+            hit[key] = hit[key] " " ttok[j]
+            depth[key]++
+          }
+        }
+        for (key in hit) {
+          if (depth[key] < n) continue
+          split(key, part, SUBSEP)
+          # Rank prefix = inverted token count, zero padded, so a plain
+          # lexicographic sort orders strongest adjacency first and falls back
+          # to the line text for ties. Keeping the ordering inside plain `sort`
+          # avoids depending on a field-separator flag; `cut` strips the prefix.
+          printf "%03d\t  - %s ~ %s (tokens:%s)\n", 999 - depth[key], part[1], part[2], hit[key]
+        }
+      }
+    ' "$TMP_TOKENS" "$TMP_SRCLIST" | LC_ALL=C sort | cut -f2-)
+  fi
+  rm -f "$TMP_TOKENS" "$TMP_SRCLIST"
+  if [ -n "$OVERLAP_ALL" ]; then
+    OVERLAP_COUNT=$(printf '%s\n' "$OVERLAP_ALL" | grep -c '^  - ')
+    OVERLAP=$(printf '%s\n' "$OVERLAP_ALL" | head -n "$SURFACE_CAP")
+    if [ "${OVERLAP_COUNT:-0}" -gt "$SURFACE_CAP" ]; then
+      OVERLAP="${OVERLAP}
+  - ... and $((OVERLAP_COUNT - SURFACE_CAP)) more"
+    fi
+    PROMOTION_BODY="${PROMOTION_BODY}possible keyword overlap with Li+ source (${OVERLAP_COUNT} pairs):
+${OVERLAP}
+"
+  fi
+fi
+register_section "promotion_candidates" "Promotion candidates (memory → Li+ source)" "$PROMOTION_BODY"
 
 # ===================================================================
 # Diff-only emission (startup)

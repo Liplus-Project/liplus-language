@@ -22,7 +22,8 @@
 #   startup            -> full pipeline: rules injection + update status +
 #                         diff-only cold-start material.
 #   resume/clear/compact -> rules re-injection + cold-start rule anchor
-#                         re-anchor only (work context continuous; no diff eval).
+#                         re-anchor + the surfaces outside the diff-only set
+#                         (work context continuous; no diff eval).
 #
 # NOTE on rules injection + compact: #1502 leaves "does additionalContext survive
 # auto-compaction on Codex" UNVERIFIED (Codex App has no manual /compact). We
@@ -568,92 +569,15 @@ if ($memoBody) {
   $memoEmitted = $true
 }
 
-# Non-startup matchers: rules were re-injected + cold-start anchor emitted; stop.
-if ($matcher -cne 'startup') {
-  Emit '━━━ Cold-start Synthesis: instruction ━━━'
-  Emit "Matcher = $matcher. Session is continuous (resume/clear/compact). Rules were"
-  Emit 'reinjected and the cold-start rule anchor re-anchored above. Treat the prior'
-  Emit "session's in-context state as authoritative; do not re-orient from scratch."
-  Emit '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
-  if ($gitTreeTmp) { Remove-TaggedTree $gitTreeTmp }
-  Flush-Json
-  exit 0
-}
-
-# --- register diff-only sections (startup only) ---
-$sectionKeys    = @()
-$sectionBanners = @()
-$sectionBodies  = @()
-function Register-Section([string]$key, [string]$banner, [string]$body) {
-  $script:sectionKeys    += $key
-  $script:sectionBanners += $banner
-  $script:sectionBodies  += $body
-}
-
-# decision structure index head
-$decisionHead = ''
-if (Test-Path -LiteralPath $decisionStruct) {
-  $decisionHead = (Get-Content -Encoding UTF8 -LiteralPath $decisionStruct -TotalCount 20 -ErrorAction SilentlyContinue) -join "`n"
-}
-Register-Section 'decision_structure_head' 'Decision structure index (docs/Decision-Structure.md head)' $decisionHead
-
-# rules tree (fetch address table)
-$rulesTree = ''
-if (Test-Path -LiteralPath $rulesRoot) {
-  # Ordinal, to match the bash ports' `LC_ALL=C sort`; `Sort-Object` is
-  # culture-aware and would reorder this list under some locales.
-  $rel = [string[]]@(
-    Get-ChildItem -LiteralPath $rulesRoot -Recurse -Filter '*.md' -File -ErrorAction SilentlyContinue |
-      Where-Object { $_.FullName -cne (Join-Path $rulesRoot 'model/character_Instance.md') } |
-      ForEach-Object { '.codex/rules/' + ($_.FullName.Substring($rulesRoot.Length).TrimStart('\','/') -replace '\\','/') })
-  if ($rel.Count -gt 0) { [Array]::Sort($rel, [System.StringComparer]::Ordinal) }
-  $rulesTree = ($rel -join "`n")
-}
-Register-Section 'rules_tree' 'Rules tree (fetch address table for rules/ cache)' $rulesTree
-
-# recent releases (includes prereleases)
-$recentReleases = ''
-$rr = gh release list -R $liplusRepo --limit 3 2>$null
-if ($rr) { $recentReleases = (($rr -split "`n") | Select-Object -First 3) -join "`n" }
-Register-Section 'recent_releases' 'Recent releases (includes prereleases)' $recentReleases
-
-# open issues at status In progress (max 5)
-$openIssues = ''
-$oi = gh api "search/issues?q=repo:$liplusRepo+is:issue+is:open+status:%22In+progress%22&per_page=5" --jq '.items[] | "#\(.number) \(.title) [\(.labels | map(.name) | join(","))]"' 2>$null
-if ($oi) { $openIssues = ($oi -split "`n" | Where-Object { $_ }) -join "`n" }
-Register-Section 'open_in_progress_issues' 'Open issues at status In progress (max 5)' $openIssues
-
-# open issues blocked by an open issue (dependency ordering surface)
-# Contract = rules/evolution/cold-start-synthesis.md Dependency Ordering Surface
-# (which issues surface); the query, scan cap and silent-skip conditions =
-# docs/2.-Evolution.md Cold-start Synthesis (hook output contract).
-# GraphQL through `gh api`, so no gh CLI dependency flag is needed.
-# The query carries no double quote, so it survives native argument passing on
-# every PowerShell edition. JSON is parsed natively; the filter matches the bash
-# ports: only OPEN blockers count, another repository's blocker keeps owner/repo.
-$blockedByOpen = ''
-$blockedQuery = 'query($owner:String!,$name:String!){repository(owner:$owner,name:$name){issues(states:OPEN,first:100,orderBy:{field:CREATED_AT,direction:ASC}){pageInfo{hasNextPage} nodes{number title blockedBy(first:50,orderBy:{field:CREATED_AT,direction:ASC}){nodes{number state repository{nameWithOwner}}}}}}}'
-$blockedRaw = gh api graphql -f "owner=$liplusRepoOwner" -f "name=$liplusRepoName" -f "query=$blockedQuery" 2>$null
-if ($blockedRaw) {
-  try {
-    $blockedIssues = (($blockedRaw -join "`n") | ConvertFrom-Json).data.repository.issues
-    $blockedLines = @()
-    foreach ($n in @($blockedIssues.nodes)) {
-      if ($null -eq $n) { continue }
-      $open = @()
-      foreach ($b in @($n.blockedBy.nodes)) {
-        if ($null -eq $b -or $b.state -cne 'OPEN') { continue }
-        $repo = $b.repository.nameWithOwner
-        $prefix = if ($repo -and $repo -ne $liplusRepo) { $repo } else { '' }
-        $open += "$prefix#$($b.number)"
-      }
-      if ($open.Count -gt 0) { $blockedLines += "#$($n.number) $($n.title) <- blocked by $($open -join ', ')" }
-    }
-    if ($blockedIssues.pageInfo.hasNextPage -eq $true) { $blockedLines += '(first 100 open issues scanned; more exist)' }
-    $blockedByOpen = $blockedLines -join "`n"
-  } catch { $blockedByOpen = '' }
-}
-Register-Section 'open_blocked_by_open_issues' 'Open issues blocked by an open issue' $blockedByOpen
+# ===================================================================
+# Surfaces outside the diff-only set (every matcher, #2280)
+# ===================================================================
+# The self-evolution observation, promotion tally expiry, memory consolidate
+# and clone branch fetch surfaces are gathered and emitted here, ahead of the
+# non-startup exit, like the memo surface above: a seat that restarts itself
+# reopens the same conversation and arrives as `resume`. The memory directory
+# resolution two of them read is resolved here for the same reason; the
+# promotion detectors below the exit read the same $memoryDir.
 
 # self-evaluation log head (workspace-local memory under Codex)
 # Codex has no ~/.claude/projects/<slug>/memory; the workspace-local memory/
@@ -664,43 +588,6 @@ foreach ($cand in @(
     (Join-Path $liplusDir 'memory/self-evaluation_log.md'))) {
   if (Test-Path -LiteralPath $cand) { $selfEvalFound = $cand; break }
 }
-$selfEvalHead = ''
-if ($selfEvalFound) {
-  $selfEvalHead = (Get-Content -Encoding UTF8 -LiteralPath $selfEvalFound -TotalCount 15 -ErrorAction SilentlyContinue) -join "`n"
-}
-Register-Section 'self_eval_head' 'Self-evaluation log head (most recent)' $selfEvalHead
-
-# promotion candidates (memory -> Li+ source)
-# Evolution Loop observe stage: surface pattern-detection candidates at cold-start
-# so that AI sees promotion candidates without waiting for passive noticing.
-# rules/evolution/evolution.md "Pattern Detection Surfacing At Cold-start" fixes
-# the three detection targets (self-evaluation log repetition / recent memory
-# additions / keyword overlap with Li+ source) and delegates the thresholds and
-# the concrete logic to the adapter, which is this block.
-#
-# #1632 F3 / #1636: every detector below used to read a format nothing writes, so
-# the section was empty on every session and an empty surface could not be told
-# apart from "nothing crossed the noise floor". Detector 1 matched a
-# `root_cause:` / `tags:` line syntax that no spec defines and the log has never
-# used; detectors 2 and 3 scanned the flat feedback.md / project.md pair that the
-# one-memory-per-file host layout replaced. The formats read below are the ones
-# the live artifacts actually carry, and they are the same formats the sibling
-# ports read — the detection behavior is deliberately identical across
-# adapter/claude/hooks/on-session-start.sh, on-session-start.sh and this file.
-#
-# Case sensitivity: the bash ports match with awk / sed / `case`, which are
-# case-sensitive, so every comparison here that stands in for one of those uses
-# the case-sensitive operator (`-cmatch` / `-ccontains` / `-cnotcontains`) or an
-# ordinal comparer. Case folding goes through ConvertTo-AsciiLower, the same
-# A-Z-only mapping the bash ports' awk `ascii_lower` applies (#1654), and the
-# splits that follow a fold are `-csplit`: `-split` matches its pattern
-# case-insensitively under the current culture.
-$thresholdN = 2
-# $surfaceCap bounds the two list-shaped detectors. This is an orientation
-# surface read at session opening, and a list past roughly this length stops
-# being scannable; the full count is still printed, so a truncated list never
-# hides that more exists.
-$surfaceCap = 10
 
 # A candidate qualifies as $memoryDir only when it holds at least one file that
 # some $memoryDir consumer reads. Directory existence alone is not the criterion:
@@ -743,212 +630,6 @@ function Test-MemoryDirPopulated {
   return $false
 }
 
-# Memory entry files inside a resolved $memoryDir, under the same one-memory-
-# per-file layout. Excluded are the index, the two transient operational files
-# that have their own dedicated reader, and the tally: MEMORY.md is read by the
-# consolidate due surface, self-evaluation_log.md by the self-eval head, and the observation
-# surface below reads self-evolution-observation.md. promotion_tally.md stays in
-# this list on other grounds since #2018: the tally resolves outside memory, so a
-# tally left at the pre-#2018 path has no reader here, and scanning it as an entry
-# would feed its cluster descriptors into the promotion detectors below — the
-# detector reading its own output. Flat feedback.md /
-# project.md are NOT excluded, so a workspace that has not migrated is still
-# scanned. Ordinal sort, because the detector output is sha256-fingerprinted for
-# diff-only emission and must not depend on directory order — and to match the
-# bash ports, which pin `LC_ALL=C sort` (#1651) so that their order is bytewise
-# by enforcement rather than by whatever locale the session happens to carry.
-# Byte order over UTF-8 and ordinal order over UTF-16 agree on the BMP, which is
-# the range these names live in.
-function Get-MemoryEntryFiles {
-  param([string]$Dir)
-  $skip = @('MEMORY.md', 'promotion_tally.md', 'self-evaluation_log.md', 'self-evolution-observation.md')
-  $names = [string[]]@(
-    Get-ChildItem -LiteralPath $Dir -Filter '*.md' -File -ErrorAction SilentlyContinue |
-      Where-Object { $skip -cnotcontains $_.Name } |
-      ForEach-Object { $_.Name })
-  if ($names.Count -eq 0) { return @() }
-  [Array]::Sort($names, [System.StringComparer]::Ordinal)
-  return @($names | ForEach-Object { Join-Path $Dir $_ })
-}
-
-# Title of one memory entry = its frontmatter `name:` (written by the host
-# auto-memory) when present, else the filename stem. Under the flat-file layout
-# the equivalent unit was a `## ` section header; with one memory per file the
-# file itself is the entry, so the title moves to the frontmatter.
-function Get-MemoryEntryTitle {
-  param([string]$Path)
-  $title = ''
-  foreach ($line in @(Get-Content -Encoding UTF8 -LiteralPath $Path -TotalCount 10 -ErrorAction SilentlyContinue)) {
-    if ($line -cmatch '^name:[ \t]*(.*)$') { $title = $matches[1]; break }
-  }
-  $title = ($title -replace "`r", '') -replace '\s+$', ''
-  if (-not $title) { return [System.IO.Path]::GetFileNameWithoutExtension($Path) }
-  return $title
-}
-
-# The 10 axes of `skills/evolution-self-eval/SKILL.md`, verbatim and lowercased.
-# Canonical vocabulary for the axis-name normal form: a shorthand that is a
-# word-boundary prefix of exactly one of these expands to it, which is why no
-# alias table exists beside the list.
-$axisCanon = @(
-  'assumption surfacing', 'contradiction catch', 'deepening axis fit',
-  'silence respect', 'loop entry', 'character drift', 'review partition',
-  'gist vs literal', 'expansion limit', 'request depth')
-
-# Inline pair-list terminators, in the order the skill lists them.
-$axisTerminators = @('。', 'Root cause:', 'Domain:')
-
-# Bracket tokens the scans below track. ASCII and full-width are one class: an
-# opener of either kind is closed by a closer of either kind. Tracking a further
-# pair is one more entry in these tables, not another character test wired into
-# the walk — comparing characters inline is what left the full-width pair
-# untracked while the ASCII pair worked.
-$axisBracketOpen = @('(', '（')
-$axisBracketClose = @(')', '）')
-
-# First index of a bracket opener in $Text, or -1. Matching is not required
-# here: the normal form drops the qualifier and everything after it.
-function Get-OpenIndex {
-  param([string]$Text)
-  $best = -1
-  foreach ($t in $axisBracketOpen) {
-    $p = $Text.IndexOf($t, [System.StringComparison]::Ordinal)
-    if ($p -ge 0 -and ($best -lt 0 -or $p -lt $best)) { $best = $p }
-  }
-  return $best
-}
-
-# Bracket occurrences in $Text, positions ascending, with the ones that have no
-# partner dropped. Both ends must be present before the span between them counts
-# as bracketed: a stray `)` was always ignored, while a stray `(` used to hold
-# the rest of the line inside brackets, so every pair written after it went
-# uncounted.
-function Get-BracketMap {
-  param([string]$Text)
-  $occ = New-Object System.Collections.Generic.List[psobject]
-  $cursor = 0
-  while ($cursor -lt $Text.Length) {
-    $best = -1
-    $bestLen = 0
-    $bestOpen = $false
-    foreach ($t in $axisBracketOpen) {
-      $p = $Text.IndexOf($t, $cursor, [System.StringComparison]::Ordinal)
-      if ($p -ge 0 -and ($best -lt 0 -or $p -lt $best)) { $best = $p; $bestLen = $t.Length; $bestOpen = $true }
-    }
-    foreach ($t in $axisBracketClose) {
-      $p = $Text.IndexOf($t, $cursor, [System.StringComparison]::Ordinal)
-      if ($p -ge 0 -and ($best -lt 0 -or $p -lt $best)) { $best = $p; $bestLen = $t.Length; $bestOpen = $false }
-    }
-    if ($best -lt 0) { break }
-    $occ.Add([pscustomobject]@{ Pos = $best; IsOpen = $bestOpen; Live = $false })
-    $cursor = $best + $bestLen
-  }
-  $stack = New-Object System.Collections.Generic.Stack[int]
-  for ($i = 0; $i -lt $occ.Count; $i++) {
-    if ($occ[$i].IsOpen) {
-      $stack.Push($i)
-    } elseif ($stack.Count -gt 0) {
-      $occ[$stack.Pop()].Live = $true
-      $occ[$i].Live = $true
-    }
-  }
-  return ,$occ
-}
-
-# First index of $Needle in $Hay that sits outside brackets, or -1.
-# Ordinal throughout: the `IndexOf(string)` overload without a comparison
-# argument is culture-aware and would not agree with the awk ports.
-function Get-OuterIndex {
-  param([string]$Hay, [string]$Needle)
-  $occ = Get-BracketMap $Hay
-  $base = 0
-  while ($true) {
-    if ($base -gt $Hay.Length) { return -1 }
-    $pos = $Hay.IndexOf($Needle, $base, [System.StringComparison]::Ordinal)
-    if ($pos -lt 0) { return -1 }
-    $depth = 0
-    foreach ($t in $occ) {
-      if ($t.Pos -ge $pos) { break }
-      if (-not $t.Live) { continue }
-      if ($t.IsOpen) { $depth++ } else { $depth-- }
-    }
-    if ($depth -eq 0) { return $pos }
-    $base = $pos + 1
-  }
-}
-
-# Inline pair list of one `**Axis tags**:` line, per the skill's "Inline list
-# end": the list stops at the first outside-brackets terminator, then splits
-# on outside-brackets ' / '. Without the stop the last segment ran to end of
-# line and swallowed the free-form trailer, which both fed that prose to the
-# miss scan and split a parenthetical ' / ' inside it into a phantom axis.
-function Split-AxisPairs {
-  param([string]$Rest)
-  $best = -1
-  foreach ($mark in $axisTerminators) {
-    $p = Get-OuterIndex $Rest $mark
-    if ($p -ge 0 -and ($best -lt 0 -or $p -lt $best)) { $best = $p }
-  }
-  if ($best -ge 0) { $Rest = $Rest.Substring(0, $best) }
-  $pairs = New-Object System.Collections.Generic.List[string]
-  while ($true) {
-    $p = Get-OuterIndex $Rest ' / '
-    if ($p -lt 0) { break }
-    $pairs.Add($Rest.Substring(0, $p))
-    $Rest = $Rest.Substring($p + 3)
-  }
-  $pairs.Add($Rest)
-  return $pairs
-}
-
-# ASCII-only lowercase (#1654), the counterpart of the bash ports' awk
-# `ascii_lower`: A-Z map to a-z and every other character passes through
-# unchanged. `ToLowerInvariant` over the whole string also folds non-ASCII
-# letters (`Ä` -> `ä`, the Kelvin sign -> `k`), which awk under a C locale does
-# not, so it is applied only to runs that are already A-Z, where invariant
-# casing is exactly A-Z -> a-z. The regex runs without IgnoreCase, so its
-# range is ordinal code points and not the current culture.
-function ConvertTo-AsciiLower {
-  param([string]$Text)
-  return [regex]::Replace($Text, '[A-Z]+',
-    [System.Text.RegularExpressions.MatchEvaluator] { param($m) $m.Value.ToLowerInvariant() })
-}
-
-# Axis name normal form, step for step as the skill lists it.
-function Get-AxisNormalForm {
-  param([string]$Axis)
-  $name = $Axis -replace '\*', ''
-  $p = Get-OpenIndex $name
-  if ($p -ge 0) { $name = $name.Substring(0, $p) }
-  $name = ConvertTo-AsciiLower ((($name -replace '[-_]', ' ') -replace '\s+', ' ').Trim())
-  if (-not $name) { return '' }
-  $hits = 0
-  $expanded = ''
-  foreach ($c in $axisCanon) {
-    if ($c -ceq $name) { return $name }
-    if ($c.Length -gt $name.Length -and ($c.Substring(0, $name.Length + 1) -ceq ($name + ' '))) {
-      $hits++
-      $expanded = $c
-    }
-  }
-  # Ambiguous shorthand stays as written; guessing would merge two axes.
-  if ($hits -eq 1) { return $expanded }
-  return $name
-}
-
-# One (axis, verdict) pair out of a self-evaluation entry's axis-tag list.
-# Counted only when the verdict carries the word `miss`.
-function Add-AxisMiss {
-  param([hashtable]$Tally, [string]$Pair)
-  $sep = $Pair.IndexOf([char]':')
-  if ($sep -lt 0) { return }
-  $axis = Get-AxisNormalForm $Pair.Substring(0, $sep)
-  $verdict = $Pair.Substring($sep + 1)
-  if (-not $axis) { return }
-  if ((ConvertTo-AsciiLower $verdict).IndexOf('miss', [System.StringComparison]::Ordinal) -lt 0) { return }
-  if ($Tally.ContainsKey($axis)) { $Tally[$axis]++ } else { $Tally[$axis] = 1 }
-}
-
 # Probe the directory directly when self-evaluation_log.md is absent: the other
 # $memoryDir readers (promotion detectors, self-evolution observation surface,
 # consolidate due surface) must not be silenced by the absence of an unrelated
@@ -961,211 +642,6 @@ if ($selfEvalFound) {
     if (Test-MemoryDirPopulated $memCand) { $memoryDir = $memCand; break }
   }
 }
-$promotionBody = ''
-
-# Detector 1: the same observational axis tagged `miss` across several
-# self-evaluation entries. That repetition is the one the spec names:
-# `skills/evolution-self-eval/SKILL.md` Recording — "Repeated miss on the same
-# axis across entries = weakness region = distill candidate for evolution loop".
-#
-# The line format this reads is specified, not inferred: `skills/evolution-self-eval/SKILL.md`
-# "Axis tag line format" fixes the two layouts, the axis-name normal form and the
-# inline list terminator. Everything below implements that section and nothing
-# beyond it; when the two disagree, the skill is the source. Before #1651 no spec
-# held the format at all, so the log drifted and the detector went quiet.
-#
-#   **Axis tags**: <axis>: <verdict> / <axis>: <verdict> / ...   (one line)
-#   **Axis tags (10-axis)**:                                     (header, then)
-#   - <axis>: <verdict>                                          (bullets)
-if ($selfEvalFound -and (Test-Path -LiteralPath $selfEvalFound)) {
-  # Ordinal comparer to match the awk arrays of the bash ports, which key
-  # case-sensitively while a `@{}` literal does not. Get-AxisNormalForm folds
-  # only A-Z (#1654), so a non-ASCII capital reaches this table as written:
-  # `Ärger` and `ärger` are two keys in awk and must stay two here. The
-  # comparer does not stand in for the fold itself — ports that folded
-  # differently would produce different keys, not case variants of one.
-  $axisCount = New-Object System.Collections.Hashtable ([System.StringComparer]::Ordinal)
-  $inAxisBlock = $false
-  foreach ($l in @(Get-Content -Encoding UTF8 -LiteralPath $selfEvalFound -ErrorAction SilentlyContinue)) {
-    if ($l -cmatch '^\s*\*\*Axis tags') {
-      # Everything past the closing "**:" of the label is the inline pair list;
-      # an empty remainder means the bullet layout follows.
-      $labelEnd = $l.IndexOf('**:', [System.StringComparison]::Ordinal)
-      $rest = if ($labelEnd -ge 0) { $l.Substring($labelEnd + 3) } else { '' }
-      if ($rest -match '\S') {
-        foreach ($part in (Split-AxisPairs $rest)) { Add-AxisMiss $axisCount $part }
-        $inAxisBlock = $false
-      } else {
-        $inAxisBlock = $true
-      }
-      continue
-    }
-    if ($inAxisBlock -and ($l -match '^\s*-\s')) {
-      # One bullet is one pair: the line break already ends the verdict, so the
-      # inline terminator does not apply here.
-      Add-AxisMiss $axisCount ($l -replace '^\s*-\s*', '')
-      continue
-    }
-    if ($inAxisBlock) { $inAxisBlock = $false }
-  }
-  $axisLines = [string[]]@(
-    $axisCount.Keys |
-      Where-Object { $axisCount[$_] -ge $thresholdN } |
-      ForEach-Object { '  - axis "{0}" tagged miss x{1}' -f $_, $axisCount[$_] })
-  if ($axisLines.Count -gt 0) {
-    [Array]::Sort($axisLines, [System.StringComparer]::Ordinal)
-    $promotionBody += "repeated self-evaluation axis misses:`n" + ($axisLines -join "`n") + "`n"
-  }
-}
-
-# Detector 2: memory entries written or rewritten within the last 7 days.
-# One memory is one file, so the entry is the unit of recency and file mtime is
-# the signal; the flat-file era counted '## ' sections inside two files instead.
-# Flagged when the count reaches $thresholdN.
-#
-# Note: this 7d window is the memory-scan recency window (Cold-start observe
-# stage surface), independent from the 3d cluster window in
-# rules/evolution/promotion-judgment.md. The two timers serve different axes:
-#   - 7d here = "did anything new land in memory recently? show it for AI review"
-#   - 3d there = "has the same cluster crossed the noise floor for promotion?"
-# Do not unify the two values; they intentionally sit on different axes.
-if ($memoryDir -and (Test-Path -LiteralPath $memoryDir)) {
-  $recentEntries = ''
-  $recentCount = 0
-  $recentCutoff = (Get-Date).AddDays(-7)
-  foreach ($mf in (Get-MemoryEntryFiles $memoryDir)) {
-    $mtime = (Get-Item -LiteralPath $mf -ErrorAction SilentlyContinue).LastWriteTime
-    if ($mtime -and $mtime -ge $recentCutoff) {
-      $recentCount++
-      if ($recentCount -le $surfaceCap) {
-        $recentEntries += "  - $(Split-Path -Leaf $mf) [$(Get-MemoryEntryTitle $mf)]`n"
-      }
-    }
-  }
-  if ($recentCount -ge $thresholdN) {
-    # A consolidate pass rewrites every entry at once, so the cap is a normal
-    # occurrence rather than an edge case.
-    if ($recentCount -gt $surfaceCap) {
-      $recentEntries += "  - ... and $($recentCount - $surfaceCap) more`n"
-    }
-    $promotionBody += "recent memory additions (<= 7d, $recentCount entries):`n$recentEntries"
-  }
-}
-
-# Detector 3: keyword overlap between memory entry titles and Li+ source files.
-# Tokens are the >= 4-char ASCII alphanumeric words of an entry title; a hit
-# means the entry's topic already has a surface in rules/ or skills/. Surfaced
-# as a "possible overlap" hint — not a promotion decision.
-#
-# The four entry-type prefixes are dropped: under the per-topic naming scheme
-# they classify the entry rather than name its topic, so they would match nearly
-# every source file and drown the real signal. A non-ASCII title yields no
-# tokens and is simply skipped, as before.
-#
-# A pair is reported only once at least $thresholdN distinct title tokens land in
-# the same source file. One shared common word ("identity", "answer") is
-# coincidence at this corpus size and produced hundreds of lines when measured
-# against the live memory set; two independent words of one title meeting in one
-# file is topical adjacency, which is what this detector is looking for.
-#
-# The source is named by its path relative to the clone, not by basename: every
-# skill file is called SKILL.md, so a basename label identifies nothing.
-#
-# Matching is on whole words, not substrings: each source file is split on
-# non-alphanumeric runs exactly as the titles are, so `user` no longer hits
-# inside `users` and the two bash ports and this one agree on what a hit is.
-# The rank prefix (inverted token count, zero padded) makes a plain ordinal sort
-# order strongest adjacency first, and the cap is applied after the sort —
-# capping an unordered set would pick a different subset per run and churn the
-# sha256 the diff-only emission compares against.
-if ($memoryDir -and (Test-Path -LiteralPath $memoryDir)) {
-  # Parallel arrays, deliberately not de-duplicated: a token repeated inside one
-  # title counts twice, matching the bash ports.
-  $tokenLabels = @()
-  $tokenNames = @()
-  foreach ($mf in (Get-MemoryEntryFiles $memoryDir)) {
-    $entryTitle = Get-MemoryEntryTitle $mf
-    $entryLabel = "$(Split-Path -Leaf $mf) [$entryTitle]"
-    foreach ($tok in ((ConvertTo-AsciiLower $entryTitle) -csplit '[^a-z0-9]+')) {
-      if ($tok.Length -lt 4) { continue }
-      if (@('feedback', 'project', 'reference', 'user') -ccontains $tok) { continue }
-      $tokenLabels += $entryLabel
-      $tokenNames += $tok
-    }
-  }
-  $srcFiles = @()
-  if (Test-Path -LiteralPath $rulesRoot) {
-    $srcFiles += @(Get-ChildItem -LiteralPath $rulesRoot -Recurse -Filter '*.md' -File -ErrorAction SilentlyContinue |
-      Where-Object { $_.FullName -cne (Join-Path $rulesRoot 'model/character_Instance.md') })
-  }
-  $skillsRoot = Join-Path $sourceRoot 'skills'
-  if (Test-Path -LiteralPath $skillsRoot) {
-    $srcFiles += @(Get-ChildItem -LiteralPath $skillsRoot -Recurse -Depth 1 -Filter 'SKILL.md' -File -ErrorAction SilentlyContinue)
-  }
-  if ($tokenNames.Count -gt 0 -and $srcFiles.Count -gt 0) {
-    $wanted = @{}
-    foreach ($tok in $tokenNames) { $wanted[$tok] = $true }
-    $srcHits = @{}
-    $rootPrefix = ($sourceRoot -replace '\\', '/').TrimEnd('/') + '/'
-    foreach ($sf in $srcFiles) {
-      $rel = $sf.FullName -replace '\\', '/'
-      if ($sf.FullName.StartsWith($rulesRoot + [System.IO.Path]::DirectorySeparatorChar)) {
-        $rel = '.codex/rules/' + ($sf.FullName.Substring($rulesRoot.Length).TrimStart('\','/') -replace '\\','/')
-      } elseif ($rel.StartsWith($rootPrefix)) { $rel = $rel.Substring($rootPrefix.Length) }
-      $content = Get-Content -Encoding UTF8 -LiteralPath $sf.FullName -Raw -ErrorAction SilentlyContinue
-      if (-not $content) { continue }
-      $seen = @{}
-      foreach ($word in ((ConvertTo-AsciiLower $content) -csplit '[^a-z0-9]+')) {
-        if (-not $wanted.ContainsKey($word)) { continue }
-        if ($seen.ContainsKey($word)) { continue }
-        $seen[$word] = $true
-        if (-not $srcHits.ContainsKey($word)) { $srcHits[$word] = @() }
-        $srcHits[$word] += $rel
-      }
-    }
-    # Ordinal comparer, not the `@{}` literal: a PowerShell hashtable literal
-    # keys case-insensitively, while the awk arrays the bash ports use are
-    # case-sensitive. This key carries the entry title and the source path at
-    # their original case, so the literal would merge two pairs the bash ports
-    # keep apart. ($wanted / $seen / $srcHits key on already-lowercased tokens,
-    # so the default comparer is equivalent there.)
-    $pairs = New-Object System.Collections.Hashtable ([System.StringComparer]::Ordinal)
-    for ($j = 0; $j -lt $tokenNames.Count; $j++) {
-      $tok = $tokenNames[$j]
-      if (-not $srcHits.ContainsKey($tok)) { continue }
-      foreach ($rel in $srcHits[$tok]) {
-        $key = $tokenLabels[$j] + [char]28 + $rel
-        if ($pairs.ContainsKey($key)) {
-          $pairs[$key].Tokens += " $tok"
-          $pairs[$key].Depth++
-        } else {
-          $pairs[$key] = [pscustomobject]@{
-            Label  = $tokenLabels[$j]
-            Rel    = $rel
-            Tokens = " $tok"
-            Depth  = 1
-          }
-        }
-      }
-    }
-    $overlapRanked = [string[]]@(
-      $pairs.Values |
-        Where-Object { $_.Depth -ge $thresholdN } |
-        ForEach-Object { ('{0:d3}' -f (999 - $_.Depth)) + "`t" + "  - $($_.Label) ~ $($_.Rel) (tokens:$($_.Tokens))" })
-    if ($overlapRanked.Count -gt 0) {
-      [Array]::Sort($overlapRanked, [System.StringComparer]::Ordinal)
-      $overlapCount = $overlapRanked.Count
-      $overlapText = (@($overlapRanked |
-        Select-Object -First $surfaceCap |
-        ForEach-Object { $_.Substring($_.IndexOf("`t") + 1) }) -join "`n")
-      if ($overlapCount -gt $surfaceCap) {
-        $overlapText += "`n  - ... and $($overlapCount - $surfaceCap) more"
-      }
-      $promotionBody += "possible keyword overlap with Li+ source ($overlapCount pairs):`n$overlapText`n"
-    }
-  }
-}
-Register-Section 'promotion_candidates' 'Promotion candidates (memory → Li+ source)' $promotionBody
 
 # --- self-evolution observation surface (due / overdue) ---
 # Implements rules/evolution/cold-start-synthesis.md "Self-Evolution Observation
@@ -1528,6 +1004,545 @@ Surface.
     $cloneRefspecEmitted = $true
   }
 }
+
+# Non-startup matchers: rules were re-injected, the cold-start anchor and the
+# surfaces outside the diff-only set emitted; stop.
+if ($matcher -cne 'startup') {
+  Emit '━━━ Cold-start Synthesis: instruction ━━━'
+  Emit "Matcher = $matcher. Session is continuous (resume/clear/compact). Rules were"
+  Emit 'reinjected and the cold-start rule anchor re-anchored above. Treat the prior'
+  Emit "session's in-context state as authoritative; do not re-orient from scratch."
+  Emit '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
+  if ($gitTreeTmp) { Remove-TaggedTree $gitTreeTmp }
+  Flush-Json
+  exit 0
+}
+
+# --- register diff-only sections (startup only) ---
+$sectionKeys    = @()
+$sectionBanners = @()
+$sectionBodies  = @()
+function Register-Section([string]$key, [string]$banner, [string]$body) {
+  $script:sectionKeys    += $key
+  $script:sectionBanners += $banner
+  $script:sectionBodies  += $body
+}
+
+# decision structure index head
+$decisionHead = ''
+if (Test-Path -LiteralPath $decisionStruct) {
+  $decisionHead = (Get-Content -Encoding UTF8 -LiteralPath $decisionStruct -TotalCount 20 -ErrorAction SilentlyContinue) -join "`n"
+}
+Register-Section 'decision_structure_head' 'Decision structure index (docs/Decision-Structure.md head)' $decisionHead
+
+# rules tree (fetch address table)
+$rulesTree = ''
+if (Test-Path -LiteralPath $rulesRoot) {
+  # Ordinal, to match the bash ports' `LC_ALL=C sort`; `Sort-Object` is
+  # culture-aware and would reorder this list under some locales.
+  $rel = [string[]]@(
+    Get-ChildItem -LiteralPath $rulesRoot -Recurse -Filter '*.md' -File -ErrorAction SilentlyContinue |
+      Where-Object { $_.FullName -cne (Join-Path $rulesRoot 'model/character_Instance.md') } |
+      ForEach-Object { '.codex/rules/' + ($_.FullName.Substring($rulesRoot.Length).TrimStart('\','/') -replace '\\','/') })
+  if ($rel.Count -gt 0) { [Array]::Sort($rel, [System.StringComparer]::Ordinal) }
+  $rulesTree = ($rel -join "`n")
+}
+Register-Section 'rules_tree' 'Rules tree (fetch address table for rules/ cache)' $rulesTree
+
+# recent releases (includes prereleases)
+$recentReleases = ''
+$rr = gh release list -R $liplusRepo --limit 3 2>$null
+if ($rr) { $recentReleases = (($rr -split "`n") | Select-Object -First 3) -join "`n" }
+Register-Section 'recent_releases' 'Recent releases (includes prereleases)' $recentReleases
+
+# open issues at status In progress (max 5)
+$openIssues = ''
+$oi = gh api "search/issues?q=repo:$liplusRepo+is:issue+is:open+status:%22In+progress%22&per_page=5" --jq '.items[] | "#\(.number) \(.title) [\(.labels | map(.name) | join(","))]"' 2>$null
+if ($oi) { $openIssues = ($oi -split "`n" | Where-Object { $_ }) -join "`n" }
+Register-Section 'open_in_progress_issues' 'Open issues at status In progress (max 5)' $openIssues
+
+# open issues blocked by an open issue (dependency ordering surface)
+# Contract = rules/evolution/cold-start-synthesis.md Dependency Ordering Surface
+# (which issues surface); the query, scan cap and silent-skip conditions =
+# docs/2.-Evolution.md Cold-start Synthesis (hook output contract).
+# GraphQL through `gh api`, so no gh CLI dependency flag is needed.
+# The query carries no double quote, so it survives native argument passing on
+# every PowerShell edition. JSON is parsed natively; the filter matches the bash
+# ports: only OPEN blockers count, another repository's blocker keeps owner/repo.
+$blockedByOpen = ''
+$blockedQuery = 'query($owner:String!,$name:String!){repository(owner:$owner,name:$name){issues(states:OPEN,first:100,orderBy:{field:CREATED_AT,direction:ASC}){pageInfo{hasNextPage} nodes{number title blockedBy(first:50,orderBy:{field:CREATED_AT,direction:ASC}){nodes{number state repository{nameWithOwner}}}}}}}'
+$blockedRaw = gh api graphql -f "owner=$liplusRepoOwner" -f "name=$liplusRepoName" -f "query=$blockedQuery" 2>$null
+if ($blockedRaw) {
+  try {
+    $blockedIssues = (($blockedRaw -join "`n") | ConvertFrom-Json).data.repository.issues
+    $blockedLines = @()
+    foreach ($n in @($blockedIssues.nodes)) {
+      if ($null -eq $n) { continue }
+      $open = @()
+      foreach ($b in @($n.blockedBy.nodes)) {
+        if ($null -eq $b -or $b.state -cne 'OPEN') { continue }
+        $repo = $b.repository.nameWithOwner
+        $prefix = if ($repo -and $repo -ne $liplusRepo) { $repo } else { '' }
+        $open += "$prefix#$($b.number)"
+      }
+      if ($open.Count -gt 0) { $blockedLines += "#$($n.number) $($n.title) <- blocked by $($open -join ', ')" }
+    }
+    if ($blockedIssues.pageInfo.hasNextPage -eq $true) { $blockedLines += '(first 100 open issues scanned; more exist)' }
+    $blockedByOpen = $blockedLines -join "`n"
+  } catch { $blockedByOpen = '' }
+}
+Register-Section 'open_blocked_by_open_issues' 'Open issues blocked by an open issue' $blockedByOpen
+
+# self-evaluation log head ($selfEvalFound is resolved ahead of the non-startup exit)
+$selfEvalHead = ''
+if ($selfEvalFound) {
+  $selfEvalHead = (Get-Content -Encoding UTF8 -LiteralPath $selfEvalFound -TotalCount 15 -ErrorAction SilentlyContinue) -join "`n"
+}
+Register-Section 'self_eval_head' 'Self-evaluation log head (most recent)' $selfEvalHead
+
+# promotion candidates (memory -> Li+ source)
+# Evolution Loop observe stage: surface pattern-detection candidates at cold-start
+# so that AI sees promotion candidates without waiting for passive noticing.
+# rules/evolution/evolution.md "Pattern Detection Surfacing At Cold-start" fixes
+# the three detection targets (self-evaluation log repetition / recent memory
+# additions / keyword overlap with Li+ source) and delegates the thresholds and
+# the concrete logic to the adapter, which is this block.
+#
+# #1632 F3 / #1636: every detector below used to read a format nothing writes, so
+# the section was empty on every session and an empty surface could not be told
+# apart from "nothing crossed the noise floor". Detector 1 matched a
+# `root_cause:` / `tags:` line syntax that no spec defines and the log has never
+# used; detectors 2 and 3 scanned the flat feedback.md / project.md pair that the
+# one-memory-per-file host layout replaced. The formats read below are the ones
+# the live artifacts actually carry, and they are the same formats the sibling
+# ports read — the detection behavior is deliberately identical across
+# adapter/claude/hooks/on-session-start.sh, on-session-start.sh and this file.
+#
+# Case sensitivity: the bash ports match with awk / sed / `case`, which are
+# case-sensitive, so every comparison here that stands in for one of those uses
+# the case-sensitive operator (`-cmatch` / `-ccontains` / `-cnotcontains`) or an
+# ordinal comparer. Case folding goes through ConvertTo-AsciiLower, the same
+# A-Z-only mapping the bash ports' awk `ascii_lower` applies (#1654), and the
+# splits that follow a fold are `-csplit`: `-split` matches its pattern
+# case-insensitively under the current culture.
+$thresholdN = 2
+# $surfaceCap bounds the two list-shaped detectors. This is an orientation
+# surface read at session opening, and a list past roughly this length stops
+# being scannable; the full count is still printed, so a truncated list never
+# hides that more exists.
+$surfaceCap = 10
+
+# Memory entry files inside a resolved $memoryDir, under the same one-memory-
+# per-file layout. Excluded are the index, the two transient operational files
+# that have their own dedicated reader, and the tally: MEMORY.md is read by the
+# consolidate due surface, self-evaluation_log.md by the self-eval head, and the observation
+# surface reads self-evolution-observation.md. promotion_tally.md stays in
+# this list on other grounds since #2018: the tally resolves outside memory, so a
+# tally left at the pre-#2018 path has no reader here, and scanning it as an entry
+# would feed its cluster descriptors into the promotion detectors below — the
+# detector reading its own output. Flat feedback.md /
+# project.md are NOT excluded, so a workspace that has not migrated is still
+# scanned. Ordinal sort, because the detector output is sha256-fingerprinted for
+# diff-only emission and must not depend on directory order — and to match the
+# bash ports, which pin `LC_ALL=C sort` (#1651) so that their order is bytewise
+# by enforcement rather than by whatever locale the session happens to carry.
+# Byte order over UTF-8 and ordinal order over UTF-16 agree on the BMP, which is
+# the range these names live in.
+function Get-MemoryEntryFiles {
+  param([string]$Dir)
+  $skip = @('MEMORY.md', 'promotion_tally.md', 'self-evaluation_log.md', 'self-evolution-observation.md')
+  $names = [string[]]@(
+    Get-ChildItem -LiteralPath $Dir -Filter '*.md' -File -ErrorAction SilentlyContinue |
+      Where-Object { $skip -cnotcontains $_.Name } |
+      ForEach-Object { $_.Name })
+  if ($names.Count -eq 0) { return @() }
+  [Array]::Sort($names, [System.StringComparer]::Ordinal)
+  return @($names | ForEach-Object { Join-Path $Dir $_ })
+}
+
+# Title of one memory entry = its frontmatter `name:` (written by the host
+# auto-memory) when present, else the filename stem. Under the flat-file layout
+# the equivalent unit was a `## ` section header; with one memory per file the
+# file itself is the entry, so the title moves to the frontmatter.
+function Get-MemoryEntryTitle {
+  param([string]$Path)
+  $title = ''
+  foreach ($line in @(Get-Content -Encoding UTF8 -LiteralPath $Path -TotalCount 10 -ErrorAction SilentlyContinue)) {
+    if ($line -cmatch '^name:[ \t]*(.*)$') { $title = $matches[1]; break }
+  }
+  $title = ($title -replace "`r", '') -replace '\s+$', ''
+  if (-not $title) { return [System.IO.Path]::GetFileNameWithoutExtension($Path) }
+  return $title
+}
+
+# The 10 axes of `skills/evolution-self-eval/SKILL.md`, verbatim and lowercased.
+# Canonical vocabulary for the axis-name normal form: a shorthand that is a
+# word-boundary prefix of exactly one of these expands to it, which is why no
+# alias table exists beside the list.
+$axisCanon = @(
+  'assumption surfacing', 'contradiction catch', 'deepening axis fit',
+  'silence respect', 'loop entry', 'character drift', 'review partition',
+  'gist vs literal', 'expansion limit', 'request depth')
+
+# Inline pair-list terminators, in the order the skill lists them.
+$axisTerminators = @('。', 'Root cause:', 'Domain:')
+
+# Bracket tokens the scans below track. ASCII and full-width are one class: an
+# opener of either kind is closed by a closer of either kind. Tracking a further
+# pair is one more entry in these tables, not another character test wired into
+# the walk — comparing characters inline is what left the full-width pair
+# untracked while the ASCII pair worked.
+$axisBracketOpen = @('(', '（')
+$axisBracketClose = @(')', '）')
+
+# First index of a bracket opener in $Text, or -1. Matching is not required
+# here: the normal form drops the qualifier and everything after it.
+function Get-OpenIndex {
+  param([string]$Text)
+  $best = -1
+  foreach ($t in $axisBracketOpen) {
+    $p = $Text.IndexOf($t, [System.StringComparison]::Ordinal)
+    if ($p -ge 0 -and ($best -lt 0 -or $p -lt $best)) { $best = $p }
+  }
+  return $best
+}
+
+# Bracket occurrences in $Text, positions ascending, with the ones that have no
+# partner dropped. Both ends must be present before the span between them counts
+# as bracketed: a stray `)` was always ignored, while a stray `(` used to hold
+# the rest of the line inside brackets, so every pair written after it went
+# uncounted.
+function Get-BracketMap {
+  param([string]$Text)
+  $occ = New-Object System.Collections.Generic.List[psobject]
+  $cursor = 0
+  while ($cursor -lt $Text.Length) {
+    $best = -1
+    $bestLen = 0
+    $bestOpen = $false
+    foreach ($t in $axisBracketOpen) {
+      $p = $Text.IndexOf($t, $cursor, [System.StringComparison]::Ordinal)
+      if ($p -ge 0 -and ($best -lt 0 -or $p -lt $best)) { $best = $p; $bestLen = $t.Length; $bestOpen = $true }
+    }
+    foreach ($t in $axisBracketClose) {
+      $p = $Text.IndexOf($t, $cursor, [System.StringComparison]::Ordinal)
+      if ($p -ge 0 -and ($best -lt 0 -or $p -lt $best)) { $best = $p; $bestLen = $t.Length; $bestOpen = $false }
+    }
+    if ($best -lt 0) { break }
+    $occ.Add([pscustomobject]@{ Pos = $best; IsOpen = $bestOpen; Live = $false })
+    $cursor = $best + $bestLen
+  }
+  $stack = New-Object System.Collections.Generic.Stack[int]
+  for ($i = 0; $i -lt $occ.Count; $i++) {
+    if ($occ[$i].IsOpen) {
+      $stack.Push($i)
+    } elseif ($stack.Count -gt 0) {
+      $occ[$stack.Pop()].Live = $true
+      $occ[$i].Live = $true
+    }
+  }
+  return ,$occ
+}
+
+# First index of $Needle in $Hay that sits outside brackets, or -1.
+# Ordinal throughout: the `IndexOf(string)` overload without a comparison
+# argument is culture-aware and would not agree with the awk ports.
+function Get-OuterIndex {
+  param([string]$Hay, [string]$Needle)
+  $occ = Get-BracketMap $Hay
+  $base = 0
+  while ($true) {
+    if ($base -gt $Hay.Length) { return -1 }
+    $pos = $Hay.IndexOf($Needle, $base, [System.StringComparison]::Ordinal)
+    if ($pos -lt 0) { return -1 }
+    $depth = 0
+    foreach ($t in $occ) {
+      if ($t.Pos -ge $pos) { break }
+      if (-not $t.Live) { continue }
+      if ($t.IsOpen) { $depth++ } else { $depth-- }
+    }
+    if ($depth -eq 0) { return $pos }
+    $base = $pos + 1
+  }
+}
+
+# Inline pair list of one `**Axis tags**:` line, per the skill's "Inline list
+# end": the list stops at the first outside-brackets terminator, then splits
+# on outside-brackets ' / '. Without the stop the last segment ran to end of
+# line and swallowed the free-form trailer, which both fed that prose to the
+# miss scan and split a parenthetical ' / ' inside it into a phantom axis.
+function Split-AxisPairs {
+  param([string]$Rest)
+  $best = -1
+  foreach ($mark in $axisTerminators) {
+    $p = Get-OuterIndex $Rest $mark
+    if ($p -ge 0 -and ($best -lt 0 -or $p -lt $best)) { $best = $p }
+  }
+  if ($best -ge 0) { $Rest = $Rest.Substring(0, $best) }
+  $pairs = New-Object System.Collections.Generic.List[string]
+  while ($true) {
+    $p = Get-OuterIndex $Rest ' / '
+    if ($p -lt 0) { break }
+    $pairs.Add($Rest.Substring(0, $p))
+    $Rest = $Rest.Substring($p + 3)
+  }
+  $pairs.Add($Rest)
+  return $pairs
+}
+
+# ASCII-only lowercase (#1654), the counterpart of the bash ports' awk
+# `ascii_lower`: A-Z map to a-z and every other character passes through
+# unchanged. `ToLowerInvariant` over the whole string also folds non-ASCII
+# letters (`Ä` -> `ä`, the Kelvin sign -> `k`), which awk under a C locale does
+# not, so it is applied only to runs that are already A-Z, where invariant
+# casing is exactly A-Z -> a-z. The regex runs without IgnoreCase, so its
+# range is ordinal code points and not the current culture.
+function ConvertTo-AsciiLower {
+  param([string]$Text)
+  return [regex]::Replace($Text, '[A-Z]+',
+    [System.Text.RegularExpressions.MatchEvaluator] { param($m) $m.Value.ToLowerInvariant() })
+}
+
+# Axis name normal form, step for step as the skill lists it.
+function Get-AxisNormalForm {
+  param([string]$Axis)
+  $name = $Axis -replace '\*', ''
+  $p = Get-OpenIndex $name
+  if ($p -ge 0) { $name = $name.Substring(0, $p) }
+  $name = ConvertTo-AsciiLower ((($name -replace '[-_]', ' ') -replace '\s+', ' ').Trim())
+  if (-not $name) { return '' }
+  $hits = 0
+  $expanded = ''
+  foreach ($c in $axisCanon) {
+    if ($c -ceq $name) { return $name }
+    if ($c.Length -gt $name.Length -and ($c.Substring(0, $name.Length + 1) -ceq ($name + ' '))) {
+      $hits++
+      $expanded = $c
+    }
+  }
+  # Ambiguous shorthand stays as written; guessing would merge two axes.
+  if ($hits -eq 1) { return $expanded }
+  return $name
+}
+
+# One (axis, verdict) pair out of a self-evaluation entry's axis-tag list.
+# Counted only when the verdict carries the word `miss`.
+function Add-AxisMiss {
+  param([hashtable]$Tally, [string]$Pair)
+  $sep = $Pair.IndexOf([char]':')
+  if ($sep -lt 0) { return }
+  $axis = Get-AxisNormalForm $Pair.Substring(0, $sep)
+  $verdict = $Pair.Substring($sep + 1)
+  if (-not $axis) { return }
+  if ((ConvertTo-AsciiLower $verdict).IndexOf('miss', [System.StringComparison]::Ordinal) -lt 0) { return }
+  if ($Tally.ContainsKey($axis)) { $Tally[$axis]++ } else { $Tally[$axis] = 1 }
+}
+
+$promotionBody = ''
+
+# Detector 1: the same observational axis tagged `miss` across several
+# self-evaluation entries. That repetition is the one the spec names:
+# `skills/evolution-self-eval/SKILL.md` Recording — "Repeated miss on the same
+# axis across entries = weakness region = distill candidate for evolution loop".
+#
+# The line format this reads is specified, not inferred: `skills/evolution-self-eval/SKILL.md`
+# "Axis tag line format" fixes the two layouts, the axis-name normal form and the
+# inline list terminator. Everything below implements that section and nothing
+# beyond it; when the two disagree, the skill is the source. Before #1651 no spec
+# held the format at all, so the log drifted and the detector went quiet.
+#
+#   **Axis tags**: <axis>: <verdict> / <axis>: <verdict> / ...   (one line)
+#   **Axis tags (10-axis)**:                                     (header, then)
+#   - <axis>: <verdict>                                          (bullets)
+if ($selfEvalFound -and (Test-Path -LiteralPath $selfEvalFound)) {
+  # Ordinal comparer to match the awk arrays of the bash ports, which key
+  # case-sensitively while a `@{}` literal does not. Get-AxisNormalForm folds
+  # only A-Z (#1654), so a non-ASCII capital reaches this table as written:
+  # `Ärger` and `ärger` are two keys in awk and must stay two here. The
+  # comparer does not stand in for the fold itself — ports that folded
+  # differently would produce different keys, not case variants of one.
+  $axisCount = New-Object System.Collections.Hashtable ([System.StringComparer]::Ordinal)
+  $inAxisBlock = $false
+  foreach ($l in @(Get-Content -Encoding UTF8 -LiteralPath $selfEvalFound -ErrorAction SilentlyContinue)) {
+    if ($l -cmatch '^\s*\*\*Axis tags') {
+      # Everything past the closing "**:" of the label is the inline pair list;
+      # an empty remainder means the bullet layout follows.
+      $labelEnd = $l.IndexOf('**:', [System.StringComparison]::Ordinal)
+      $rest = if ($labelEnd -ge 0) { $l.Substring($labelEnd + 3) } else { '' }
+      if ($rest -match '\S') {
+        foreach ($part in (Split-AxisPairs $rest)) { Add-AxisMiss $axisCount $part }
+        $inAxisBlock = $false
+      } else {
+        $inAxisBlock = $true
+      }
+      continue
+    }
+    if ($inAxisBlock -and ($l -match '^\s*-\s')) {
+      # One bullet is one pair: the line break already ends the verdict, so the
+      # inline terminator does not apply here.
+      Add-AxisMiss $axisCount ($l -replace '^\s*-\s*', '')
+      continue
+    }
+    if ($inAxisBlock) { $inAxisBlock = $false }
+  }
+  $axisLines = [string[]]@(
+    $axisCount.Keys |
+      Where-Object { $axisCount[$_] -ge $thresholdN } |
+      ForEach-Object { '  - axis "{0}" tagged miss x{1}' -f $_, $axisCount[$_] })
+  if ($axisLines.Count -gt 0) {
+    [Array]::Sort($axisLines, [System.StringComparer]::Ordinal)
+    $promotionBody += "repeated self-evaluation axis misses:`n" + ($axisLines -join "`n") + "`n"
+  }
+}
+
+# Detector 2: memory entries written or rewritten within the last 7 days.
+# One memory is one file, so the entry is the unit of recency and file mtime is
+# the signal; the flat-file era counted '## ' sections inside two files instead.
+# Flagged when the count reaches $thresholdN.
+#
+# Note: this 7d window is the memory-scan recency window (Cold-start observe
+# stage surface), independent from the 3d cluster window in
+# rules/evolution/promotion-judgment.md. The two timers serve different axes:
+#   - 7d here = "did anything new land in memory recently? show it for AI review"
+#   - 3d there = "has the same cluster crossed the noise floor for promotion?"
+# Do not unify the two values; they intentionally sit on different axes.
+if ($memoryDir -and (Test-Path -LiteralPath $memoryDir)) {
+  $recentEntries = ''
+  $recentCount = 0
+  $recentCutoff = (Get-Date).AddDays(-7)
+  foreach ($mf in (Get-MemoryEntryFiles $memoryDir)) {
+    $mtime = (Get-Item -LiteralPath $mf -ErrorAction SilentlyContinue).LastWriteTime
+    if ($mtime -and $mtime -ge $recentCutoff) {
+      $recentCount++
+      if ($recentCount -le $surfaceCap) {
+        $recentEntries += "  - $(Split-Path -Leaf $mf) [$(Get-MemoryEntryTitle $mf)]`n"
+      }
+    }
+  }
+  if ($recentCount -ge $thresholdN) {
+    # A consolidate pass rewrites every entry at once, so the cap is a normal
+    # occurrence rather than an edge case.
+    if ($recentCount -gt $surfaceCap) {
+      $recentEntries += "  - ... and $($recentCount - $surfaceCap) more`n"
+    }
+    $promotionBody += "recent memory additions (<= 7d, $recentCount entries):`n$recentEntries"
+  }
+}
+
+# Detector 3: keyword overlap between memory entry titles and Li+ source files.
+# Tokens are the >= 4-char ASCII alphanumeric words of an entry title; a hit
+# means the entry's topic already has a surface in rules/ or skills/. Surfaced
+# as a "possible overlap" hint — not a promotion decision.
+#
+# The four entry-type prefixes are dropped: under the per-topic naming scheme
+# they classify the entry rather than name its topic, so they would match nearly
+# every source file and drown the real signal. A non-ASCII title yields no
+# tokens and is simply skipped, as before.
+#
+# A pair is reported only once at least $thresholdN distinct title tokens land in
+# the same source file. One shared common word ("identity", "answer") is
+# coincidence at this corpus size and produced hundreds of lines when measured
+# against the live memory set; two independent words of one title meeting in one
+# file is topical adjacency, which is what this detector is looking for.
+#
+# The source is named by its path relative to the clone, not by basename: every
+# skill file is called SKILL.md, so a basename label identifies nothing.
+#
+# Matching is on whole words, not substrings: each source file is split on
+# non-alphanumeric runs exactly as the titles are, so `user` no longer hits
+# inside `users` and the two bash ports and this one agree on what a hit is.
+# The rank prefix (inverted token count, zero padded) makes a plain ordinal sort
+# order strongest adjacency first, and the cap is applied after the sort —
+# capping an unordered set would pick a different subset per run and churn the
+# sha256 the diff-only emission compares against.
+if ($memoryDir -and (Test-Path -LiteralPath $memoryDir)) {
+  # Parallel arrays, deliberately not de-duplicated: a token repeated inside one
+  # title counts twice, matching the bash ports.
+  $tokenLabels = @()
+  $tokenNames = @()
+  foreach ($mf in (Get-MemoryEntryFiles $memoryDir)) {
+    $entryTitle = Get-MemoryEntryTitle $mf
+    $entryLabel = "$(Split-Path -Leaf $mf) [$entryTitle]"
+    foreach ($tok in ((ConvertTo-AsciiLower $entryTitle) -csplit '[^a-z0-9]+')) {
+      if ($tok.Length -lt 4) { continue }
+      if (@('feedback', 'project', 'reference', 'user') -ccontains $tok) { continue }
+      $tokenLabels += $entryLabel
+      $tokenNames += $tok
+    }
+  }
+  $srcFiles = @()
+  if (Test-Path -LiteralPath $rulesRoot) {
+    $srcFiles += @(Get-ChildItem -LiteralPath $rulesRoot -Recurse -Filter '*.md' -File -ErrorAction SilentlyContinue |
+      Where-Object { $_.FullName -cne (Join-Path $rulesRoot 'model/character_Instance.md') })
+  }
+  $skillsRoot = Join-Path $sourceRoot 'skills'
+  if (Test-Path -LiteralPath $skillsRoot) {
+    $srcFiles += @(Get-ChildItem -LiteralPath $skillsRoot -Recurse -Depth 1 -Filter 'SKILL.md' -File -ErrorAction SilentlyContinue)
+  }
+  if ($tokenNames.Count -gt 0 -and $srcFiles.Count -gt 0) {
+    $wanted = @{}
+    foreach ($tok in $tokenNames) { $wanted[$tok] = $true }
+    $srcHits = @{}
+    $rootPrefix = ($sourceRoot -replace '\\', '/').TrimEnd('/') + '/'
+    foreach ($sf in $srcFiles) {
+      $rel = $sf.FullName -replace '\\', '/'
+      if ($sf.FullName.StartsWith($rulesRoot + [System.IO.Path]::DirectorySeparatorChar)) {
+        $rel = '.codex/rules/' + ($sf.FullName.Substring($rulesRoot.Length).TrimStart('\','/') -replace '\\','/')
+      } elseif ($rel.StartsWith($rootPrefix)) { $rel = $rel.Substring($rootPrefix.Length) }
+      $content = Get-Content -Encoding UTF8 -LiteralPath $sf.FullName -Raw -ErrorAction SilentlyContinue
+      if (-not $content) { continue }
+      $seen = @{}
+      foreach ($word in ((ConvertTo-AsciiLower $content) -csplit '[^a-z0-9]+')) {
+        if (-not $wanted.ContainsKey($word)) { continue }
+        if ($seen.ContainsKey($word)) { continue }
+        $seen[$word] = $true
+        if (-not $srcHits.ContainsKey($word)) { $srcHits[$word] = @() }
+        $srcHits[$word] += $rel
+      }
+    }
+    # Ordinal comparer, not the `@{}` literal: a PowerShell hashtable literal
+    # keys case-insensitively, while the awk arrays the bash ports use are
+    # case-sensitive. This key carries the entry title and the source path at
+    # their original case, so the literal would merge two pairs the bash ports
+    # keep apart. ($wanted / $seen / $srcHits key on already-lowercased tokens,
+    # so the default comparer is equivalent there.)
+    $pairs = New-Object System.Collections.Hashtable ([System.StringComparer]::Ordinal)
+    for ($j = 0; $j -lt $tokenNames.Count; $j++) {
+      $tok = $tokenNames[$j]
+      if (-not $srcHits.ContainsKey($tok)) { continue }
+      foreach ($rel in $srcHits[$tok]) {
+        $key = $tokenLabels[$j] + [char]28 + $rel
+        if ($pairs.ContainsKey($key)) {
+          $pairs[$key].Tokens += " $tok"
+          $pairs[$key].Depth++
+        } else {
+          $pairs[$key] = [pscustomobject]@{
+            Label  = $tokenLabels[$j]
+            Rel    = $rel
+            Tokens = " $tok"
+            Depth  = 1
+          }
+        }
+      }
+    }
+    $overlapRanked = [string[]]@(
+      $pairs.Values |
+        Where-Object { $_.Depth -ge $thresholdN } |
+        ForEach-Object { ('{0:d3}' -f (999 - $_.Depth)) + "`t" + "  - $($_.Label) ~ $($_.Rel) (tokens:$($_.Tokens))" })
+    if ($overlapRanked.Count -gt 0) {
+      [Array]::Sort($overlapRanked, [System.StringComparer]::Ordinal)
+      $overlapCount = $overlapRanked.Count
+      $overlapText = (@($overlapRanked |
+        Select-Object -First $surfaceCap |
+        ForEach-Object { $_.Substring($_.IndexOf("`t") + 1) }) -join "`n")
+      if ($overlapCount -gt $surfaceCap) {
+        $overlapText += "`n  - ... and $($overlapCount - $surfaceCap) more"
+      }
+      $promotionBody += "possible keyword overlap with Li+ source ($overlapCount pairs):`n$overlapText`n"
+    }
+  }
+}
+Register-Section 'promotion_candidates' 'Promotion candidates (memory → Li+ source)' $promotionBody
 
 # ===================================================================
 # Diff-only emission (startup matcher)

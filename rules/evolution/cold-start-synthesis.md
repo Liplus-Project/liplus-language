@@ -104,7 +104,7 @@ Surfacing is observation, not auto-action. The pass itself follows `rules/evolut
 
 Open issues of the Li+ repository at maturity `memo` are surfaced at cold-start when their `review_by` date (`rules/operations/main-agent-procedures.md` Issue format) is today or earlier -> surface as "memo expiry due". A memo with no readable `review_by` line is surfaced in the same pass, as having none. A memo labelled `blocked` or at status `In progress` is surfaced with that state named.
 
-A memo is re-surfaced every session until its review takes an exit or the extension. Being listed is not being reviewed.
+A memo is re-surfaced every session until its review takes an exit or the extension.
 
 Surfacing is observation, not auto-action. The review and the claim on a memo follow `rules/operations/main-agent-procedures.md` Memo review. Actor = the agent holding the session the surface fires in; firing moment = that surfacing. Which surfaced memo to take stays that agent's judgment.
 

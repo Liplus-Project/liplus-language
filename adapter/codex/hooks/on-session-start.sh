@@ -404,6 +404,89 @@ if [ -f "$COLDSTART_MD" ]; then
 fi
 emit_section "Cold-start Synthesis (rules/evolution/cold-start-synthesis.md anchor)" "$COLDSTART_LITERAL"
 
+# --- memo expiry surface ---
+# Implements rules/evolution/cold-start-synthesis.md "Memo Expiry Surface"
+# (#2279). Open issues of the Li+ repository labelled `memo` surface when the
+# `review_by: YYYY-MM-DD` line of their body is today or earlier, or when the
+# body carries no readable such line. `blocked` and status `In progress` are
+# named on the line, since the date alone does not close those.
+#
+# Read through the REST search API: one call returns body, labels and status.
+# The filter is the hook's own code (node), shared in shape with the codex
+# ports. The line read as the date is `review_by: ` + a calendar date
+# (year 0001-9999), optional trailing spaces or tabs, nothing else; one CR
+# before the LF is dropped. Any other shape reads as no line.
+#
+# Gathered and emitted here, past the anchor and ahead of the non-startup
+# exit, rather than in the diff-only gather below that exit.
+# Not registered via register_section, like the other date-driven surfaces:
+# an unreviewed memo keeps a byte-identical body, and a fingerprint would
+# surface it once and suppress it after. Emitted before the non-startup exit,
+# so resume / clear / compact / fork carry it too: a restarted session that
+# reopens the same conversation arrives as `resume`.
+# Silent skip: node absent, query failure, no memo due or without a date.
+MEMO_BODY=""
+if command -v node >/dev/null 2>&1; then
+  MEMO_TODAY=$(date +%Y-%m-%d 2>/dev/null || echo "")
+  MEMO_RAW=$(gh api "search/issues?q=repo:$LI_PLUS_REPO_SLUG+is:issue+is:open+label:memo&per_page=100" 2>/dev/null)
+  if [ -n "$MEMO_TODAY" ] && [ -n "$MEMO_RAW" ]; then
+    MEMO_LIST=$(printf '%s' "$MEMO_RAW" | MEMO_TODAY="$MEMO_TODAY" node -e '
+      let s = "";
+      process.stdin.setEncoding("utf8");
+      process.stdin.on("data", d => s += d).on("end", () => {
+        try {
+          const today = String(process.env.MEMO_TODAY || "");
+          const valid = (v) => {
+            const m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(v);
+            if (!m) return false;
+            const y = +m[1], mo = +m[2], d = +m[3];
+            if (y < 1 || mo < 1 || mo > 12 || d < 1) return false;
+            let dim = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
+            if (mo === 2 && y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) dim = 29;
+            return d <= dim;
+          };
+          if (!valid(today)) return;
+          const res = JSON.parse(s);
+          const items = (res.items || []).filter(i => i && (i.labels || []).some(l => l && l.name === "memo"));
+          items.sort((a, b) => a.number - b.number);
+          const out = [];
+          for (const i of items) {
+            let due = "";
+            for (const raw of String(i.body || "").split("\n")) {
+              const m = /^review_by: ([0-9]{4}-[0-9]{2}-[0-9]{2})[ \t]*$/.exec(raw.replace(/\r$/, ""));
+              if (m) { due = m[1]; break; }
+            }
+            let note;
+            if (!valid(due)) note = "(no readable review_by line)";
+            else if (due <= today) note = "(review_by " + due + ", DUE)";
+            else continue;
+            const names = (i.labels || []).map(l => l && l.name);
+            if (names.includes("blocked")) note += " [blocked]";
+            if (i.status && i.status.name === "In progress") note += " [In progress]";
+            out.push("  - #" + i.number + " " + i.title + " " + note);
+          }
+          if (res.incomplete_results === true || (typeof res.total_count === "number" && res.total_count > (res.items || []).length)) {
+            out.push("  (first 100 memo issues scanned; more exist)");
+          }
+          if (out.length && out.some(l => l.startsWith("  - "))) process.stdout.write(out.join("\n"));
+        } catch (e) {}
+      });
+    ' 2>/dev/null)
+    if [ -n "$MEMO_LIST" ]; then
+      MEMO_BODY="${LI_PLUS_REPO_SLUG} - memo issues at or past review_by, or without one:
+${MEMO_LIST}
+Surfacing is observation, not auto-action. The review follows
+rules/operations/main-agent-procedures.md Memo review."
+    fi
+  fi
+fi
+
+MEMO_EMITTED=0
+if [ -n "$MEMO_BODY" ]; then
+  emit_section "Memo expiry (due)" "$MEMO_BODY"
+  MEMO_EMITTED=1
+fi
+
 if [ "$MATCHER" != "startup" ]; then
   emit "━━━ Cold-start Synthesis: instruction ━━━"
   emit "Matcher = ${MATCHER}. Session is continuous (resume/clear/compact). Rules were"
@@ -1508,11 +1591,11 @@ while [ "$i" -lt "${#SECTION_KEYS[@]}" ]; do
   fi
 done
 
-# The four surfaces outside the diff-only set count as material: pairing a
-# just-emitted overdue entry, an expired tally cluster, a due consolidate or a
-# clone that cannot fetch branches with "No new orientation material" would be
+# The five surfaces outside the diff-only set count as material: pairing a
+# just-emitted overdue entry, an expired tally cluster, a due consolidate, a
+# clone that cannot fetch branches or a due memo with "No new orientation material" would be
 # self-contradictory output.
-if [ "$EMITTED_ANY" -eq 0 ] && [ "$OBSERVATION_EMITTED" -eq 0 ] && [ "$TALLY_EMITTED" -eq 0 ] && [ "$CONSOLIDATE_EMITTED" -eq 0 ] && [ "$CLONE_REFSPEC_EMITTED" -eq 0 ] && [ "$FAIL_SAFE_FULL_EMIT" -eq 0 ]; then
+if [ "$EMITTED_ANY" -eq 0 ] && [ "$OBSERVATION_EMITTED" -eq 0 ] && [ "$TALLY_EMITTED" -eq 0 ] && [ "$CONSOLIDATE_EMITTED" -eq 0 ] && [ "$CLONE_REFSPEC_EMITTED" -eq 0 ] && [ "$MEMO_EMITTED" -eq 0 ] && [ "$FAIL_SAFE_FULL_EMIT" -eq 0 ]; then
   emit_section "Orientation diff" "No new orientation material since last session. Prior in-context state remains authoritative."
   MARKER_EMITTED=1
 fi

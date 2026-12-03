@@ -43,6 +43,7 @@ Body  = LI_PLUS_PROJECT_LANGUAGE.
 The title axis and the carve-out for the repository at `LI_PLUS_REPO` itself = `rules/operations/operations.md` Operations Rules.
 
 Issue may start from memo. Three fields are convergence target, not creation gate.
+A memo issue carries the body line `review_by: YYYY-MM-DD`, written at creation. Its author sets the date by estimate: no fixed length, no upper bound. What the date starts = Memo review below.
 Use only necessary headings. Do not force empty sections.
 Canonical convergence for implementation issue:
   purpose
@@ -72,7 +73,7 @@ Memo-mode rapid intake (interrupt-minimal path):
 Triggered by human signaling "黙って" / "silent" / "quick memo" / equivalent intent: minimize the cognitive cost of issue creation while the human's main task continues.
 
 - title = ASCII English, bug/kind prefix only (e.g. `bug(rerank): cross-encoder not firing`). No deep verb structure.
-- body = observation fact (1-3 lines) + reproduction hint (1-2 lines). No purpose / premise / constraints / target files.
+- body = `review_by:` line + observation fact (1-3 lines) + reproduction hint (1-2 lines). No purpose / premise / constraints / target files.
 - labels = one type label (bug / enhancement / spec / docs / tips) + maturity = `memo`.
 - assignee = unassigned.
 
@@ -136,9 +137,35 @@ When only checking a list for what remains, judge by title, state, labels, assig
 
 Implementer intake = `skills/task-subagent-delegation/SKILL.md` Implementer intake. Judgment comments and current conclusions = `rules/task/task.md` Task Issue Rules.
 
-Memo maturity is a valid resting state. A memo issue's promotion to forming/ready is judged here, when the issue itself is the focus — not at the moment the memo was created (Issue format above).
+Memo maturity is a valid resting state until its `review_by` date (Memo review below). A memo issue's promotion to forming/ready is judged here, when the issue itself is the focus — not at the moment the memo was created (Issue format above).
 
 </issue-maturity>
+
+<memo-review>
+
+## Memo review
+
+Canonical.
+Actor = the agent holding the session a memo is surfaced in (`rules/evolution/cold-start-synthesis.md` Memo Expiry Surface), and, before the date, the agent filing or growing a related issue.
+
+Before the date: when an issue is filed or grown, search the open memo issues on its topic and move the grounds or ideas it can use into that issue.
+
+At the date (`review_by` today or earlier), re-read the memo's body and its related issues and take one exit:
+- promote to forming (Issue maturity above)
+- fold into an existing issue
+- close as Not planned, leaving the reason and a link (`rules/task/task.md` Task Issue Rules)
+
+Extension: once per memo, by rewriting the `review_by` line and leaving a one-line reason comment. A memo already extended once takes one of the three exits.
+A surfaced memo with no readable `review_by` line: write one by estimate, or review it now.
+A memo labelled `blocked` or at status `In progress` is not closed on the date alone.
+
+Claim: the due list is every session's to read. Claim only the memo about to be reviewed:
+1. Add yourself as assignee and post a one-line claim comment naming the session reviewing it and a lock deadline. That comment is the handoff record of Branch and label flow Assignee read.
+2. Just before starting, read the comments back. Another session's claim comment earlier than yours, whose lock deadline has not passed -> withdraw. The earlier claim comment wins.
+3. A claim past its lock deadline may be taken over by another session, with its own claim comment.
+4. After the review, remove the assignee you added. After a takeover, the new claimer confirms the current owner before removing it, and the old claimer does not remove it.
+
+</memo-review>
 
 <sub-issue-rules>
 

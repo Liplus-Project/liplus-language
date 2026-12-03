@@ -514,6 +514,60 @@ if (Test-Path -LiteralPath $coldstartMd) {
 }
 Emit-Section 'Cold-start Synthesis (rules/evolution/cold-start-synthesis.md anchor)' $coldstartLiteral
 
+# --- memo expiry surface (outside the diff-only set, every matcher) ---
+# Implements rules/evolution/cold-start-synthesis.md "Memo Expiry Surface"
+# (#2279). Same filter as the bash ports: open `memo` issues of the Li+
+# repository whose `review_by: YYYY-MM-DD` body line is today or earlier, or
+# whose body carries no readable such line; `blocked` and status `In progress`
+# are named on the line. The line read as the date is `review_by: ` + a
+# calendar date, optional trailing spaces or tabs, nothing else; lines split at
+# LF only and one CR before the LF is dropped. Placed ahead of the non-startup
+# exit, so resume / clear / compact carry it too. Not a diff-only section: an
+# unreviewed memo keeps a byte-identical body. Silent skip on query failure or
+# when nothing is due.
+$memoBody = ''
+$memoToday = (Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+$memoRaw = gh api "search/issues?q=repo:$liplusRepo+is:issue+is:open+label:memo&per_page=100" 2>$null
+if ($memoRaw) {
+  try {
+    $memoRes = ($memoRaw -join "`n") | ConvertFrom-Json
+    # Ordered by issue number through [Array]::Sort on integer keys, not
+    # Sort-Object, so no culture enters the ordering (same order as node).
+    $memoItems = [object[]]@(@($memoRes.items) | Where-Object { $null -ne $_ -and (@($_.labels) | Where-Object { $_ -and $_.name -ceq 'memo' }) })
+    $memoKeys = [int[]]@($memoItems | ForEach-Object { [int]$_.number })
+    if ($memoItems.Count -gt 1) { [Array]::Sort($memoKeys, $memoItems) }
+    $memoLines = @()
+    foreach ($i in $memoItems) {
+      $due = ''
+      foreach ($raw in ([string]$i.body -split "`n")) {
+        $line = $raw -replace "`r$", ''
+        if ($line -cmatch '^review_by: ([0-9]{4}-[0-9]{2}-[0-9]{2})[ \t]*$') { $due = $Matches[1]; break }
+      }
+      $parsed = [datetime]::MinValue
+      $validDue = $due -and [datetime]::TryParseExact($due, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$parsed)
+      if (-not $validDue) { $note = '(no readable review_by line)' }
+      elseif ([string]::CompareOrdinal($due, $memoToday) -le 0) { $note = "(review_by $due, DUE)" }
+      else { continue }
+      $names = @(@($i.labels) | ForEach-Object { $_.name })
+      if ($names -ccontains 'blocked') { $note += ' [blocked]' }
+      if ($i.status -and $i.status.name -ceq 'In progress') { $note += ' [In progress]' }
+      $memoLines += "  - #$($i.number) $($i.title) $note"
+    }
+    if ($memoLines.Count -gt 0) {
+      $allCount = @($memoRes.items).Count
+      if ($memoRes.incomplete_results -eq $true -or ($null -ne $memoRes.total_count -and [int]$memoRes.total_count -gt $allCount)) {
+        $memoLines += '  (first 100 memo issues scanned; more exist)'
+      }
+      $memoBody = "$liplusRepo - memo issues at or past review_by, or without one:`n" + ($memoLines -join "`n") + "`nSurfacing is observation, not auto-action. The review follows`nrules/operations/main-agent-procedures.md Memo review."
+    }
+  } catch { $memoBody = '' }
+}
+$memoEmitted = $false
+if ($memoBody) {
+  Emit-Section 'Memo expiry (due)' $memoBody
+  $memoEmitted = $true
+}
+
 # Non-startup matchers: rules were re-injected + cold-start anchor emitted; stop.
 if ($matcher -cne 'startup') {
   Emit '━━━ Cold-start Synthesis: instruction ━━━'
@@ -1542,12 +1596,12 @@ for ($i = 0; $i -lt $sectionKeys.Count; $i++) {
   }
 }
 
-# The four surfaces outside the diff-only set count as material: pairing a
-# just-emitted overdue entry, an expired tally cluster, a due consolidate or a
-# clone that cannot fetch branches with "No new orientation material" would be
+# The five surfaces outside the diff-only set count as material: pairing a
+# just-emitted overdue entry, an expired tally cluster, a due consolidate, a
+# clone that cannot fetch branches or a due memo with "No new orientation material" would be
 # self-contradictory output.
 $markerEmitted = $false
-if (-not $emittedAny -and -not $observationEmitted -and -not $tallyEmitted -and -not $consolidateEmitted -and -not $cloneRefspecEmitted -and -not $failSafeFull) {
+if (-not $emittedAny -and -not $observationEmitted -and -not $tallyEmitted -and -not $consolidateEmitted -and -not $cloneRefspecEmitted -and -not $memoEmitted -and -not $failSafeFull) {
   Emit-Section 'Orientation diff' 'No new orientation material since last session. Prior in-context state remains authoritative.'
   $markerEmitted = $true
 }

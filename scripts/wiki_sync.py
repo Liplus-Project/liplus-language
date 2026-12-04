@@ -85,6 +85,18 @@ def decision_slugs(index: str) -> set[str]:
     return slugs
 
 
+def is_nested_markdown(path: str) -> bool:
+    parts = path.split("/")
+    return (
+        len(parts) >= 3
+        and parts[0] == "docs"
+        and all(part not in {"", ".", ".."} for part in parts)
+        and "\\" not in path
+        and path != SIDEBAR_HEAD
+        and path.endswith(".md")
+    )
+
+
 def page_sources(commit: str, paths: dict[str, str]) -> tuple[dict[str, str], set[str]]:
     pages = {}
     claims = {}
@@ -124,16 +136,7 @@ def page_sources(commit: str, paths: dict[str, str]) -> tuple[dict[str, str], se
             if len(columns) != 2:
                 raise ValueError(f"{origin}: expected a source path and Wiki slug separated by a tab")
             path, slug = columns
-            parts = path.split("/")
-            if (
-                len(parts) < 3
-                or parts[0] != "docs"
-                or any(part in {"", ".", ".."} for part in parts)
-                or "\\" in path
-                or path == SIDEBAR_HEAD
-                or not path.endswith(".md")
-                or paths.get(path) not in {"100644", "100755"}
-            ):
+            if not is_nested_markdown(path) or paths.get(path) not in {"100644", "100755"}:
                 raise ValueError(f"{origin}: invalid or missing Markdown source {SOURCE_REF}:{path}")
             name = f"{slug}.md"
             if (
@@ -202,6 +205,45 @@ def sidebar_content(wiki: Path, head: bytes) -> bytes:
     raise ValueError(f"sidebar: {SIDEBAR} has no {SIDEBAR_BOUNDARY!r} line")
 
 
+def regular_blob_id(revision: str, path: str) -> bytes | None:
+    entry = git("ls-tree", "-z", revision, "--", f":(literal){path}")
+    mode_and_id = entry.split(b"\t", 1)[0].split()
+    if mode_and_id and mode_and_id[0] in {b"100644", b"100755"}:
+        return mode_and_id[2]
+    return None
+
+
+def matches_previous_map(commit: str, name: str, source: str, blob_ids: set[bytes]) -> bool:
+    map_changes = git("log", "--first-parent", "--format=%H", commit, "--", PAGE_MAP)
+    end = commit
+    for start in map_changes.decode("ascii").splitlines():
+        # Each map revision applies through the commit before its next change.
+        interval = f"{start}..{end}"
+        end = f"{start}^"
+        map_id = regular_blob_id(start, PAGE_MAP)
+        if map_id is None:
+            continue
+        rows = git("cat-file", "blob", map_id.decode("ascii")).decode("utf-8").splitlines()
+        claims = []
+        for row in rows:
+            path, _, slug = row.partition("\t")
+            published_name = f"{slug}.md"
+            if not row.startswith("#") and page_key(published_name) == page_key(name):
+                claims.append((path, published_name))
+        if len(claims) != 1:
+            continue
+        path, published_name = claims[0]
+        if published_name != name or path == source or not is_nested_markdown(path):
+            continue
+        body_changes = git(
+            "log", "--first-parent", "--format=%H", interval, "--", f":(literal){path}"
+        )
+        revisions = body_changes.decode("ascii").splitlines() + [start]
+        if any(regular_blob_id(revision, path) in blob_ids for revision in revisions):
+            return True
+    return False
+
+
 def matches_source_history(commit: str, name: str, source: str, wiki_blob: bytes) -> bool:
     objects = set(git(
         "rev-list", "--objects", "--full-history", "--no-object-names", commit, "--",
@@ -209,7 +251,8 @@ def matches_source_history(commit: str, name: str, source: str, wiki_blob: bytes
     ).splitlines())
     lf = wiki_blob.replace(b"\r\n", b"\n")
     candidates = {wiki_blob, lf, lf.replace(b"\n", b"\r\n")}
-    return any(git("hash-object", "--stdin", input=body).strip() in objects for body in candidates)
+    blob_ids = {git("hash-object", "--stdin", input=body).strip() for body in candidates}
+    return bool(blob_ids & objects) or matches_previous_map(commit, name, source, blob_ids)
 
 
 def sync(wiki: Path) -> None:
@@ -233,7 +276,7 @@ def sync(wiki: Path) -> None:
                 if not matches_source_history(commit, name, source, previous):
                     raise ValueError(
                         f"Wiki page ownership conflict: existing {name!r} differs from "
-                        f"the source history for {source} and docs/{name}"
+                        f"the source history for {source}, docs/{name}, or earlier mappings of {name!r}"
                     )
         updates[path] = content
 

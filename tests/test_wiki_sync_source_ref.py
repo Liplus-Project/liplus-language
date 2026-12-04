@@ -335,6 +335,42 @@ class SourceRefBehaviourTest(unittest.TestCase):
         self.assertEqual(second_run.returncode, 0, second_run.stderr)
         self.assertEqual((self.wiki / "Published.md").read_bytes(), b"new body\n")
 
+    def test_a_mapped_page_keeps_its_wiki_name_after_a_nested_move(self) -> None:
+        self._withdraw_the_orphan()
+        original = "docs/guides/guide.md"
+        destination = "docs/requirements/guide.md"
+        self._publish({original: "initial body\n", PAGE_MAP: f"{original}\tGuide\n"})
+        self._publish({original: "previously synced body\n"})
+        first = run_sync(self.clone, self.wiki)
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        self._publish({original: "intermediate body before the move\n"})
+        self._publish(
+            {destination: "updated body\n", PAGE_MAP: f"{destination}\tGuide\n"},
+            (original,),
+        )
+
+        second = run_sync(self.clone, self.wiki)
+        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+        self.assertEqual((self.wiki / "Guide.md").read_bytes(), b"updated body\n")
+
+    def test_a_previous_mapped_path_cannot_claim_content_written_after_the_move(self) -> None:
+        self._withdraw_the_orphan()
+        original = "docs/guides/guide.md"
+        destination = "docs/requirements/guide.md"
+        self._publish({original: "old body\n", PAGE_MAP: f"{original}\tGuide\n"})
+        self._publish({
+            original: "unrelated Wiki body\n",
+            destination: "new body\n",
+            PAGE_MAP: f"{destination}\tGuide\n",
+        })
+        _write(self.wiki / "Guide.md", "unrelated Wiki body\n")
+        before = self._wiki_bytes()
+
+        run = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("ownership conflict", run.stderr)
+        self.assertEqual(before, self._wiki_bytes())
+
     def test_the_index_preserves_unicode_wiki_entries(self) -> None:
         self._withdraw_the_orphan()
         slugs = ("ガイド", "資料")

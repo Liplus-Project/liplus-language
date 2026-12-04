@@ -190,6 +190,26 @@ class SourceRefBehaviourTest(unittest.TestCase):
         self.assertNotIn("_Sidebar.md", unclassified)
 
 
+    def test_reported_commit_can_verify_the_index_after_the_ref_advances(self) -> None:
+        self._withdraw_the_orphan()
+        run = run_sync(self.clone, self.wiki)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        source_commit = next(
+            line.split()[1] for line in run.stdout.splitlines() if line.startswith("SOURCE_COMMIT ")
+        )
+        index = "docs/Decision-Structure.md"
+        self._publish({index: "# Updated index\n"})
+        wiki_index = (self.wiki / "Decision-Structure.md").read_bytes()
+        pinned_index = subprocess.check_output(
+            ("git", "show", f"{source_commit}:{index}"), cwd=self.clone
+        )
+        current_index = subprocess.check_output(
+            ("git", "show", f"{SOURCE_REF}:{index}"), cwd=self.clone
+        )
+        self.assertEqual(wiki_index, pinned_index)
+        self.assertNotEqual(wiki_index, current_index)
+        self.assertIn(b"/wiki/entry-two", pinned_index)
+
     def _publish(self, files: dict[str, str], removed: tuple[str, ...] = ()) -> None:
         _git(self.clone, "checkout", "main")
         for path in removed:
@@ -355,6 +375,25 @@ class SourceRefBehaviourTest(unittest.TestCase):
             (self.wiki / "Decision-Structure.md").read_text(encoding="utf-8")
             + "[Two](https://github.com/o/r/wiki/entry-two)\n"
         )
+
+    def test_index_image_embeds_do_not_claim_wiki_names(self) -> None:
+        self._withdraw_the_orphan()
+        source = "docs/requirements/guide.md"
+        index = self._decision_index() + (
+            "![Guide](https://github.com/o/r/wiki/Guide)\n"
+            "[![Thumbnail](https://example.invalid/thumb.png)](https://github.com/o/r/wiki/Illustrated)\n"
+        )
+        self._publish({
+            "docs/Decision-Structure.md": index,
+            source: "Guide body\n",
+            PAGE_MAP: f"{source}\tGuide\n",
+        })
+        _write(self.wiki / "Illustrated.md", "Wiki-owned body\n")
+
+        run = run_sync(self.clone, self.wiki)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual((self.wiki / "Guide.md").read_bytes(), b"Guide body\n")
+        self.assertEqual((self.wiki / "Illustrated.md").read_bytes(), b"Wiki-owned body\n")
 
     def test_index_code_and_comments_do_not_claim_wiki_names(self) -> None:
         self._withdraw_the_orphan()

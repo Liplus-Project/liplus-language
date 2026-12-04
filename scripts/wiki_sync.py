@@ -67,9 +67,17 @@ def strip_code_notation(text: str) -> str:
 
 def decision_slugs(index: str) -> set[str]:
     index = strip_code_notation(index)
-    targets = re.findall(r"\]\(<?https?://[^\s)>]+/wiki/([^/?#)>\s]+)(?=[?#)>\s])", index)
+    links = re.finditer(
+        r"(?<!\\)(?:\\\\)*(?P<image>!?)"
+        r"\[(?:\\.|[^\[\]\\\n]|\[[^\[\]\n]*\])*\]"
+        r"\(<?https?://[^\s)>]+/wiki/(?P<slug>[^/?#)>\s]+)(?=[?#)>\s])",
+        index,
+    )
     slugs = set()
-    for target in targets:
+    for link in links:
+        if link["image"]:
+            continue
+        target = link["slug"]
         slug = unquote(target, errors="strict")
         if any(character in slug for character in "/\\\0"):
             raise ValueError(f"{DECISION_INDEX}: invalid Wiki slug {target!r}")
@@ -225,6 +233,7 @@ def sync(wiki: Path) -> None:
         print(f"TO_COPY {path.name}")
     if not updates:
         print("No page copies")
+    print(f"SOURCE_COMMIT {commit}")
 
 
 def main() -> None:

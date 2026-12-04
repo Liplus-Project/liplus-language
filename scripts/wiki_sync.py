@@ -157,17 +157,26 @@ def check_wiki(wiki: Path, commit: str, owned: set[str]) -> None:
         # An index entry can expose a case alias hidden by the working filesystem.
         # A removed file without a surviving alias stays out of the write plan.
         names.update(name for name in tracked if "/" not in name and page_key(name) in present)
+    wiki_names = {}
+    for name in sorted(names):
+        key = page_key(name)
+        if not key.endswith(".md"):
+            continue
+        if key in wiki_names:
+            raise ValueError(f"Wiki page collision: existing Wiki {wiki_names[key]!r} and {name!r}")
+        wiki_names[key] = name
+
     by_key = {page_key(name): name for name in owned}
     unclassified = []
-    for name in sorted(names):
-        expected = by_key.get(page_key(name))
+    for key, name in wiki_names.items():
+        expected = by_key.get(key)
         if expected is not None:
             if expected != name:
                 raise ValueError(f"Wiki page collision: expected {expected!r} and found Wiki {name!r}")
             path = wiki / name
             if path.is_symlink() or not path.is_file():
                 raise ValueError(f"Wiki page {name!r} is not a regular file")
-        elif name.rstrip(" .").casefold().endswith(".md"):
+        else:
             unclassified.append(name)
     if unclassified:
         for name in unclassified:

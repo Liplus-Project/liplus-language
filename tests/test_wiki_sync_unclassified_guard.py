@@ -110,6 +110,25 @@ class UnclassifiedGuardBehaviourTest(unittest.TestCase):
         self.assertIn("history present", reported["Leftover-Rename.md"])
         self.assertIn("no docs/ history", reported["unmerged-entry.md"])
 
+    def test_detects_an_unknown_wiki_case_alias_present_only_in_the_index(self) -> None:
+        name = "Leftover-Rename.md"
+        alias = "leftover-rename.md"
+        blob = subprocess.check_output(
+            ("git", "rev-parse", f"HEAD:{name}"), cwd=self.wiki, text=True
+        ).strip()
+        _git(self.wiki, "-c", "core.ignorecase=false", "update-index", "--add",
+             "--cacheinfo", f"100644,{blob},{alias}")
+        _write(self.wiki / "Home.md", "before sync\n")
+        before = {path.name: path.read_bytes() for path in self.wiki.glob("*.md")}
+        self.assertNotIn(alias, before)
+
+        run = self._run_guard()
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("Wiki page collision", run.stderr)
+        self.assertIn(name, run.stderr)
+        self.assertIn(alias, run.stderr)
+        self.assertEqual(before, {path.name: path.read_bytes() for path in self.wiki.glob("*.md")})
+
     def test_reports_name_the_index_row_as_the_repair_for_decision_entries(self) -> None:
         reported = self._reported()
         for name in ("Leftover-Rename.md", "unmerged-entry.md"):

@@ -28,12 +28,15 @@ PR body must contain an issue reference.
 Issue reference form = `#<issue number>`. The `#` prefix is part of the form: `issue <number>` or a bare `<number>` is not an issue reference. Applies wherever an issue reference is required.
 Title lines stay ASCII English whatever `LI_PLUS_PROJECT_LANGUAGE` is: ASCII English there is the GitHub-side convention for a single-line title, not a value that setting resolves. Do not parameterize them.
 Body lines resolve against the host workspace (`Workspace_Language_Contract`, `adapter/claude/CLAUDE.md` / `adapter/codex/AGENTS.md`). When the repository being operated on is the repository at `LI_PLUS_REPO` itself, `LI_PLUS_PROJECT_LANGUAGE` does not govern its body language: its commit body, PR body and issue body each carry at least one sentence in that repository's own governance language, which `.github/workflows/liplus-ci.yml` fixes and enforces — read the value there. A body surface not named here is not thereby exempt. This is not a requirement on the host workspace. Keep this line on this surface, not on a record surface.
-Docs update must be in same PR as implementation. Split docs PR is prohibited.
-docs/ is source of truth. Wiki is mirror, not source. `docs/` here = the repository's numbered requirements specs and lettered reference docs, not the `docs-tier` of `skills/evolution-persistence-tiering`.
+Source of truth is split by what it fixes:
+  requirements spec = what must be satisfied. It is the repository's requirements specs in `docs/`; in the repository at `LI_PLUS_REPO`, the numbered specs at the top level of `docs/`.
+  implementation = how the system behaves. In the repository at `LI_PLUS_REPO` that is `rules/` and `skills/`.
+Requirements spec does not copy behavior: where it needs behavior, it links to the implementation that holds it.
+Before implementation starts = create or update the requirement the change serves. Requirements spec is not post-implementation follow-up.
+Docs update must be in same PR as implementation: a PR that changes behavior carries the requirement it serves and how that requirement is verified. Split docs PR is prohibited.
+Wiki is mirror of `docs/`, not source. `docs/` here = the repository's numbered requirements specs and lettered reference docs, not the `docs-tier` of `skills/evolution-persistence-tiering`.
 Exception = Decision Structure entries: they exist only in the wiki, so the wiki is their source; `docs/Decision-Structure.md` holds their index. They are kept for reading: no entry is added, edited or deleted. A settled judgment is recorded in issue comments (`rules/task/task.md` Task Issue Rules).
 Wiki sync is mandatory after every release. Skipping wiki sync is prohibited. Wiki sync gates release flow completion.
-Requirements spec is not post-implementation follow-up.
-Before implementation starts = create or update corresponding requirements spec first.
 PR title must include impact scope.
 Release state flags (prerelease / latest) and the release body = `skills/operations-on-release/SKILL.md` Canonical Release Creation Command and `skills/operations-on-release-state/SKILL.md` Release State Rule, read at release create and at a release state change.
 "Prerelease tag" / "stable tag" in human instructions = GitHub Release prerelease flag (boolean attribute), not git tag object and not release entry itself.

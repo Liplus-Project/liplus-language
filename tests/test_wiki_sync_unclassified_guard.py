@@ -146,6 +146,7 @@ class GuardSpecTextTest(unittest.TestCase):
         self.assertLess(japanese.index("push 前検証を実施"), japanese.index("手順 9 へ進む"))
         self.assertIn("git -C {tmpdir} status --short --untracked-files=all", japanese)
         self.assertIn("承認済みの削除だけが残る場合", japanese)
+        self.assertIn("変更なしを報告する", japanese)
 
 
 if __name__ == "__main__":

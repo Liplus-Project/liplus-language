@@ -40,16 +40,16 @@ def page_key(name: str) -> str:
     return name.rstrip(" .").casefold()
 
 
-def decision_slugs(index: str) -> set[str]:
-    index = re.sub(r"<!--.*?(?:-->|\Z)", "", index, flags=re.DOTALL)
-    index = re.sub(
+def strip_code_notation(text: str) -> str:
+    text = re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.DOTALL)
+    text = re.sub(
         r"<(pre|code)(?:\s[^>]*)?>.*?(?:</\1\s*>|\Z)",
-        "", index, flags=re.DOTALL | re.IGNORECASE,
+        "", text, flags=re.DOTALL | re.IGNORECASE,
     )
 
     visible = []
     fence = ""
-    for line in index.splitlines(keepends=True):
+    for line in text.splitlines(keepends=True):
         marker = re.fullmatch(r" {0,3}(`{3,}|~{3,})(.*)", line.rstrip("\r\n"))
         if fence:
             if marker and marker[1].startswith(fence) and not marker[2].strip():
@@ -59,8 +59,13 @@ def decision_slugs(index: str) -> set[str]:
         else:
             visible.append(line)
 
-    index = re.sub(r"(?m)^(?: {4}|\t)[^\n]*", "", "".join(visible))
-    index = re.sub(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)", "", index, flags=re.DOTALL)
+    text = re.sub(r"(?m)^(?: {4}|\t)[^\n]*", "", "".join(visible))
+    text = re.sub(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)", "", text, flags=re.DOTALL)
+    return text
+
+
+def decision_slugs(index: str) -> set[str]:
+    index = strip_code_notation(index)
     return set(re.findall(r"\]\(<?https?://[^\s)>]+/wiki/([A-Za-z0-9._-]+)(?=[#)>\s])", index))
 
 

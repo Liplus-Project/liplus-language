@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 import re
+import runpy
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 from test_wiki_sync_source_ref import (
+    PAGE_MAP,
     ROOT,
+    SYNC,
     _git,
     _write,
-    PAGE_MAP,
     run_sync,
 )
 
@@ -25,13 +27,26 @@ NATIVE_LINK = re.compile(r"\[\[([^\]]+)\]\]")
 
 
 BOUNDARY = "**判断構造**"
+strip_code_notation = runpy.run_path(str(SYNC))["strip_code_notation"]
 
 
 def link_targets(text: str) -> set[str]:
+    text = strip_code_notation(text)
     targets = set(MARKDOWN_LINK.findall(text))
     for inner in NATIVE_LINK.findall(text):
         targets.add(inner.split("|", 1)[-1])
     return {target.split("#", 1)[0] for target in targets}
+
+
+class SidebarLinkTargetsTest(unittest.TestCase):
+    def test_hidden_links_do_not_satisfy_sidebar_coverage(self) -> None:
+        head = (
+            "<!-- [Mapped](Mapped) -->\n"
+            "```markdown\n[[Archived]]\n```\n"
+            "- [Home](Home#intro)\n"
+            "- [[Guide label|Guide#installation]]\n"
+        )
+        self.assertEqual(link_targets(head), {"Home", "Guide"})
 
 
 class HeadSourceTest(unittest.TestCase):

@@ -1,31 +1,4 @@
-"""The wiki sync's `unclassified` STOP has an executable form, and it classifies.
-
-Spec source: `skills/operations-on-wiki-sync/SKILL.md` Sync Steps step 4, mirrored
-in `docs/4.-Operations.md` の「リリース後の Wiki 同期」手順. Issue #1806.
-
-The defect this pins. The STOP stood on one prose sentence. The step-4 reference
-implementation held no `exit`, no guard clause, and no read of `$unclassified` at
-all: the array filled up and the block returned 0. Nothing downstream re-detected
-it either — the first Pre-sync Verification assertion reads `git status --short`,
-and an unclassified page is tracked and unmodified in the wiki clone, so it shows
-no line. `rules/model/subtractive-structural-beauty.md` Application notes sends a
-procedure whose execution by a future agent is not guaranteed back to be replaced
-by a structure, and this is that shape.
-
-What the guard protects. Not deletion. Step 5 is a copy loop with no remove, so a
-missed STOP took nothing off the wiki even when the remaining steps were run
-mechanically; what it left was a silent pass-through — a stale page standing while
-the mirror reported as synced. The assertions below hold both halves: the run
-stops non-zero, and every page is still there when it does.
-
-The classification. Each escalated name is reported with whether its slug has
-history under `docs/` on the source ref. History present reads as a leftover from
-a docs/-side rename or removal; history absent reads as a wiki-source page whose
-deletion would destroy the source. Both branches must appear, because the reading
-is what shortens the human's move from investigation to confirmation, and a
-classifier that only ever emits one verdict has not made that move any shorter.
-Neither branch deletes: naming which page is which stays the human's.
-"""
+"""Observe the Wiki sync STOP and its report for unclassified pages."""
 
 from __future__ import annotations
 
@@ -40,19 +13,12 @@ from test_wiki_sync_source_ref import (
     SKILL,
     _git,
     _write,
-    reference_algorithm,
-    working_bash,
+    run_sync,
 )
 
 
 class UnclassifiedGuardBehaviourTest(unittest.TestCase):
     """Run the skill's own step-4 snippet against a wiki holding both kinds of orphan."""
-
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.bash = working_bash()
-        if cls.bash is None:
-            raise unittest.SkipTest("no working bash found to run the snippet")
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -102,17 +68,7 @@ class UnclassifiedGuardBehaviourTest(unittest.TestCase):
         self.pages_before = sorted(p.name for p in self.wiki.glob("*.md"))
 
     def _run_guard(self) -> "subprocess.CompletedProcess[str]":
-        script = reference_algorithm().replace(
-            "{tmpdir}", str(self.wiki).replace("\\", "/")
-        )
-        return subprocess.run(
-            (self.bash, "-c", script),
-            cwd=self.clone,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+        return run_sync(self.clone, self.wiki)
 
     def _reported(self) -> dict:
         """name -> the parenthesised reading the guard printed for it."""
@@ -168,22 +124,10 @@ class GuardSpecTextTest(unittest.TestCase):
         section = mirror[mirror.index("#### リリース後の Wiki 同期") :]
         self.mirror = section[: section.index("**Windows 固有")]
 
-    def test_the_no_drift_condition_carries_no_unclassified_term(self) -> None:
-        """Dead after the guard: step 5 is only reached with the set empty."""
-        no_drift = re.search(r"^.*no drift.*$", self.steps, re.MULTILINE)
-        assert no_drift is not None
-        self.assertIn("Empty `to_copy` and empty `sidebar_new` = no drift", no_drift.group(0))
-        self.assertNotIn("empty `unclassified`", no_drift.group(0))
-
-    def test_the_guard_reads_docs_history_from_the_source_ref(self) -> None:
-        algorithm = reference_algorithm()
-        self.assertIn("--diff-filter=AD", algorithm)
-        self.assertIn('"$SRC_REF" -- "docs/$name"', algorithm)
-
-    def test_the_mirror_carries_the_guard_and_the_shrunk_condition(self) -> None:
+    def test_mirrors_document_the_stop(self) -> None:
+        self.assertIn("Unclassified Wiki pages stop the sync", self.steps)
         self.assertIn("非ゼロ終了", self.mirror)
         self.assertIn("--diff-filter=AD", self.mirror)
-        self.assertIn("to_copy と sidebar_new がともに空 = drift なし", self.mirror)
 
 
 if __name__ == "__main__":

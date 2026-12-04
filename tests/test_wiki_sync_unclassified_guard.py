@@ -18,7 +18,7 @@ from test_wiki_sync_source_ref import (
 
 
 class UnclassifiedGuardBehaviourTest(unittest.TestCase):
-    """Run the skill's own step-4 snippet against a wiki holding both kinds of orphan."""
+    """Run the sync against a Git-tracked Wiki holding both kinds of orphan."""
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -65,6 +65,11 @@ class UnclassifiedGuardBehaviourTest(unittest.TestCase):
         _write(self.wiki / "Leftover-Rename.md", "old name\n")
         _write(self.wiki / "unmerged-entry.md", "entry pushed ahead of its index row\n")
 
+        _git(self.wiki, "init", "--initial-branch=main")
+        _git(self.wiki, "config", "user.name", "test")
+        _git(self.wiki, "config", "user.email", "test@example.invalid")
+        _git(self.wiki, "add", "-A")
+        _git(self.wiki, "commit", "-m", "Wiki clone state")
         self.pages_before = sorted(p.name for p in self.wiki.glob("*.md"))
 
     def _run_guard(self) -> "subprocess.CompletedProcess[str]":
@@ -105,13 +110,16 @@ class UnclassifiedGuardBehaviourTest(unittest.TestCase):
         self.assertIn("history present", reported["Leftover-Rename.md"])
         self.assertIn("no docs/ history", reported["unmerged-entry.md"])
 
-    def test_an_empty_unclassified_set_passes_through(self) -> None:
-        """Without this, an unconditional exit would satisfy every assertion above."""
+    def test_an_unstaged_orphan_removal_passes_and_remains_a_pending_delete(self) -> None:
         (self.wiki / "Leftover-Rename.md").unlink()
         (self.wiki / "unmerged-entry.md").unlink()
         run = self._run_guard()
-        self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertEqual(self._reported(), {})
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("No page copies", run.stdout)
+        status = subprocess.check_output(
+            ("git", "status", "--short"), cwd=self.wiki, text=True
+        ).splitlines()
+        self.assertEqual(status, [" D Leftover-Rename.md", " D unmerged-entry.md"])
 
 
 class GuardSpecTextTest(unittest.TestCase):
@@ -128,6 +136,16 @@ class GuardSpecTextTest(unittest.TestCase):
         self.assertIn("Unclassified Wiki pages stop the sync", self.steps)
         self.assertIn("非ゼロ終了", self.mirror)
         self.assertIn("--diff-filter=AD", self.mirror)
+
+
+    def test_no_op_requires_verification_and_clean_git_status(self) -> None:
+        english = self.steps.split("  5. ", 1)[1].split("  6. ", 1)[0]
+        self.assertLess(english.index("Pre-sync Verification"), english.index("go to cleanup"))
+        self.assertIn("`git -C {tmpdir} status --short` is empty", english)
+        japanese = self.mirror.split("\n5. ", 1)[1].split("\n6. ", 1)[0]
+        self.assertLess(japanese.index("push 前検証を実施"), japanese.index("手順 9 へ進む"))
+        self.assertIn("git -C {tmpdir} status --short", japanese)
+        self.assertIn("承認済みの削除だけが残る場合", japanese)
 
 
 if __name__ == "__main__":

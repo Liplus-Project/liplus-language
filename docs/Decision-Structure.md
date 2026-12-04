@@ -216,6 +216,6 @@ wiki 内の閲覧は wiki sidebar の「判断構造」セクション、また�
 
 `skills/operations-on-wiki-sync/SKILL.md` の Post-release wiki sync は、docs/ → wiki の方向で同期する。docs/ 所有は `docs/` 直下の `*.md` と `docs/wiki/pages.tsv` に公開先を明記した入れ子の Markdown である。判断構造 entry（wiki 専属の kebab-case `<topic>.md` ファイル群）と `_Sidebar.md` は同名の counterpart を docs/ に持たないため、Wiki 専属の明示リストとして sync の delete 対象から外れ、copy 対象からも外れる。例外は `_Sidebar.md` の先頭部（`**判断構造**` 行より上）で、source は `docs/wiki/_Sidebar-head.md` であり sync がそこから copy する。wiki sidebar の「判断構造」セクション（同行からファイル末尾まで）は Wiki オーサリングのままで、sync は書かない。
 
-**本 index は、その明示リストの source でもある。** sync は本ファイルが持つ wiki link target から entry の slug を抽出して Wiki 専属集合を組む。ゆえに `docs/` にも本 index にも無い Wiki ページは unclassified となり、削除されずに人間へエスカレートされる。本 index に行が欠けている entry は unclassified として上がり、削除ではなく確認へ倒れる。修復先は本 index の当該行である。
+**本 index は、その明示リストの source でもある。** sync は本ファイルが持つ wiki link target から entry の slug を抽出して Wiki 専属集合を組む。docs/ 所有の公開名にも Wiki 専属リストにも無いページは unclassified となり、削除されずに人間へエスカレートされる。本 index に行が欠けている entry は unclassified として上がり、削除ではなく確認へ倒れる。修復先は本 index の当該行である。
 
 `docs/Decision-Structure.md` 自身は docs/ 所有ファイルとして通常の sync flow に乗る（docs/ 側は cold-start hook の input、wiki 側は nav と運用仕様の表示）。index する entry がすべて Wiki 専属であることは、本ファイルの所有を変えない。

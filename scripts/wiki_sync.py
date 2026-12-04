@@ -40,6 +40,30 @@ def page_key(name: str) -> str:
     return name.rstrip(" .").casefold()
 
 
+def decision_slugs(index: str) -> set[str]:
+    index = re.sub(r"<!--.*?(?:-->|\Z)", "", index, flags=re.DOTALL)
+    index = re.sub(
+        r"<(pre|code)(?:\s[^>]*)?>.*?(?:</\1\s*>|\Z)",
+        "", index, flags=re.DOTALL | re.IGNORECASE,
+    )
+
+    visible = []
+    fence = ""
+    for line in index.splitlines(keepends=True):
+        marker = re.fullmatch(r" {0,3}(`{3,}|~{3,})(.*)", line.rstrip("\r\n"))
+        if fence:
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
+                fence = ""
+        elif marker:
+            fence = marker[1]
+        else:
+            visible.append(line)
+
+    index = re.sub(r"(?m)^(?: {4}|\t)[^\n]*", "", "".join(visible))
+    index = re.sub(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)", "", index, flags=re.DOTALL)
+    return set(re.findall(r"\]\(<?https?://[^\s)>]+/wiki/([A-Za-z0-9._-]+)(?=[#)>\s])", index))
+
+
 def page_sources(commit: str, paths: dict[str, str]) -> tuple[dict[str, str], set[str]]:
     pages = {}
     claims = {}
@@ -58,7 +82,7 @@ def page_sources(commit: str, paths: dict[str, str]) -> tuple[dict[str, str], se
     wiki_only = {SIDEBAR}
     if DECISION_INDEX in paths:
         index = source_blob(commit, paths, DECISION_INDEX).decode("utf-8")
-        for slug in sorted(set(re.findall(r"/wiki/([A-Za-z0-9._-]+)", index))):
+        for slug in sorted(decision_slugs(index)):
             name = f"{slug}.md"
             claim(name, f"{DECISION_INDEX} ({slug})")
             wiki_only.add(name)
@@ -107,7 +131,10 @@ def check_wiki(wiki: Path, commit: str, owned: set[str]) -> None:
     names = {path.name for path in wiki.iterdir()}
     if (wiki / ".git").exists():
         tracked = git("-C", str(wiki), "ls-files", "-z").decode("utf-8").split("\0")
-        names.update(name for name in tracked if name and "/" not in name)
+        present = {page_key(name) for name in names}
+        # An index entry can expose a case alias hidden by the working filesystem.
+        # A removed file without a surviving alias stays out of the write plan.
+        names.update(name for name in tracked if "/" not in name and page_key(name) in present)
     by_key = {page_key(name): name for name in owned}
     unclassified = []
     for name in sorted(names):
@@ -182,7 +209,7 @@ def sync(wiki: Path) -> None:
         path.write_bytes(content)
         print(f"TO_COPY {path.name}")
     if not updates:
-        print("No Wiki drift")
+        print("No page copies")
 
 
 def main() -> None:

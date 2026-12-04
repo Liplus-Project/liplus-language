@@ -313,6 +313,57 @@ class SourceRefBehaviourTest(unittest.TestCase):
         self.assertEqual(second_run.returncode, 0, second_run.stderr)
         self.assertEqual((self.wiki / "Published.md").read_bytes(), b"new body\n")
 
+    def test_index_code_and_comments_do_not_claim_wiki_names(self) -> None:
+        self._withdraw_the_orphan()
+        wiki = "https://github.com/o/r/wiki"
+
+        def link(slug: str) -> str:
+            return f"[{slug}]({wiki}/{slug})"
+
+        index = "\n".join((
+            f"| [`entry-one`]({wiki}/entry-one#detail) | first |",
+            f'| [entry two](<{wiki}/entry-two> "title") | second |',
+            f"<!-- {link('comment')} -->",
+            f"<PRE>\n{link('pre')}\n</PRE>",
+            f"<code>{link('html-code')}</code>",
+            f"~~~text\n{link('fenced-tilde')}\n~~~~",
+            f"````md\n{link('fenced-backticks')}\n```\n{link('short-fence')}\n````",
+            f"    {link('indented')}",
+            f"`{link('inline-code')}`",
+            f"{wiki}/bare-url",
+            "",
+        ))
+        source = "docs/requirements/page.md"
+        slugs = (
+            "comment", "pre", "html-code", "fenced-tilde", "fenced-backticks",
+            "short-fence", "indented", "inline-code", "bare-url",
+        )
+        self._publish({
+            "docs/Decision-Structure.md": index,
+            source: "nested body\n",
+            PAGE_MAP: "".join(f"{source}\t{slug}\n" for slug in slugs),
+        })
+
+        run = run_sync(self.clone, self.wiki)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        for slug in slugs:
+            self.assertEqual((self.wiki / f"{slug}.md").read_bytes(), b"nested body\n")
+
+    def test_an_index_comment_does_not_classify_an_orphan(self) -> None:
+        self._withdraw_the_orphan()
+        _write(self.wiki / "orphan.md", "independent Wiki content\n")
+        index = (self.wiki / "Decision-Structure.md").read_text(encoding="utf-8")
+        self._publish({
+            "docs/Decision-Structure.md": index
+            + "| [entry two](https://github.com/o/r/wiki/entry-two) | second |\n"
+            + "<!-- [orphan](https://github.com/o/r/wiki/orphan) -->\n",
+        })
+        before = self._wiki_bytes()
+        run = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("unclassified: orphan.md", run.stdout)
+        self.assertEqual(before, self._wiki_bytes())
+
     def test_existing_case_alias_stops_before_any_copy(self) -> None:
         self._withdraw_the_orphan()
         _write(self.wiki / "published.md", "existing Wiki file\n")

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 import shutil
 import subprocess
@@ -20,6 +21,7 @@ SOURCE_REF = "origin/main"
 
 SYNC = ROOT / "scripts" / "wiki_sync.py"
 PAGE_MAP = "docs/wiki/pages.tsv"
+OWNERSHIP_FILE = ".wiki-sync-ownership.tsv"
 
 
 def run_sync(source: Path, wiki: Path) -> subprocess.CompletedProcess[str]:
@@ -157,6 +159,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
         code, to_copy, _ = self._run_sync()
         self.assertEqual(code, 0)
         self.assertIn("Home.md", to_copy)
+        self.assertFalse((self.wiki / OWNERSHIP_FILE).exists())
         self.assertEqual(
             (self.wiki / "Home.md").read_text(encoding="utf-8"),
             "home v2\n",
@@ -222,7 +225,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
         _git(self.clone, "checkout", "--detach", self.rev1)
 
     def _wiki_bytes(self) -> dict[str, bytes]:
-        return {path.name: path.read_bytes() for path in self.wiki.glob("*.md")}
+        return {path.name: path.read_bytes() for path in self.wiki.iterdir() if path.is_file()}
 
     def test_f5_pages_and_links_resolve_in_a_local_wiki(self) -> None:
         self._withdraw_the_orphan()
@@ -238,7 +241,8 @@ class SourceRefBehaviourTest(unittest.TestCase):
             source = f"docs/requirements/channel-notification{suffix}.md"
             slug = f"F5-channel-notification{suffix}"
             index = f"0-requirements{suffix}.md"
-            rows.append(f"{source}\t{slug}\n")
+            adoption = hashlib.sha256(b"Previously published at this URL\n").hexdigest()
+            rows.append(f"{source}\t{slug}\t{adoption}\n")
             files[source] = f"# {title}\n\n[Bridge]({repo}/blob/main/{target})\n"
             files[f"docs/{index}"] = f"### F5\n\n[Requirements]({repo}/wiki/{slug})\n"
             _write(self.wiki / index, "### F5\n\nPrevious requirements\n")
@@ -260,6 +264,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
         run = run_sync(self.clone, self.wiki)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertFalse((self.wiki / "unlisted.md").exists())
+        self.assertIn("OWNERSHIP_UPDATED", run.stdout)
         for suffix in ("", ".ja"):
             index = (self.wiki / f"0-requirements{suffix}.md").read_text(encoding="utf-8")
             link = re.search(r"\]\(([^)]+)\)", index).group(1)
@@ -292,6 +297,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
             ("docs/Home.md\tRenamed\n", "invalid or missing", "docs/Home.md"),
             (f"{source}\tGuide.md\n", "invalid Wiki slug", "Guide.md"),
             (f"{source}\tGuide.MD\n", "invalid Wiki slug", "Guide.MD"),
+            (f"{source}\tGuide\tinvalid\n", "invalid adoption SHA-256", PAGE_MAP),
         )
         before = self._wiki_bytes()
         for row, first, second in cases:
@@ -324,16 +330,74 @@ class SourceRefBehaviourTest(unittest.TestCase):
         self.assertIn("docs/requirements/page.md", run.stderr)
         self.assertEqual(before, self._wiki_bytes())
 
-    def test_a_mapped_page_can_be_synced_again_when_its_source_changes(self) -> None:
+    def test_an_identical_wiki_body_still_requires_explicit_adoption(self) -> None:
+        self._withdraw_the_orphan()
+        source = "docs/requirements/page.md"
+        _write(self.wiki / "Published.md", "same body\n")
+        self._publish({source: "same body\n", PAGE_MAP: f"{source}\tPublished\n"})
+        before = self._wiki_bytes()
+
+        run = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("requires explicit SHA-256 adoption", run.stderr)
+        self.assertEqual(before, self._wiki_bytes())
+
+    def test_adoption_checks_the_destination_and_then_records_ownership(self) -> None:
+        self._withdraw_the_orphan()
+        source = "docs/requirements/page.md"
+        _write(self.wiki / "Published.md", "Wiki body\n")
+        self._publish({source: "first published body\n", PAGE_MAP: f"{source}\tPublished\t{'0' * 64}\n"})
+        before = self._wiki_bytes()
+
+        wrong = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(wrong.returncode, 0)
+        self.assertIn("adoption SHA-256 does not match", wrong.stderr)
+        self.assertEqual(before, self._wiki_bytes())
+
+        digest = hashlib.sha256(b"Wiki body\n").hexdigest()
+        self._publish({PAGE_MAP: f"{source}\tPublished\t{digest}\n"})
+        adopted = run_sync(self.clone, self.wiki)
+        self.assertEqual(adopted.returncode, 0, adopted.stderr)
+
+        self._publish({source: "updated published body\n"})
+        updated = run_sync(self.clone, self.wiki)
+        self.assertEqual(updated.returncode, 0, updated.stderr)
+        self.assertEqual((self.wiki / "Published.md").read_bytes(), b"updated published body\n")
+        recorded = hashlib.sha256(b"updated published body\n").hexdigest()
+        self.assertEqual((self.wiki / OWNERSHIP_FILE).read_bytes(), f"Published.md\t{recorded}\n".encode())
+
+    def test_a_recorded_page_with_independent_changes_stops_even_if_source_matches(self) -> None:
+        self._withdraw_the_orphan()
+        source = "docs/requirements/page.md"
+        self._publish({source: "initial body\n", PAGE_MAP: f"{source}\tPublished\n"})
+        self.assertEqual(run_sync(self.clone, self.wiki).returncode, 0)
+        self._publish({source: "independent Wiki edit\n"})
+        _write(self.wiki / "Published.md", "independent Wiki edit\n")
+        before = self._wiki_bytes()
+
+        run = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("changed since the recorded sync", run.stderr)
+        self.assertEqual(before, self._wiki_bytes())
+
+    def test_a_mapped_page_can_be_updated_from_a_fresh_wiki_clone(self) -> None:
         self._withdraw_the_orphan()
         source = "docs/requirements/page.md"
         self._publish({source: "first body\n", PAGE_MAP: f"{source}\tPublished\n"})
+        _git(self.wiki, "init", "--initial-branch=main")
+        _git(self.wiki, "config", "user.name", "test")
+        _git(self.wiki, "config", "user.email", "test@example.invalid")
         first_run = run_sync(self.clone, self.wiki)
         self.assertEqual(first_run.returncode, 0, first_run.stderr)
+        _git(self.wiki, "add", "-A")
+        _git(self.wiki, "commit", "-m", "Mirror page and ownership record")
+
         self._publish({source: "new body\n"})
-        second_run = run_sync(self.clone, self.wiki)
+        fresh_wiki = self.base / "fresh-wiki"
+        _git(self.base, "clone", "--config", "core.autocrlf=false", str(self.wiki), str(fresh_wiki))
+        second_run = run_sync(self.clone, fresh_wiki)
         self.assertEqual(second_run.returncode, 0, second_run.stderr)
-        self.assertEqual((self.wiki / "Published.md").read_bytes(), b"new body\n")
+        self.assertEqual((fresh_wiki / "Published.md").read_bytes(), b"new body\n")
 
     def test_a_mapped_page_keeps_its_wiki_name_after_a_nested_move(self) -> None:
         self._withdraw_the_orphan()
@@ -393,6 +457,33 @@ class SourceRefBehaviourTest(unittest.TestCase):
                 "docs/Decision-Structure.md": index,
             },
             (original,),
+        )
+        before = self._wiki_bytes()
+        second = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(second.returncode, 0)
+        self.assertIn("ownership conflict", second.stderr)
+        self.assertIn("Guide.md", second.stderr)
+        self.assertEqual(before, self._wiki_bytes())
+
+    def test_an_index_collision_cannot_prove_ownership_at_the_same_source_path(self) -> None:
+        self._withdraw_the_orphan()
+        original = "docs/guides/guide.md"
+        index = self._decision_index()
+        self._publish({
+            original: "Wiki-owned body\n",
+            PAGE_MAP: f"{original}\tGuide\n",
+            "docs/Decision-Structure.md": index + "[Guide](https://github.com/o/r/wiki/Guide)\n",
+        })
+        _write(self.wiki / "Guide.md", "Wiki-owned body\n")
+        first = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(first.returncode, 0)
+        self.assertIn("Wiki page collision", first.stderr)
+
+        self._publish(
+            {
+                original: "new body\n",
+                "docs/Decision-Structure.md": index,
+            },
         )
         before = self._wiki_bytes()
         second = run_sync(self.clone, self.wiki)

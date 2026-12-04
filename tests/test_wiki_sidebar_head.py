@@ -60,7 +60,7 @@ class HeadSourceTest(unittest.TestCase):
         if page_map.exists():
             for row in page_map.read_text(encoding="utf-8").splitlines():
                 if row.strip() and not row.startswith("#"):
-                    _, slug = row.split("\t")
+                    _, slug, *_ = row.split("\t")
                     self.pages.add(slug)
 
     def test_every_published_page_is_in_the_head(self) -> None:

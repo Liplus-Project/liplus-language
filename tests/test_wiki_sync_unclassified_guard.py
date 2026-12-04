@@ -110,6 +110,14 @@ class UnclassifiedGuardBehaviourTest(unittest.TestCase):
         self.assertIn("history present", reported["Leftover-Rename.md"])
         self.assertIn("no docs/ history", reported["unmerged-entry.md"])
 
+    def test_reports_name_the_index_row_as_the_repair_for_decision_entries(self) -> None:
+        reported = self._reported()
+        for name in ("Leftover-Rename.md", "unmerged-entry.md"):
+            self.assertIn(
+                "for a Decision Structure entry, repair its missing row in docs/Decision-Structure.md",
+                reported[name],
+            )
+
     def test_an_unstaged_orphan_removal_passes_and_remains_a_pending_delete(self) -> None:
         (self.wiki / "Leftover-Rename.md").unlink()
         (self.wiki / "unmerged-entry.md").unlink()

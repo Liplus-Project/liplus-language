@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tempfile
 import sys
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 import unittest
 from pathlib import Path
 
@@ -270,6 +270,8 @@ class SourceRefBehaviourTest(unittest.TestCase):
             ("code/README.md\tOutside\n", "invalid or missing", "code/README.md"),
             ("docs/wiki/_Sidebar-head.md\tHead\n", "invalid or missing", "_Sidebar-head.md"),
             ("docs/Home.md\tRenamed\n", "invalid or missing", "docs/Home.md"),
+            (f"{source}\tGuide.md\n", "invalid Wiki slug", "Guide.md"),
+            (f"{source}\tGuide.MD\n", "invalid Wiki slug", "Guide.MD"),
         )
         before = self._wiki_bytes()
         for row, first, second in cases:
@@ -312,6 +314,47 @@ class SourceRefBehaviourTest(unittest.TestCase):
         second_run = run_sync(self.clone, self.wiki)
         self.assertEqual(second_run.returncode, 0, second_run.stderr)
         self.assertEqual((self.wiki / "Published.md").read_bytes(), b"new body\n")
+
+    def test_the_index_preserves_unicode_wiki_entries(self) -> None:
+        self._withdraw_the_orphan()
+        slugs = ("ガイド", "資料")
+        targets = (slugs[0], quote(slugs[1]))
+        links = "".join(f"[Entry](https://github.com/o/r/wiki/{target})\n" for target in targets)
+        self._publish({"docs/Decision-Structure.md": self._decision_index() + links})
+        for slug in slugs:
+            _write(self.wiki / f"{slug}.md", "Wiki-owned body\n")
+
+        run = run_sync(self.clone, self.wiki)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        for slug in slugs:
+            self.assertEqual((self.wiki / f"{slug}.md").read_bytes(), b"Wiki-owned body\n")
+
+    def test_a_unicode_index_entry_collides_with_the_map_before_copying(self) -> None:
+        self._withdraw_the_orphan()
+        source = "docs/requirements/page.md"
+        slug = "ガイド"
+        index = self._decision_index()
+        before = self._wiki_bytes()
+        for target in (slug, quote(slug)):
+            with self.subTest(target=target):
+                self._publish({
+                    "docs/Decision-Structure.md": index + f"[Entry](https://github.com/o/r/wiki/{target})\n",
+                    source: "nested body\n",
+                    PAGE_MAP: f"{source}\t{slug}\n",
+                })
+                run = run_sync(self.clone, self.wiki)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn("Wiki page collision", run.stderr)
+                self.assertIn("docs/Decision-Structure.md", run.stderr)
+                self.assertIn(source, run.stderr)
+                self.assertIn(slug, run.stderr)
+                self.assertEqual(before, self._wiki_bytes())
+
+    def _decision_index(self) -> str:
+        return (
+            (self.wiki / "Decision-Structure.md").read_text(encoding="utf-8")
+            + "[Two](https://github.com/o/r/wiki/entry-two)\n"
+        )
 
     def test_index_code_and_comments_do_not_claim_wiki_names(self) -> None:
         self._withdraw_the_orphan()

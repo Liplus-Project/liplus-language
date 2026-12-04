@@ -6,6 +6,7 @@ import argparse
 import re
 import subprocess
 from pathlib import Path
+from urllib.parse import unquote
 
 SOURCE_REF = "origin/main"
 PAGE_MAP = "docs/wiki/pages.tsv"
@@ -66,7 +67,14 @@ def strip_code_notation(text: str) -> str:
 
 def decision_slugs(index: str) -> set[str]:
     index = strip_code_notation(index)
-    return set(re.findall(r"\]\(<?https?://[^\s)>]+/wiki/([A-Za-z0-9._-]+)(?=[#)>\s])", index))
+    targets = re.findall(r"\]\(<?https?://[^\s)>]+/wiki/([^/?#)>\s]+)(?=[?#)>\s])", index)
+    slugs = set()
+    for target in targets:
+        slug = unquote(target, errors="strict")
+        if any(character in slug for character in "/\\\0"):
+            raise ValueError(f"{DECISION_INDEX}: invalid Wiki slug {target!r}")
+        slugs.add(slug)
+    return slugs
 
 
 def page_sources(commit: str, paths: dict[str, str]) -> tuple[dict[str, str], set[str]]:
@@ -123,6 +131,7 @@ def page_sources(commit: str, paths: dict[str, str]) -> tuple[dict[str, str], se
             if (
                 not re.fullmatch(r"[\w.-]+", slug)
                 or not slug.strip(".")
+                or slug.casefold().endswith(".md")
                 or slug.endswith(".")
                 or RESERVED_WINDOWS_STEM.fullmatch(slug.split(".", 1)[0])
             ):
@@ -160,8 +169,9 @@ def check_wiki(wiki: Path, commit: str, owned: set[str]) -> None:
             if history:
                 reading = "docs/ history present; investigate a former docs page"
             else:
-                reading = "no docs/ history at the former top-level path; check the map and Decision Structure index"
-            print(f"unclassified: {name} ({reading})")
+                reading = "no docs/ history at the former top-level path; check the map"
+            repair = f"for a Decision Structure entry, repair its missing row in {DECISION_INDEX}"
+            print(f"unclassified: {name} ({reading}; {repair})")
         raise ValueError("resolve the unclassified Wiki pages before syncing")
 
 

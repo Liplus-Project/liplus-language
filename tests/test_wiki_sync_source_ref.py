@@ -371,6 +371,36 @@ class SourceRefBehaviourTest(unittest.TestCase):
         self.assertIn("ownership conflict", run.stderr)
         self.assertEqual(before, self._wiki_bytes())
 
+    def test_a_previous_map_collision_cannot_prove_ownership(self) -> None:
+        self._withdraw_the_orphan()
+        original = "docs/guides/guide.md"
+        destination = "docs/requirements/guide.md"
+        index = self._decision_index()
+        self._publish({
+            original: "Wiki-owned body\n",
+            PAGE_MAP: f"{original}\tGuide\n",
+            "docs/Decision-Structure.md": index + "[Guide](https://github.com/o/r/wiki/Guide)\n",
+        })
+        _write(self.wiki / "Guide.md", "Wiki-owned body\n")
+        first = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(first.returncode, 0)
+        self.assertIn("Wiki page collision", first.stderr)
+
+        self._publish(
+            {
+                destination: "new body\n",
+                PAGE_MAP: f"{destination}\tGuide\n",
+                "docs/Decision-Structure.md": index,
+            },
+            (original,),
+        )
+        before = self._wiki_bytes()
+        second = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(second.returncode, 0)
+        self.assertIn("ownership conflict", second.stderr)
+        self.assertIn("Guide.md", second.stderr)
+        self.assertEqual(before, self._wiki_bytes())
+
     def test_the_index_preserves_unicode_wiki_entries(self) -> None:
         self._withdraw_the_orphan()
         slugs = ("ガイド", "資料")

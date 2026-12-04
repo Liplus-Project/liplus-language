@@ -235,12 +235,17 @@ def matches_previous_map(commit: str, name: str, source: str, blob_ids: set[byte
         path, published_name = claims[0]
         if published_name != name or path == source or not is_nested_markdown(path):
             continue
-        body_changes = git(
-            "log", "--first-parent", "--format=%H", interval, "--", f":(literal){path}"
-        )
-        revisions = body_changes.decode("ascii").splitlines() + [start]
-        if any(regular_blob_id(revision, path) in blob_ids for revision in revisions):
-            return True
+        # The index or another docs path can change ownership without changing the map.
+        docs_changes = git("log", "--first-parent", "--format=%H", interval, "--", "docs/")
+        for revision in docs_changes.decode("ascii").splitlines() + [start]:
+            if regular_blob_id(revision, path) not in blob_ids:
+                continue
+            try:
+                historical_pages, _ = page_sources(revision, source_paths(revision))
+            except ValueError:
+                continue
+            if historical_pages.get(name) == path:
+                return True
     return False
 
 

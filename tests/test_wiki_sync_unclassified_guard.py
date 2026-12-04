@@ -143,7 +143,7 @@ class GuardSpecTextTest(unittest.TestCase):
         self.assertLess(english.index("Pre-sync Verification"), english.index("go to cleanup"))
         self.assertIn("`git -C {tmpdir} status --short --untracked-files=all` succeeds with empty output", english)
         japanese = self.mirror.split("\n5. ", 1)[1].split("\n6. ", 1)[0]
-        self.assertLess(japanese.index("push 前検証を実施"), japanese.index("手順 9 へ進む"))
+        self.assertLess(japanese.index("push 前検証を実施"), japanese.index("手順 9 へ進み"))
         self.assertIn("git -C {tmpdir} status --short --untracked-files=all", japanese)
         self.assertIn("承認済みの削除だけが残る場合", japanese)
         self.assertIn("変更なしを報告する", japanese)

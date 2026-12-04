@@ -220,7 +220,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
             index = f"0-requirements{suffix}.md"
             rows.append(f"{source}\t{slug}\n")
             files[source] = f"# {title}\n\n[Bridge]({repo}/blob/main/{target})\n"
-            files[f"docs/{index}"] = f"### F5\n\n[Requirements]({slug}#implementation)\n"
+            files[f"docs/{index}"] = f"### F5\n\n[Requirements]({repo}/wiki/{slug})\n"
             _write(self.wiki / index, "### F5\n\nPrevious requirements\n")
             legacy = f"docs/{slug}.md"
             legacy_paths.append(legacy)
@@ -242,8 +242,9 @@ class SourceRefBehaviourTest(unittest.TestCase):
         self.assertFalse((self.wiki / "unlisted.md").exists())
         for suffix in ("", ".ja"):
             index = (self.wiki / f"0-requirements{suffix}.md").read_text(encoding="utf-8")
-            slug = re.search(r"\]\(([^#)]+)", index).group(1)
-            self.assertEqual(slug, f"F5-channel-notification{suffix}")
+            link = re.search(r"\]\(([^)]+)\)", index).group(1)
+            self.assertEqual(link, f"{repo}/wiki/F5-channel-notification{suffix}")
+            slug = urlsplit(link).path.rsplit("/", 1)[1]
             page = (self.wiki / f"{slug}.md").read_text(encoding="utf-8")
             self.assertEqual(page, files[f"docs/requirements/channel-notification{suffix}.md"])
             link = re.search(r"\]\(([^)]+)\)", page).group(1)

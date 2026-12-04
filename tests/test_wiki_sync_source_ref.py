@@ -380,6 +380,28 @@ class SourceRefBehaviourTest(unittest.TestCase):
         self.assertIn("changed since the recorded sync", run.stderr)
         self.assertEqual(before, self._wiki_bytes())
 
+    def test_git_rules_block_incomplete_or_transformed_publication(self) -> None:
+        self._withdraw_the_orphan()
+        _git(self.wiki, "init", "--initial-branch=main")
+        source = "docs/requirements/page.md"
+        self._publish({source: "new body\n", PAGE_MAP: f"{source}\tPublished\n"})
+        cases = (
+            (".gitignore", "Published.md\n", "Mapped Wiki pages ignored by Git", "Published.md"),
+            (".gitattributes", "*.md text eol=crlf\n", "Wiki byte conversion configured", "Published.md"),
+            (".gitattributes", f"{OWNERSHIP_FILE} ident\n", "Wiki byte conversion configured", OWNERSHIP_FILE),
+        )
+        for filename, rule, message, name in cases:
+            with self.subTest(rule=rule):
+                config = self.wiki / filename
+                _write(config, rule)
+                before = self._wiki_bytes()
+                run = run_sync(self.clone, self.wiki)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn(message, run.stderr)
+                self.assertIn(name, run.stderr)
+                self.assertEqual(before, self._wiki_bytes())
+                config.unlink()
+
     def test_a_mapped_page_can_be_updated_from_a_fresh_wiki_clone(self) -> None:
         self._withdraw_the_orphan()
         source = "docs/requirements/page.md"

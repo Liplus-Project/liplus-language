@@ -20,8 +20,8 @@ DECISION_INDEX = "docs/Decision-Structure.md"
 RESERVED_WINDOWS_STEM = re.compile(r"CON|PRN|AUX|NUL|(?:COM|LPT)[1-9¹²³]", re.IGNORECASE)
 
 
-def git(*args: str) -> bytes:
-    return subprocess.check_output(("git", *args))
+def git(*args: str, input: bytes | None = None) -> bytes:
+    return subprocess.check_output(("git", *args), input=input)
 
 
 def source_paths(commit: str) -> dict[str, str]:
@@ -217,6 +217,32 @@ def sidebar_content(wiki: Path, head: bytes) -> bytes:
     raise ValueError(f"sidebar: {SIDEBAR} has no {SIDEBAR_BOUNDARY!r} line")
 
 
+def check_wiki_git(wiki: Path, mapped: dict[str, str | None], ownership_exists: bool) -> None:
+    if not (wiki / ".git").exists() or (not mapped and not ownership_exists):
+        return
+    if mapped:
+        ignored = subprocess.run(
+            ("git", "-C", str(wiki), "check-ignore", "-z", "--stdin"),
+            input="".join(f"{name}\0" for name in mapped).encode("utf-8"),
+            stdout=subprocess.PIPE,
+        )
+        if ignored.returncode not in {0, 1}:
+            ignored.check_returncode()
+        if ignored.stdout:
+            names = ignored.stdout.decode("utf-8").rstrip("\0").split("\0")
+            raise ValueError(f"Mapped Wiki pages ignored by Git: {', '.join(names)}")
+    targets = "".join(f"{name}\0" for name in (*mapped, OWNERSHIP_FILE)).encode("utf-8")
+    attributes = git(
+        "-C", str(wiki), "check-attr", "-z", "--stdin",
+        "text", "eol", "filter", "ident", "working-tree-encoding", "crlf",
+        input=targets,
+    ).decode("utf-8").rstrip("\0").split("\0")
+    for offset in range(0, len(attributes), 3):
+        name, attribute, value = attributes[offset : offset + 3]
+        if value not in {"unspecified", "unset"}:
+            raise ValueError(f"Wiki byte conversion configured: {name!r} has {attribute}={value}")
+
+
 def read_ownership(path: Path) -> dict[str, str]:
     if path.is_symlink() or (path.exists() and not path.is_file()):
         raise ValueError(f"{path.name}: expected a regular ownership record")
@@ -267,6 +293,7 @@ def sync(wiki: Path) -> None:
 
     ownership = wiki / OWNERSHIP_FILE
     previous_records = read_ownership(ownership)
+    check_wiki_git(wiki, mapped, ownership.exists())
     records = {}
     updates = {}
     for name, content in contents.items():

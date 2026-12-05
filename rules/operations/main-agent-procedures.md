@@ -160,7 +160,7 @@ A surfaced memo with no readable `review_by` line: write one by estimate, or rev
 A memo labelled `blocked` or at status `In progress` is not closed on the date alone.
 
 Claim: the due list is every session's to read. Claim only the memo about to be reviewed:
-1. Add yourself as assignee and post a one-line claim comment naming the session reviewing it and a lock deadline. That comment is the handoff record of Branch and label flow Assignee read.
+1. Add yourself as assignee and post a one-line claim comment naming the session reviewing it and a lock deadline. That comment is a claim record, read by Branch and label flow, Assignee read.
 2. Just before starting, read the comments back. Another session's claim comment earlier than yours, whose lock deadline has not passed -> withdraw. The earlier claim comment wins.
 3. A claim past its lock deadline may be taken over by another session, with its own claim comment.
 4. After the review, remove the assignee you added. After a takeover, the new claimer confirms the current owner before removing it, and the old claimer does not remove it.
@@ -215,11 +215,14 @@ Assignee read (before taking an issue — ahead of branch creation and of delega
 read:   gh issue view {issue_number} -R {owner}/{repo} --json author,assignees,body,comments
 Author login `github-actions[bot]` or `app/github-actions` (GitHub Actions), or an issue body identifying its origin as an external Discussions post
   = do not start without the human's explicit go-sign.
-An account other than the authenticated `gh` actor in Assignees, and no handoff record (issue body naming the current owner / takeover comment) passing the issue on from it
-  = taken. Do not start. To proceed, confirm with that actor or the human first.
-  A status other than `In progress` does not change this: assigned without `In progress` reads as taken.
-Your own account in Assignees = no evidence that you are the current owner; one account can serve several sessions.
-  Read the current owner from the handoff record and from the surface sessions coordinate on, then decide.
+Assignees = the accounts involved in the issue: the one it was handed to, a claimer, and the human while a judgment request is open (Judgment request below). Presence in the field does not establish who is doing the work, nor that anyone is.
+Who is doing the work = read from the status and the claim records: a claim comment (Memo review above) and the handoff record (issue body naming the current owner / takeover comment).
+  A claim in force names the owner, whatever the status, `Todo` included. In force = the lock deadline it names, if any, has not passed, and no later handoff record passes the issue on.
+  Status `Todo` or `In progress` = the issue is held; read whose it is from the claim records and from the surface sessions coordinate on.
+  Owner another session or actor, or a held issue whose owner cannot be read = taken. Do not start. To proceed, confirm with that owner or the human first.
+  The field names an account, not a session: one account can serve several sessions, so your own account in Assignees is no evidence that the issue is yours.
+An assignee whose role neither the status, a claim record nor an open judgment request reads
+  = confirm with that account (your own account: with the sessions on the surface they coordinate on) or the human before starting.
 
 Branch existence check (before creation):
 local:  git branch --list {branch-name}
@@ -247,6 +250,28 @@ If linked = use existing linked branch, do not create new branch.
 If not linked = retry or escalate.
 
 </branch-and-label-flow>
+
+<judgment-request>
+
+## Judgment request
+
+Canonical.
+Actor = the agent whose work on an issue needs the human's judgment, the main agent or a subagent; for the removal, the agent that reads the judgment.
+
+The human's assignment marks the issues awaiting the human's judgment: the human's own list of assigned issues, across repositories, is the list of judgments waiting.
+
+Request:
+1. Comment on the issue what is to be decided: the question, the options known, and what waits on it.
+2. Add the human's account to the issue's assignees. Leave every other assignee in place.
+
+The assignment and `blocked` (`rules/task/task.md` Task Label Definitions) are separate marks: `blocked` = the work has stopped on human input; the assignment = a judgment is on the human's list. Work that stops for the judgment carries both. Work that continues while the judgment waits carries the assignment only.
+
+When the judgment is given:
+- On the issue -> remove the human's assignee.
+- Outside the issue (room, chat, another thread) -> first write the judgment onto the issue as a comment (`rules/task/task.md` Task Issue Rules), then remove the human's assignee.
+Remove the human's assignee only; every other assignee stays. The removal is the agent's act, not the human's.
+
+</judgment-request>
 
 <pr-review>
 

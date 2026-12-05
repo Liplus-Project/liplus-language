@@ -1,31 +1,4 @@
-"""The wiki sync's `unclassified` STOP has an executable form, and it classifies.
-
-Spec source: `skills/operations-on-wiki-sync/SKILL.md` Sync Steps step 4, mirrored
-in `docs/4.-Operations.md` の「リリース後の Wiki 同期」手順. Issue #1806.
-
-The defect this pins. The STOP stood on one prose sentence. The step-4 reference
-implementation held no `exit`, no guard clause, and no read of `$unclassified` at
-all: the array filled up and the block returned 0. Nothing downstream re-detected
-it either — the first Pre-sync Verification assertion reads `git status --short`,
-and an unclassified page is tracked and unmodified in the wiki clone, so it shows
-no line. `rules/model/subtractive-structural-beauty.md` Application notes sends a
-procedure whose execution by a future agent is not guaranteed back to be replaced
-by a structure, and this is that shape.
-
-What the guard protects. Not deletion. Step 5 is a copy loop with no remove, so a
-missed STOP took nothing off the wiki even when the remaining steps were run
-mechanically; what it left was a silent pass-through — a stale page standing while
-the mirror reported as synced. The assertions below hold both halves: the run
-stops non-zero, and every page is still there when it does.
-
-The classification. Each escalated name is reported with whether its slug has
-history under `docs/` on the source ref. History present reads as a leftover from
-a docs/-side rename or removal; history absent reads as a wiki-source page whose
-deletion would destroy the source. Both branches must appear, because the reading
-is what shortens the human's move from investigation to confirmation, and a
-classifier that only ever emits one verdict has not made that move any shorter.
-Neither branch deletes: naming which page is which stays the human's.
-"""
+"""Observe the Wiki sync STOP and its report for unclassified pages."""
 
 from __future__ import annotations
 
@@ -40,19 +13,12 @@ from test_wiki_sync_source_ref import (
     SKILL,
     _git,
     _write,
-    reference_algorithm,
-    working_bash,
+    run_sync,
 )
 
 
 class UnclassifiedGuardBehaviourTest(unittest.TestCase):
-    """Run the skill's own step-4 snippet against a wiki holding both kinds of orphan."""
-
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.bash = working_bash()
-        if cls.bash is None:
-            raise unittest.SkipTest("no working bash found to run the snippet")
+    """Run the sync against a Git-tracked Wiki holding both kinds of orphan."""
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -99,20 +65,15 @@ class UnclassifiedGuardBehaviourTest(unittest.TestCase):
         _write(self.wiki / "Leftover-Rename.md", "old name\n")
         _write(self.wiki / "unmerged-entry.md", "entry pushed ahead of its index row\n")
 
+        _git(self.wiki, "init", "--initial-branch=main")
+        _git(self.wiki, "config", "user.name", "test")
+        _git(self.wiki, "config", "user.email", "test@example.invalid")
+        _git(self.wiki, "add", "-A")
+        _git(self.wiki, "commit", "-m", "Wiki clone state")
         self.pages_before = sorted(p.name for p in self.wiki.glob("*.md"))
 
     def _run_guard(self) -> "subprocess.CompletedProcess[str]":
-        script = reference_algorithm().replace(
-            "{tmpdir}", str(self.wiki).replace("\\", "/")
-        )
-        return subprocess.run(
-            (self.bash, "-c", script),
-            cwd=self.clone,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+        return run_sync(self.clone, self.wiki)
 
     def _reported(self) -> dict:
         """name -> the parenthesised reading the guard printed for it."""
@@ -149,13 +110,43 @@ class UnclassifiedGuardBehaviourTest(unittest.TestCase):
         self.assertIn("history present", reported["Leftover-Rename.md"])
         self.assertIn("no docs/ history", reported["unmerged-entry.md"])
 
-    def test_an_empty_unclassified_set_passes_through(self) -> None:
-        """Without this, an unconditional exit would satisfy every assertion above."""
+    def test_detects_an_unknown_wiki_case_alias_present_only_in_the_index(self) -> None:
+        name = "Leftover-Rename.md"
+        alias = "leftover-rename.md"
+        blob = subprocess.check_output(
+            ("git", "rev-parse", f"HEAD:{name}"), cwd=self.wiki, text=True
+        ).strip()
+        _git(self.wiki, "-c", "core.ignorecase=false", "update-index", "--add",
+             "--cacheinfo", f"100644,{blob},{alias}")
+        _write(self.wiki / "Home.md", "before sync\n")
+        before = {path.name: path.read_bytes() for path in self.wiki.glob("*.md")}
+        self.assertNotIn(alias, before)
+
+        run = self._run_guard()
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("Wiki page collision", run.stderr)
+        self.assertIn(name, run.stderr)
+        self.assertIn(alias, run.stderr)
+        self.assertEqual(before, {path.name: path.read_bytes() for path in self.wiki.glob("*.md")})
+
+    def test_reports_name_the_index_row_as_the_repair_for_decision_entries(self) -> None:
+        reported = self._reported()
+        for name in ("Leftover-Rename.md", "unmerged-entry.md"):
+            self.assertIn(
+                "for a Decision Structure entry, repair its missing row in docs/Decision-Structure.md",
+                reported[name],
+            )
+
+    def test_an_unstaged_orphan_removal_passes_and_remains_a_pending_delete(self) -> None:
         (self.wiki / "Leftover-Rename.md").unlink()
         (self.wiki / "unmerged-entry.md").unlink()
         run = self._run_guard()
-        self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertEqual(self._reported(), {})
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("No page copies", run.stdout)
+        status = subprocess.check_output(
+            ("git", "status", "--short"), cwd=self.wiki, text=True
+        ).splitlines()
+        self.assertEqual(status, [" D Leftover-Rename.md", " D unmerged-entry.md"])
 
 
 class GuardSpecTextTest(unittest.TestCase):
@@ -168,22 +159,21 @@ class GuardSpecTextTest(unittest.TestCase):
         section = mirror[mirror.index("#### リリース後の Wiki 同期") :]
         self.mirror = section[: section.index("**Windows 固有")]
 
-    def test_the_no_drift_condition_carries_no_unclassified_term(self) -> None:
-        """Dead after the guard: step 5 is only reached with the set empty."""
-        no_drift = re.search(r"^.*no drift.*$", self.steps, re.MULTILINE)
-        assert no_drift is not None
-        self.assertIn("Empty `to_copy` and empty `sidebar_new` = no drift", no_drift.group(0))
-        self.assertNotIn("empty `unclassified`", no_drift.group(0))
-
-    def test_the_guard_reads_docs_history_from_the_source_ref(self) -> None:
-        algorithm = reference_algorithm()
-        self.assertIn("--diff-filter=AD", algorithm)
-        self.assertIn('"$SRC_REF" -- "docs/$name"', algorithm)
-
-    def test_the_mirror_carries_the_guard_and_the_shrunk_condition(self) -> None:
+    def test_mirrors_document_the_stop(self) -> None:
+        self.assertIn("Unclassified Wiki pages stop the sync", self.steps)
         self.assertIn("非ゼロ終了", self.mirror)
         self.assertIn("--diff-filter=AD", self.mirror)
-        self.assertIn("to_copy と sidebar_new がともに空 = drift なし", self.mirror)
+
+
+    def test_no_op_requires_verification_and_clean_git_status(self) -> None:
+        english = self.steps.split("  5. ", 1)[1].split("  6. ", 1)[0]
+        self.assertLess(english.index("Pre-sync Verification"), english.index("go to cleanup"))
+        self.assertIn("`git -C {tmpdir} status --short --untracked-files=all` succeeds with empty output", english)
+        japanese = self.mirror.split("\n5. ", 1)[1].split("\n6. ", 1)[0]
+        self.assertLess(japanese.index("push 前検証を実施"), japanese.index("手順 9 へ進み"))
+        self.assertIn("git -C {tmpdir} status --short --untracked-files=all", japanese)
+        self.assertIn("承認済みの削除だけが残る場合", japanese)
+        self.assertIn("変更なしを報告する", japanese)
 
 
 if __name__ == "__main__":

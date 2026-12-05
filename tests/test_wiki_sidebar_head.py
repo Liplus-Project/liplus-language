@@ -1,42 +1,21 @@
-"""The wiki sidebar's navigation head has its source in the repository.
-
-Spec source: `skills/operations-on-wiki-sync/SKILL.md` Ownership Boundary (`_Sidebar.md`)
-and Sync Steps step 4 / step 5, mirrored in `docs/4.-Operations.md` の「リリース後の
-Wiki 同期」. Issue #1638.
-
-What this observes, in two parts.
-
-The head source against `docs/`. `docs/wiki/_Sidebar-head.md` is what the sync copies
-above the wiki sidebar's Decision Structure section. A top-level `docs/` page it does
-not link is a page the wiki sidebar will not list, and the sync's sidebar integrity
-assertion stops the release on it. Checking here moves that stop to the PR that added
-the page. Two names are not required in the head: `_Footer.md`, which the sidebar
-integrity assertion also excludes, and `Decision-Structure.md`, whose sidebar row heads
-the wiki-authored Decision Structure section rather than the head.
-
-The rebuild itself. The step-4 reference algorithm and the step-5 apply snippet are
-lifted out of the skill body and run against a synthetic repository and wiki, so what
-is asserted is the literal an agent would follow: the head is replaced from the ref,
-the wiki-authored section is carried over byte-for-byte, a wiki sidebar with no
-boundary line stops the run with the sidebar untouched, and a ref with no head file
-leaves the sidebar as the wiki holds it.
-"""
+"""Observe the source navigation head and preservation of the Wiki sidebar tail."""
 
 from __future__ import annotations
 
 import re
+import runpy
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 from test_wiki_sync_source_ref import (
+    PAGE_MAP,
     ROOT,
+    SYNC,
     _git,
     _write,
-    apply_snippet,
-    reference_algorithm,
-    working_bash,
+    run_sync,
 )
 
 
@@ -47,49 +26,64 @@ MARKDOWN_LINK = re.compile(r"\]\(([^)\s]+)\)")
 NATIVE_LINK = re.compile(r"\[\[([^\]]+)\]\]")
 
 
-def boundary_line() -> str:
-    """The boundary literal as the skill's own reference algorithm writes it."""
-    match = re.search(r"grep -nxF '([^']+)'", reference_algorithm())
-    assert match is not None, "the reference algorithm names no boundary line"
-    return match.group(1)
+BOUNDARY = "**判断構造**"
+strip_code_notation = runpy.run_path(str(SYNC))["strip_code_notation"]
 
 
 def link_targets(text: str) -> set[str]:
+    text = strip_code_notation(text)
     targets = set(MARKDOWN_LINK.findall(text))
     for inner in NATIVE_LINK.findall(text):
         targets.add(inner.split("|", 1)[-1])
     return {target.split("#", 1)[0] for target in targets}
 
 
+class SidebarLinkTargetsTest(unittest.TestCase):
+    def test_hidden_links_do_not_satisfy_sidebar_coverage(self) -> None:
+        head = (
+            "<!-- [Mapped](Mapped) -->\n"
+            "```markdown\n[[Archived]]\n```\n"
+            "- [Home](Home#intro)\n"
+            "- [[Guide label|Guide#installation]]\n"
+        )
+        self.assertEqual(link_targets(head), {"Home", "Guide"})
+
+
 class HeadSourceTest(unittest.TestCase):
-    """The head source links every top-level page, and only top-level pages."""
+    """The head source links the published navigation pages."""
 
     def setUp(self) -> None:
         self.assertTrue(HEAD.exists(), f"{HEAD.relative_to(ROOT)} is missing")
         self.text = HEAD.read_text(encoding="utf-8")
         self.pages = {path.stem for path in DOCS.glob("*.md")}
+        page_map = ROOT / PAGE_MAP
+        if page_map.exists():
+            for row in page_map.read_text(encoding="utf-8").splitlines():
+                if row.strip() and not row.startswith("#"):
+                    _, slug, *_ = row.split("\t")
+                    self.pages.add(slug)
 
-    def test_every_top_level_page_is_in_the_head(self) -> None:
+    def test_every_published_page_is_in_the_head(self) -> None:
         missing = sorted(self.pages - NOT_IN_HEAD - link_targets(self.text))
         self.assertEqual(
             missing,
             [],
-            "top-level docs/ pages absent from docs/wiki/_Sidebar-head.md "
+            "published pages absent from docs/wiki/_Sidebar-head.md "
             "(skills/operations-on-wiki-sync/SKILL.md Ownership Boundary, _Sidebar.md)",
         )
 
-    def test_every_head_target_is_a_top_level_page(self) -> None:
+    def test_every_head_target_is_a_published_page(self) -> None:
         stray = sorted(link_targets(self.text) - self.pages)
         self.assertEqual(
             stray,
             [],
-            "docs/wiki/_Sidebar-head.md links targets that are not top-level docs/ pages "
+            "docs/wiki/_Sidebar-head.md links targets that are not published pages "
             "(skills/operations-on-wiki-sync/SKILL.md Ownership Boundary, _Sidebar.md)",
         )
 
     def test_the_head_does_not_carry_the_boundary_line(self) -> None:
         self.assertNotIn(
-            boundary_line(),
+            BOUNDARY,
             [line.rstrip("\r") for line in self.text.splitlines()],
             "the rebuild would locate the wiki-authored part inside the copied head",
         )
@@ -101,17 +95,10 @@ class HeadSourceTest(unittest.TestCase):
 
 
 class SidebarRebuildBehaviourTest(unittest.TestCase):
-    """Run the skill's own snippets against a synthetic repository and wiki."""
+    """Run the sync command against a synthetic repository and Wiki."""
 
     HEAD_V2 = "- [Home](Home)\n\n**Reference**\n\n- [A. Doc](A.-Doc)\n- [B. New](B.-New)\n"
     WIKI_HEAD = "- [Home](Home)\n\n**Reference**\n\n- [A. Doc](A.-Doc)\n"
-
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.bash = working_bash()
-        if cls.bash is None:
-            raise unittest.SkipTest("no working bash found to run the snippets")
-        cls.boundary = boundary_line()
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -145,7 +132,7 @@ class SidebarRebuildBehaviourTest(unittest.TestCase):
         _git(self.clone, "fetch", "origin")
 
         self.tail = (
-            f"{self.boundary}\n\n"
+            f"{BOUNDARY}\n\n"
             "- [Decision Structure](Decision-Structure)\n"
             "- [entry one](entry-one)\n"
         )
@@ -153,17 +140,7 @@ class SidebarRebuildBehaviourTest(unittest.TestCase):
         _write(self.wiki / "_Sidebar.md", f"{self.WIKI_HEAD}\n{self.tail}")
 
     def _run(self) -> "subprocess.CompletedProcess[str]":
-        script = "\n".join((reference_algorithm(), apply_snippet())).replace(
-            "{tmpdir}", str(self.wiki).replace("\\", "/")
-        )
-        return subprocess.run(
-            (self.bash, "-c", script),
-            cwd=self.clone,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+        return run_sync(self.clone, self.wiki)
 
     def _sidebar(self) -> str:
         return (self.wiki / "_Sidebar.md").read_bytes().decode("utf-8")
@@ -186,7 +163,7 @@ class SidebarRebuildBehaviourTest(unittest.TestCase):
         _write(self.wiki / "_Sidebar.md", before)
         run = self._run()
         self.assertNotEqual(run.returncode, 0, "the rebuild ran with no located section")
-        self.assertIn("sidebar:", run.stdout)
+        self.assertIn("sidebar:", run.stderr)
         self.assertEqual(self._sidebar(), before)
 
     def test_a_ref_without_the_head_leaves_the_sidebar_alone(self) -> None:

@@ -1,40 +1,14 @@
-"""The wiki sync reads `docs/` from `origin/main`, never from the caller's working tree.
-
-Spec source: `skills/operations-on-wiki-sync/SKILL.md` Sync Steps, mirrored in
-`docs/4.-Operations.md` の「リリース後の Wiki 同期」手順. Issue #1805.
-
-The defect this pins. The mirror source used to be whatever `docs/` the caller's
-working tree happened to hold. A clone sitting behind `origin/main` — a stale
-checkout, or the detached HEAD that tag-based Li+ sync leaves behind — is a state
-normal operation reaches, and mirroring from it rolls merged `docs/` changes back
-on the wiki. None of the three Pre-sync Verification assertions report it: they
-measure ownership and reference resolution, and an old body is owned exactly as a
-current one is. The repair names the source by ref instead of adding a fourth
-assertion, so reading a stale tree is structurally unreachable rather than
-checked for.
-
-What is pinned. The reference algorithm and the apply snippet are lifted out of
-the skill body and executed against a synthetic repository whose working tree is
-deliberately stale, so the assertions read the behaviour of the literal an agent
-would follow rather than a paraphrase of it. Three separately-failing properties:
-the enumeration comes from the ref (a file added upstream is copied even though
-the working tree has never seen it), the content comes from the ref (a file the
-working tree holds at an older revision is mirrored at its upstream content), and
-`docs/Decision-Structure.md` — which builds the wiki-only list — is read from the
-ref as well (an entry indexed only upstream is not escalated as unclassified).
-
-The fetch step is pinned textually. It is a STOP gate over a network call, so
-there is no in-process behaviour to observe; what the check can hold is that the
-procedure names the fetch ahead of every ref read and names failure as STOP.
-"""
+"""Observe the local Wiki sync against a stale checkout and nested page mappings."""
 
 from __future__ import annotations
 
+import hashlib
 import re
 import shutil
 import subprocess
 import tempfile
-import textwrap
+import sys
+from urllib.parse import quote, urlsplit
 import unittest
 from pathlib import Path
 
@@ -45,61 +19,19 @@ DOCS_MIRROR = ROOT / "docs" / "4.-Operations.md"
 SOURCE_REF = "origin/main"
 
 
-def _fenced_block_after(body: str, marker: str) -> str:
-    """The first ``` fence opened after `marker`, dedented."""
-    start = body.index(marker)
-    fence = re.compile(r"^\s*```\s*$", re.MULTILINE)
-    opening = fence.search(body, start)
-    assert opening is not None, f"no fence opens after {marker!r}"
-    closing = fence.search(body, opening.end())
-    assert closing is not None, f"fence opened after {marker!r} is never closed"
-    return textwrap.dedent(body[opening.end() : closing.start()]).strip("\n")
+SYNC = ROOT / "scripts" / "wiki_sync.py"
+PAGE_MAP = "docs/wiki/pages.tsv"
+OWNERSHIP_FILE = ".wiki-sync-ownership.tsv"
 
 
-def reference_algorithm() -> str:
-    return _fenced_block_after(SKILL.read_text(encoding="utf-8"), "Reference algorithm:")
-
-
-def apply_snippet() -> str:
-    return _fenced_block_after(
-        SKILL.read_text(encoding="utf-8"), "5. Apply the drift set"
+def run_sync(source: Path, wiki: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        (sys.executable, "-X", "utf8", str(SYNC), str(wiki)),
+        cwd=source,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
     )
-
-
-def _bash_candidates() -> list[str]:
-    """Every plausible bash, in preference order.
-
-    `bash` on PATH is the answer on Linux and in CI. On a Windows host it can
-    resolve to the WSL launcher, which fails before running anything when no
-    distribution is installed, so Git's own bash is tried alongside it.
-    """
-    candidates: list[str] = []
-    on_path = shutil.which("bash")
-    if on_path:
-        candidates.append(on_path)
-    git = shutil.which("git")
-    if git:
-        root = Path(git).resolve().parent.parent
-        for relative in ("bin/bash.exe", "usr/bin/bash.exe"):
-            candidate = root / relative
-            if candidate.exists():
-                candidates.append(str(candidate))
-    return candidates
-
-
-def working_bash() -> str | None:
-    for candidate in _bash_candidates():
-        try:
-            probe = subprocess.run(
-                (candidate, "-c", "shopt -s nullglob && echo ok"),
-                capture_output=True,
-                timeout=30,
-            )
-        except (OSError, subprocess.SubprocessError):
-            continue
-        if probe.returncode == 0 and probe.stdout.strip() == b"ok":
-            return candidate
-    return None
 
 
 def _git(cwd: Path, *args: str) -> None:
@@ -118,15 +50,10 @@ def _write(path: Path, text: str) -> None:
 
 
 class SourceRefBehaviourTest(unittest.TestCase):
-    """Run the skill's own snippets against a stale working tree."""
-
     @classmethod
     def setUpClass(cls) -> None:
         if shutil.which("git") is None:
-            raise unittest.SkipTest("git is required to run the snippets")
-        cls.bash = working_bash()
-        if cls.bash is None:
-            raise unittest.SkipTest("no working bash found to run the snippets")
+            raise unittest.SkipTest("git is required")
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -188,30 +115,8 @@ class SourceRefBehaviourTest(unittest.TestCase):
         _write(self.wiki / "entry-one.md", "entry one body\n")
         _write(self.wiki / "entry-two.md", "entry two body\n")
 
-    def _run_snippets(self) -> tuple[int, list[str], list[str]]:
-        """Run step 4, then the apply, and read what each produced.
-
-        Step 4 carries an executable guard since #1806: a non-empty `unclassified`
-        exits non-zero right there, so the echo loop and the apply below are reached
-        only when that set is empty. The escalated names are read from the guard's
-        own report rather than from an echo of the array, and the return code comes
-        back to the caller instead of being asserted here.
-        """
-        script = "\n".join(
-            (
-                reference_algorithm(),
-                'for n in "${to_copy[@]}"; do echo "TO_COPY $n"; done',
-                apply_snippet(),
-            )
-        ).replace("{tmpdir}", str(self.wiki).replace("\\", "/"))
-        run = subprocess.run(
-            (self.bash, "-c", script),
-            cwd=self.clone,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
+    def _run_sync(self) -> tuple[int, list[str], list[str]]:
+        run = run_sync(self.clone, self.wiki)
         to_copy = [
             line.split(" ", 1)[1]
             for line in run.stdout.splitlines()
@@ -251,9 +156,10 @@ class SourceRefBehaviourTest(unittest.TestCase):
 
     def test_content_is_mirrored_from_the_ref_not_the_stale_tree(self) -> None:
         self._withdraw_the_orphan()
-        code, to_copy, _ = self._run_snippets()
+        code, to_copy, _ = self._run_sync()
         self.assertEqual(code, 0)
         self.assertIn("Home.md", to_copy)
+        self.assertFalse((self.wiki / OWNERSHIP_FILE).exists())
         self.assertEqual(
             (self.wiki / "Home.md").read_text(encoding="utf-8"),
             "home v2\n",
@@ -261,7 +167,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
         )
 
     def test_enumeration_comes_from_the_ref(self) -> None:
-        code, _, unclassified = self._run_snippets()
+        code, _, unclassified = self._run_sync()
         self.assertNotEqual(code, 0, "the guard let the upstream-removed page through")
         self.assertIn(
             "Retired.md",
@@ -269,7 +175,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
             "a page removed upstream must reach the human, not stay docs/-owned",
         )
         self._withdraw_the_orphan()
-        _, to_copy, _ = self._run_snippets()
+        _, to_copy, _ = self._run_sync()
         self.assertIn(
             "Added.md",
             to_copy,
@@ -277,7 +183,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
         )
 
     def test_the_decision_structure_index_is_read_from_the_ref(self) -> None:
-        _, _, unclassified = self._run_snippets()
+        _, _, unclassified = self._run_sync()
         self.assertNotIn(
             "entry-two.md",
             unclassified,
@@ -287,76 +193,480 @@ class SourceRefBehaviourTest(unittest.TestCase):
         self.assertNotIn("_Sidebar.md", unclassified)
 
 
-class FetchGateTest(unittest.TestCase):
-    """The fetch is what makes the ref reads current, and its failure is STOP."""
-
-    def setUp(self) -> None:
-        body = SKILL.read_text(encoding="utf-8")
-        self.steps = body[body.index("## Sync Steps") :]
-
-    def test_fetch_is_the_first_step(self) -> None:
-        first = re.search(
-            r"^ *1\. (?P<text>.+(?:\n(?! *\d+\. ).*)*)", self.steps, re.MULTILINE
+    def test_reported_commit_can_verify_the_index_after_the_ref_advances(self) -> None:
+        self._withdraw_the_orphan()
+        run = run_sync(self.clone, self.wiki)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        source_commit = next(
+            line.split()[1] for line in run.stdout.splitlines() if line.startswith("SOURCE_COMMIT ")
         )
-        assert first is not None
-        self.assertIn("git fetch origin", first.group("text"))
-        self.assertIn("STOP", first.group("text"))
+        index = "docs/Decision-Structure.md"
+        self._publish({index: "# Updated index\n"})
+        wiki_index = (self.wiki / "Decision-Structure.md").read_bytes()
+        pinned_index = subprocess.check_output(
+            ("git", "show", f"{source_commit}:{index}"), cwd=self.clone
+        )
+        current_index = subprocess.check_output(
+            ("git", "show", f"{SOURCE_REF}:{index}"), cwd=self.clone
+        )
+        self.assertEqual(wiki_index, pinned_index)
+        self.assertNotEqual(wiki_index, current_index)
+        self.assertIn(b"/wiki/entry-two", pinned_index)
 
-    def test_no_ref_read_precedes_the_fetch(self) -> None:
-        """Within the numbered procedure — the preamble names the ref to explain it."""
-        numbered = self.steps[self.steps.index("\n  1. ") :]
-        fetch = numbered.index("git fetch origin")
-        for read in ("SRC_REF:docs/", "ls-tree"):
-            self.assertLess(fetch, numbered.index(read), f"{read} precedes the fetch")
+    def _publish(self, files: dict[str, str], removed: tuple[str, ...] = ()) -> None:
+        _git(self.clone, "checkout", "main")
+        for path in removed:
+            (self.clone / path).unlink()
+        for path, content in files.items():
+            _write(self.clone / path, content)
+        _git(self.clone, "add", "-A")
+        _git(self.clone, "commit", "-m", "update source ref")
+        _git(self.clone, "push", "origin", "main")
+        _git(self.clone, "checkout", "--detach", self.rev1)
 
-    def test_the_source_ref_is_main_not_a_release_tag(self) -> None:
-        """Release is the sync's trigger, not the selector of its content."""
-        self.assertIn(f"SRC_REF={SOURCE_REF}", reference_algorithm())
-        self.assertNotIn("release_tag", reference_algorithm())
+    def _wiki_bytes(self) -> dict[str, bytes]:
+        return {path.name: path.read_bytes() for path in self.wiki.iterdir() if path.is_file()}
+
+    def test_f5_pages_and_links_resolve_in_a_local_wiki(self) -> None:
+        self._withdraw_the_orphan()
+        repo = "https://github.com/example/webhook"
+        target = "mcp-server/server/index.js"
+        files = {
+            target: "// fixture\n",
+            "docs/requirements/unlisted.md": "Private draft\n",
+        }
+        rows = []
+        legacy_paths = []
+        for suffix, title in (("", "Channel notification"), (".ja", "チャンネル通知")):
+            source = f"docs/requirements/channel-notification{suffix}.md"
+            slug = f"F5-channel-notification{suffix}"
+            index = f"0-requirements{suffix}.md"
+            adoption = hashlib.sha256(b"Previously published at this URL\n").hexdigest()
+            rows.append(f"{source}\t{slug}\t{adoption}\n")
+            files[source] = f"# {title}\n\n[Bridge]({repo}/blob/main/{target})\n"
+            files[f"docs/{index}"] = f"### F5\n\n[Requirements]({repo}/wiki/{slug})\n"
+            _write(self.wiki / index, "### F5\n\nPrevious requirements\n")
+            legacy = f"docs/{slug}.md"
+            legacy_paths.append(legacy)
+            self._publish({legacy: "Previously published at this URL\n"})
+            _write(self.wiki / f"{slug}.md", "Previously published at this URL\n")
+
+        head = "".join(f"- [{slug}]({slug})\n" for slug in (
+            "Home", "Added", "0-requirements", "0-requirements.ja",
+            "F5-channel-notification", "F5-channel-notification.ja",
+        ))
+        files["docs/wiki/_Sidebar-head.md"] = head
+        files[PAGE_MAP] = "".join(rows)
+        tail = "**判断構造**\n- [Index](Decision-Structure)\n- [One](entry-one)\n- [Two](entry-two)\n"
+        _write(self.wiki / "_Sidebar.md", tail)
+        self._publish(files, tuple(legacy_paths))
+
+        run = run_sync(self.clone, self.wiki)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertFalse((self.wiki / "unlisted.md").exists())
+        self.assertIn("OWNERSHIP_UPDATED", run.stdout)
+        for suffix in ("", ".ja"):
+            index = (self.wiki / f"0-requirements{suffix}.md").read_text(encoding="utf-8")
+            link = re.search(r"\]\(([^)]+)\)", index).group(1)
+            self.assertEqual(link, f"{repo}/wiki/F5-channel-notification{suffix}")
+            slug = urlsplit(link).path.rsplit("/", 1)[1]
+            page = (self.wiki / f"{slug}.md").read_text(encoding="utf-8")
+            self.assertEqual(page, files[f"docs/requirements/channel-notification{suffix}.md"])
+            link = re.search(r"\]\(([^)]+)\)", page).group(1)
+            self.assertEqual(link, f"{repo}/blob/main/{target}")
+            repo_path = urlsplit(link).path.split("/blob/main/", 1)[1]
+            _git(self.clone, "cat-file", "-e", f"{SOURCE_REF}:{repo_path}")
+        sidebar = (self.wiki / "_Sidebar.md").read_text(encoding="utf-8")
+        self.assertEqual(sidebar, f"{head}\n{tail}")
+        for slug in re.findall(r"\]\(([^)]+)\)", sidebar):
+            self.assertTrue((self.wiki / f"{slug}.md").is_file(), slug)
+
+    def test_map_errors_leave_the_wiki_unchanged(self) -> None:
+        self._withdraw_the_orphan()
+        source = "docs/requirements/page.md"
+        other = "docs/guides/other.md"
+        cases = (
+            (f"{source}\tHOME\n", "docs/Home.md", source),
+            (f"{source}\tPage\n{other}\tpage\n", source, other),
+            (f"{source}\tEntry-Two\n", "docs/Decision-Structure.md", source),
+            (f"{source}\t_SIDEBAR\n", "Wiki sidebar", source),
+            ("docs/requirements/missing.md\tMissing\n", "invalid or missing", "missing.md"),
+            ("docs/requirements/../Home.md\tNested\n", "invalid or missing", "../Home.md"),
+            ("code/README.md\tOutside\n", "invalid or missing", "code/README.md"),
+            ("docs/wiki/_Sidebar-head.md\tHead\n", "invalid or missing", "_Sidebar-head.md"),
+            ("docs/Home.md\tRenamed\n", "invalid or missing", "docs/Home.md"),
+            (f"{source}\tGuide.md\n", "invalid Wiki slug", "Guide.md"),
+            (f"{source}\tGuide.MD\n", "invalid Wiki slug", "Guide.MD"),
+            (f"{source}\tGuide\tinvalid\n", "invalid adoption SHA-256", PAGE_MAP),
+        )
+        before = self._wiki_bytes()
+        for row, first, second in cases:
+            with self.subTest(row=row):
+                self._publish({
+                    source: "nested body\n",
+                    other: "other body\n",
+                    "code/README.md": "outside body\n",
+                    "docs/wiki/_Sidebar-head.md": "sidebar head\n",
+                    PAGE_MAP: row,
+                })
+                run = run_sync(self.clone, self.wiki)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn(first, run.stderr)
+                self.assertIn(second, run.stderr)
+                self.assertEqual(before, self._wiki_bytes())
+
+    def test_a_long_mapped_filename_stops_before_any_writes(self) -> None:
+        self._withdraw_the_orphan()
+        source = "docs/requirements/page.md"
+        before = self._wiki_bytes()
+        for slug in ("A" * 253, "日" * 85):
+            with self.subTest(first_character=slug[0]):
+                self._publish({
+                    source: "nested body\n",
+                    PAGE_MAP: f"{source}\tValid\n{source}\t{slug}\n",
+                })
+                run = run_sync(self.clone, self.wiki)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn(f"{PAGE_MAP}:2", run.stderr)
+                self.assertIn("Wiki filename exceeds 255", run.stderr)
+                self.assertIn(f"{slug}.md", run.stderr)
+                self.assertEqual(before, self._wiki_bytes())
+
+    def test_a_map_cannot_take_over_an_unknown_existing_page(self) -> None:
+        self._withdraw_the_orphan()
+        _write(self.wiki / "Published.md", "independent Wiki content\n")
+        self._publish({
+            "docs/requirements/page.md": "nested body\n",
+            PAGE_MAP: "docs/requirements/page.md\tPublished\n",
+        })
+        before = self._wiki_bytes()
+        run = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("ownership conflict", run.stderr)
+        self.assertIn("Published.md", run.stderr)
+        self.assertIn("docs/requirements/page.md", run.stderr)
+        self.assertEqual(before, self._wiki_bytes())
+
+    def test_an_identical_wiki_body_still_requires_explicit_adoption(self) -> None:
+        self._withdraw_the_orphan()
+        source = "docs/requirements/page.md"
+        _write(self.wiki / "Published.md", "same body\n")
+        self._publish({source: "same body\n", PAGE_MAP: f"{source}\tPublished\n"})
+        before = self._wiki_bytes()
+
+        run = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("requires explicit SHA-256 adoption", run.stderr)
+        self.assertEqual(before, self._wiki_bytes())
+
+    def test_adoption_checks_the_destination_and_then_records_ownership(self) -> None:
+        self._withdraw_the_orphan()
+        source = "docs/requirements/page.md"
+        _write(self.wiki / "Published.md", "Wiki body\n")
+        self._publish({source: "first published body\n", PAGE_MAP: f"{source}\tPublished\t{'0' * 64}\n"})
+        before = self._wiki_bytes()
+
+        wrong = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(wrong.returncode, 0)
+        self.assertIn("adoption SHA-256 does not match", wrong.stderr)
+        self.assertEqual(before, self._wiki_bytes())
+
+        digest = hashlib.sha256(b"Wiki body\n").hexdigest()
+        self._publish({PAGE_MAP: f"{source}\tPublished\t{digest}\n"})
+        adopted = run_sync(self.clone, self.wiki)
+        self.assertEqual(adopted.returncode, 0, adopted.stderr)
+
+        self._publish({source: "updated published body\n"})
+        updated = run_sync(self.clone, self.wiki)
+        self.assertEqual(updated.returncode, 0, updated.stderr)
+        self.assertEqual((self.wiki / "Published.md").read_bytes(), b"updated published body\n")
+        recorded = hashlib.sha256(b"updated published body\n").hexdigest()
+        self.assertEqual((self.wiki / OWNERSHIP_FILE).read_bytes(), f"Published.md\t{recorded}\n".encode())
+
+    def test_a_recorded_page_with_independent_changes_stops_even_if_source_matches(self) -> None:
+        self._withdraw_the_orphan()
+        source = "docs/requirements/page.md"
+        self._publish({source: "initial body\n", PAGE_MAP: f"{source}\tPublished\n"})
+        self.assertEqual(run_sync(self.clone, self.wiki).returncode, 0)
+        self._publish({source: "independent Wiki edit\n"})
+        _write(self.wiki / "Published.md", "independent Wiki edit\n")
+        before = self._wiki_bytes()
+
+        run = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("changed since the recorded sync", run.stderr)
+        self.assertEqual(before, self._wiki_bytes())
+
+    def test_git_rules_block_incomplete_or_transformed_publication(self) -> None:
+        self._withdraw_the_orphan()
+        _git(self.wiki, "init", "--initial-branch=main")
+        source = "docs/requirements/page.md"
+        self._publish({source: "new body\n", PAGE_MAP: f"{source}\tPublished\n"})
+        cases = (
+            (".gitignore", "Published.md\n", "Mapped Wiki pages ignored by Git", "Published.md"),
+            (".gitattributes", "*.md text eol=crlf\n", "Wiki byte conversion configured", "Published.md"),
+            (".gitattributes", f"{OWNERSHIP_FILE} ident\n", "Wiki byte conversion configured", OWNERSHIP_FILE),
+        )
+        for filename, rule, message, name in cases:
+            with self.subTest(rule=rule):
+                config = self.wiki / filename
+                _write(config, rule)
+                before = self._wiki_bytes()
+                run = run_sync(self.clone, self.wiki)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn(message, run.stderr)
+                self.assertIn(name, run.stderr)
+                self.assertEqual(before, self._wiki_bytes())
+                config.unlink()
+
+    def test_a_mapped_page_can_be_updated_from_a_fresh_wiki_clone(self) -> None:
+        self._withdraw_the_orphan()
+        source = "docs/requirements/page.md"
+        self._publish({source: "first body\n", PAGE_MAP: f"{source}\tPublished\n"})
+        _git(self.wiki, "init", "--initial-branch=main")
+        _git(self.wiki, "config", "user.name", "test")
+        _git(self.wiki, "config", "user.email", "test@example.invalid")
+        first_run = run_sync(self.clone, self.wiki)
+        self.assertEqual(first_run.returncode, 0, first_run.stderr)
+        _git(self.wiki, "add", "-A")
+        _git(self.wiki, "commit", "-m", "Mirror page and ownership record")
+
+        self._publish({source: "new body\n"})
+        fresh_wiki = self.base / "fresh-wiki"
+        _git(self.base, "clone", "--config", "core.autocrlf=false", str(self.wiki), str(fresh_wiki))
+        second_run = run_sync(self.clone, fresh_wiki)
+        self.assertEqual(second_run.returncode, 0, second_run.stderr)
+        self.assertEqual((fresh_wiki / "Published.md").read_bytes(), b"new body\n")
+
+    def test_a_mapped_page_keeps_its_wiki_name_after_a_nested_move(self) -> None:
+        self._withdraw_the_orphan()
+        original = "docs/guides/guide.md"
+        destination = "docs/requirements/guide.md"
+        self._publish({original: "initial body\n", PAGE_MAP: f"{original}\tGuide\n"})
+        self._publish({original: "previously synced body\n"})
+        first = run_sync(self.clone, self.wiki)
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        self._publish({original: "intermediate body before the move\n"})
+        self._publish(
+            {destination: "updated body\n", PAGE_MAP: f"{destination}\tGuide\n"},
+            (original,),
+        )
+
+        second = run_sync(self.clone, self.wiki)
+        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+        self.assertEqual((self.wiki / "Guide.md").read_bytes(), b"updated body\n")
+
+    def test_a_previous_mapped_path_cannot_claim_content_written_after_the_move(self) -> None:
+        self._withdraw_the_orphan()
+        original = "docs/guides/guide.md"
+        destination = "docs/requirements/guide.md"
+        self._publish({original: "old body\n", PAGE_MAP: f"{original}\tGuide\n"})
+        self._publish({
+            original: "unrelated Wiki body\n",
+            destination: "new body\n",
+            PAGE_MAP: f"{destination}\tGuide\n",
+        })
+        _write(self.wiki / "Guide.md", "unrelated Wiki body\n")
+        before = self._wiki_bytes()
+
+        run = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("ownership conflict", run.stderr)
+        self.assertEqual(before, self._wiki_bytes())
+
+    def test_a_previous_map_collision_cannot_prove_ownership(self) -> None:
+        self._withdraw_the_orphan()
+        original = "docs/guides/guide.md"
+        destination = "docs/requirements/guide.md"
+        index = self._decision_index()
+        self._publish({
+            original: "Wiki-owned body\n",
+            PAGE_MAP: f"{original}\tGuide\n",
+            "docs/Decision-Structure.md": index + "[Guide](https://github.com/o/r/wiki/Guide)\n",
+        })
+        _write(self.wiki / "Guide.md", "Wiki-owned body\n")
+        first = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(first.returncode, 0)
+        self.assertIn("Wiki page collision", first.stderr)
+
+        self._publish(
+            {
+                destination: "new body\n",
+                PAGE_MAP: f"{destination}\tGuide\n",
+                "docs/Decision-Structure.md": index,
+            },
+            (original,),
+        )
+        before = self._wiki_bytes()
+        second = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(second.returncode, 0)
+        self.assertIn("ownership conflict", second.stderr)
+        self.assertIn("Guide.md", second.stderr)
+        self.assertEqual(before, self._wiki_bytes())
+
+    def test_an_index_collision_cannot_prove_ownership_at_the_same_source_path(self) -> None:
+        self._withdraw_the_orphan()
+        original = "docs/guides/guide.md"
+        index = self._decision_index()
+        self._publish({
+            original: "Wiki-owned body\n",
+            PAGE_MAP: f"{original}\tGuide\n",
+            "docs/Decision-Structure.md": index + "[Guide](https://github.com/o/r/wiki/Guide)\n",
+        })
+        _write(self.wiki / "Guide.md", "Wiki-owned body\n")
+        first = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(first.returncode, 0)
+        self.assertIn("Wiki page collision", first.stderr)
+
+        self._publish(
+            {
+                original: "new body\n",
+                "docs/Decision-Structure.md": index,
+            },
+        )
+        before = self._wiki_bytes()
+        second = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(second.returncode, 0)
+        self.assertIn("ownership conflict", second.stderr)
+        self.assertIn("Guide.md", second.stderr)
+        self.assertEqual(before, self._wiki_bytes())
+
+    def test_the_index_preserves_unicode_wiki_entries(self) -> None:
+        self._withdraw_the_orphan()
+        slugs = ("ガイド", "資料")
+        targets = (slugs[0], quote(slugs[1]))
+        links = "".join(f"[Entry](https://github.com/o/r/wiki/{target})\n" for target in targets)
+        self._publish({"docs/Decision-Structure.md": self._decision_index() + links})
+        for slug in slugs:
+            _write(self.wiki / f"{slug}.md", "Wiki-owned body\n")
+
+        run = run_sync(self.clone, self.wiki)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        for slug in slugs:
+            self.assertEqual((self.wiki / f"{slug}.md").read_bytes(), b"Wiki-owned body\n")
+
+    def test_a_unicode_index_entry_collides_with_the_map_before_copying(self) -> None:
+        self._withdraw_the_orphan()
+        source = "docs/requirements/page.md"
+        slug = "ガイド"
+        index = self._decision_index()
+        before = self._wiki_bytes()
+        for target in (slug, quote(slug)):
+            with self.subTest(target=target):
+                self._publish({
+                    "docs/Decision-Structure.md": index + f"[Entry](https://github.com/o/r/wiki/{target})\n",
+                    source: "nested body\n",
+                    PAGE_MAP: f"{source}\t{slug}\n",
+                })
+                run = run_sync(self.clone, self.wiki)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn("Wiki page collision", run.stderr)
+                self.assertIn("docs/Decision-Structure.md", run.stderr)
+                self.assertIn(source, run.stderr)
+                self.assertIn(slug, run.stderr)
+                self.assertEqual(before, self._wiki_bytes())
+
+    def _decision_index(self) -> str:
+        return (
+            (self.wiki / "Decision-Structure.md").read_text(encoding="utf-8")
+            + "[Two](https://github.com/o/r/wiki/entry-two)\n"
+        )
+
+    def test_index_image_embeds_do_not_claim_wiki_names(self) -> None:
+        self._withdraw_the_orphan()
+        source = "docs/requirements/guide.md"
+        index = self._decision_index() + (
+            "![Guide](https://github.com/o/r/wiki/Guide)\n"
+            "[![Thumbnail](https://example.invalid/thumb.png)](https://github.com/o/r/wiki/Illustrated)\n"
+        )
+        self._publish({
+            "docs/Decision-Structure.md": index,
+            source: "Guide body\n",
+            PAGE_MAP: f"{source}\tGuide\n",
+        })
+        _write(self.wiki / "Illustrated.md", "Wiki-owned body\n")
+
+        run = run_sync(self.clone, self.wiki)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual((self.wiki / "Guide.md").read_bytes(), b"Guide body\n")
+        self.assertEqual((self.wiki / "Illustrated.md").read_bytes(), b"Wiki-owned body\n")
+
+    def test_index_code_and_comments_do_not_claim_wiki_names(self) -> None:
+        self._withdraw_the_orphan()
+        wiki = "https://github.com/o/r/wiki"
+
+        def link(slug: str) -> str:
+            return f"[{slug}]({wiki}/{slug})"
+
+        index = "\n".join((
+            f"| [`entry-one`]({wiki}/entry-one#detail) | first |",
+            f'| [entry two](<{wiki}/entry-two> "title") | second |',
+            f"<!-- {link('comment')} -->",
+            f"<PRE>\n{link('pre')}\n</PRE>",
+            f"<code>{link('html-code')}</code>",
+            f"~~~text\n{link('fenced-tilde')}\n~~~~",
+            f"````md\n{link('fenced-backticks')}\n```\n{link('short-fence')}\n````",
+            f"    {link('indented')}",
+            f"`{link('inline-code')}`",
+            f"{wiki}/bare-url",
+            "",
+        ))
+        source = "docs/requirements/page.md"
+        slugs = (
+            "comment", "pre", "html-code", "fenced-tilde", "fenced-backticks",
+            "short-fence", "indented", "inline-code", "bare-url",
+        )
+        self._publish({
+            "docs/Decision-Structure.md": index,
+            source: "nested body\n",
+            PAGE_MAP: "".join(f"{source}\t{slug}\n" for slug in slugs),
+        })
+
+        run = run_sync(self.clone, self.wiki)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        for slug in slugs:
+            self.assertEqual((self.wiki / f"{slug}.md").read_bytes(), b"nested body\n")
+
+    def test_an_index_comment_does_not_classify_an_orphan(self) -> None:
+        self._withdraw_the_orphan()
+        _write(self.wiki / "orphan.md", "independent Wiki content\n")
+        index = (self.wiki / "Decision-Structure.md").read_text(encoding="utf-8")
+        self._publish({
+            "docs/Decision-Structure.md": index
+            + "| [entry two](https://github.com/o/r/wiki/entry-two) | second |\n"
+            + "<!-- [orphan](https://github.com/o/r/wiki/orphan) -->\n",
+        })
+        before = self._wiki_bytes()
+        run = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("unclassified: orphan.md", run.stdout)
+        self.assertEqual(before, self._wiki_bytes())
+
+    def test_existing_case_alias_stops_before_any_copy(self) -> None:
+        self._withdraw_the_orphan()
+        _write(self.wiki / "published.md", "existing Wiki file\n")
+        self._publish({
+            "docs/requirements/page.md": "nested body\n",
+            PAGE_MAP: "docs/requirements/page.md\tPublished\n",
+        })
+        before = self._wiki_bytes()
+        run = run_sync(self.clone, self.wiki)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("'Published.md'", run.stderr)
+        self.assertIn("'published.md'", run.stderr)
+        self.assertEqual(before, self._wiki_bytes())
 
 
-class NoWorkingTreeReadTest(unittest.TestCase):
-    """Every `docs/` read in the executable body is qualified by the ref."""
+class FetchGateTest(unittest.TestCase):
+    """Observe the documented order of fetch and the local write command."""
 
-    def _code_lines(self) -> list[str]:
-        lines: list[str] = []
-        for snippet in (reference_algorithm(), apply_snippet()):
-            for line in snippet.splitlines():
-                stripped = line.strip()
-                if stripped and not stripped.startswith("#"):
-                    lines.append(stripped)
-        return lines
-
-    def test_docs_reads_name_the_ref(self) -> None:
-        seen = 0
-        for line in self._code_lines():
-            for match in re.finditer(r"docs/", line):
-                seen += 1
-                before = line[: match.start()]
-                qualified = (
-                    before.endswith(":")
-                    or "ls-tree" in before
-                    # content_same takes a path *inside* the ref; it prefixes $SRC_REF.
-                    or before.endswith('content_same "')
-                    # git log names its ref positionally, ahead of the `--` pathspec.
-                    or '"$SRC_REF" --' in before
-                    # A path named inside the guard's report is text for the human,
-                    # not a read of anything.
-                    or before.lstrip().startswith("echo ")
-                )
-                self.assertTrue(
-                    qualified,
-                    f"unqualified working-tree read of docs/ in: {line}",
-                )
-        self.assertNotEqual(seen, 0, "the snippets were not extracted")
-
-    def test_the_mirror_docs_carry_the_same_source(self) -> None:
-        mirror = DOCS_MIRROR.read_text(encoding="utf-8")
-        section = mirror[mirror.index("#### リリース後の Wiki 同期") :]
-        section = section[: section.index("**Windows 固有")]
-        self.assertIn("git fetch origin", section)
-        self.assertIn(f"{SOURCE_REF}:docs/", section)
-        self.assertIn(f"git ls-tree {SOURCE_REF} docs/", section)
+    def test_fetch_precedes_sync_and_failure_stops(self) -> None:
+        steps = SKILL.read_text(encoding="utf-8").split("## Sync Steps", 1)[1]
+        self.assertLess(steps.index("git fetch origin"), steps.index('python3 -X utf8 "{wiki_sync_script}"'))
+        first = steps.split("  1. ", 1)[1].split("  2. ", 1)[0]
+        self.assertIn("STOP", first)
+        mirror = DOCS_MIRROR.read_text(encoding="utf-8").split("#### リリース後の Wiki 同期", 1)[1]
+        self.assertLess(mirror.index("git fetch origin"), mirror.index('python3 -X utf8 "{wiki_sync_script}"'))
 
 
 if __name__ == "__main__":

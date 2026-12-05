@@ -315,6 +315,23 @@ class SourceRefBehaviourTest(unittest.TestCase):
                 self.assertIn(second, run.stderr)
                 self.assertEqual(before, self._wiki_bytes())
 
+    def test_a_long_mapped_filename_stops_before_any_writes(self) -> None:
+        self._withdraw_the_orphan()
+        source = "docs/requirements/page.md"
+        before = self._wiki_bytes()
+        for slug in ("A" * 253, "日" * 85):
+            with self.subTest(first_character=slug[0]):
+                self._publish({
+                    source: "nested body\n",
+                    PAGE_MAP: f"{source}\tValid\n{source}\t{slug}\n",
+                })
+                run = run_sync(self.clone, self.wiki)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn(f"{PAGE_MAP}:2", run.stderr)
+                self.assertIn("Wiki filename exceeds 255", run.stderr)
+                self.assertIn(f"{slug}.md", run.stderr)
+                self.assertEqual(before, self._wiki_bytes())
+
     def test_a_map_cannot_take_over_an_unknown_existing_page(self) -> None:
         self._withdraw_the_orphan()
         _write(self.wiki / "Published.md", "independent Wiki content\n")

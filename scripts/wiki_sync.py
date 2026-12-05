@@ -13,6 +13,7 @@ SOURCE_REF = "origin/main"
 PAGE_MAP = "docs/wiki/pages.tsv"
 OWNERSHIP_FILE = ".wiki-sync-ownership.tsv"
 SHA256 = re.compile(r"[0-9a-fA-F]{64}")
+FILENAME_COMPONENT_LIMIT = 255
 SIDEBAR_HEAD = "docs/wiki/_Sidebar-head.md"
 SIDEBAR = "_Sidebar.md"
 SIDEBAR_BOUNDARY = "**判断構造**"
@@ -156,6 +157,14 @@ def page_sources(
                 or RESERVED_WINDOWS_STEM.fullmatch(slug.split(".", 1)[0])
             ):
                 raise ValueError(f"{origin}: invalid Wiki slug {slug!r}")
+            if (
+                len(name.encode("utf-8")) > FILENAME_COMPONENT_LIMIT
+                or len(name.encode("utf-16-le")) // 2 > FILENAME_COMPONENT_LIMIT
+            ):
+                raise ValueError(
+                    f"{origin}: Wiki filename exceeds {FILENAME_COMPONENT_LIMIT} "
+                    f"UTF-8 bytes or UTF-16 code units: {name!r}"
+                )
             claim(name, f"{path} ({origin})")
             pages[name] = path
             mapped[name] = adoption

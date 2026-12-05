@@ -14,7 +14,7 @@ Subagent MUST fire the work state at role boundaries. Status writes use the Writ
 - Role completion (the phase's work is finished, orchestration awaited) → write status `In review` immediately before reporting to parent and exiting, with no `waiting` / `blocked` attached. In `auto` / `semi_auto` what the parent does next after phase 1 is the brake, not the review; the brake evaluates the finished implementation, so the wait's subject is the one `rules/task/task.md` Boundary assigns to `In review`, and phase 1 needs no state of its own.
 - Entering brake adjudication (`auto` / `semi_auto` phase 2) → write status `In progress` before starting. Reading the findings, adjudicating them and pushing what was accepted is work running. The trigger is the phase, not the mechanism that put you in it: a true resume and a cold spawn under the reconstruction fallback (`skills/task-subagent-prompt/SKILL.md` Resume-phase authority boundary) both enter phase 2 and both fire this transition. Entering a later brake round fires it again, on either path, for the same reason.
 - Pause on external dependency (CI / dependent issue / environment) → add `waiting` + write issue comment with reason; the status stays `In progress`. The reason comment is mandatory cross-session handoff context.
-- Pause on human input requirement → add `blocked` + write issue comment with reason; the status stays `In progress`. Comment is mandatory. Human review of the finished implementation is not this state; it stays `In review` per `rules/task/task.md` Boundary.
+- Pause on human input requirement → add `blocked` + write issue comment with reason; the status stays `In progress`. Comment is mandatory. When the input is a judgment, the same pause makes the judgment request of `rules/operations/main-agent-procedures.md` Judgment request: the comment states what is to be decided, and the human's account is added to the assignees. Human review of the finished implementation is not this state; it stays `In review` per `rules/task/task.md` Boundary.
 - CI fail → fix recovery → before retry, write status `In progress` back from `In review` (same subagent in-session is allowed).
 
 These are transitions, not one-shot events: an item fires every time its own trigger occurs. Under the two-phase stop condition (`skills/operations-on-pr-review/SKILL.md` Delegated-subagent stop condition) role completion is reached at the end of phase 1 and again at the end of each brake round the parent opens (`skills/evolution-parallel-agent-eval/SKILL.md` Procedure step 8, Round boundary). The cycle a resumed delegation traces is `In progress` → `In review` repeating.
@@ -27,7 +27,7 @@ Work-state canonical spec is in `rules/task/task.md` Task Label Definitions sect
 
 # Actor axis (issue assignee)
 
-The state axis (status `In progress`) reads whether work is running. The actor axis (assignee) reads who is running it. A single-actor setup is complete on the state axis alone; the moment two or more actors can touch one issue, "running" without "who is running it" is incomplete, and the actor axis becomes load-bearing.
+The state axis (status `In progress`) reads whether work is running. The actor axis reads who is running it: the assignee records who the issue was handed to, and the claim records (claim comment / handoff record) name who holds it now. The Assignees field is the set of accounts involved in the issue — the one it was handed to, a claimer, and the human while a judgment request is open (`rules/operations/main-agent-procedures.md` Judgment request) — and no presence in it reads as running. A single-actor setup is complete on the state axis alone; the moment two or more actors can touch one issue, "running" without "who is running it" is incomplete, and the actor axis becomes load-bearing.
 
 Two axes, two actors, two moments. The subagent writes `In progress` when its work starts. The parent sets the assignee, with the status `Todo`, when it delegates, and that act is held on its own surface (`skills/task-subagent-delegation/SKILL.md` Rules). Do not self-assign. Arriving at an issue that already names you in the Assignees field is the ordinary shape of a delegation, not a state to reconcile.
 
@@ -43,7 +43,7 @@ Handoff record on takeover (both, they carry different content):
 
 Consequence of additivity: your own account appearing in the Assignees field does not establish that you are the current owner. Current ownership is read from the handoff record, never from the assignee field alone.
 
-Reading the field before an issue is taken — when another account there stops the start, and what lifts that stop — is `rules/operations/main-agent-procedures.md` Branch and label flow, Assignee read.
+Reading the field before an issue is taken — which status and claim record stop the start, and what an assignee of unreadable role calls for — is `rules/operations/main-agent-procedures.md` Branch and label flow, Assignee read.
 
 A new session finding an issue at status `In progress` with no memory of starting is a normal detection signal, not an anomaly. Read the handoff record, determine whether the current owner is you or another actor, and only then judge whether to resume. The Assignees field carries no part of that signal: the parent assigns at delegation, so your own account standing there is the expected state of work that has just been handed to you.
 
@@ -53,6 +53,6 @@ A new session finding an issue at status `In progress` with no memory of startin
 
 # Authority Boundary
 
-Subagent authority is partial: the work state (status `In progress` / `In review`, labels `waiting` / `blocked`) is editable by subagent. The `Todo` status write, all other label axes (non-state lifecycle / type / maturity / marker) and close operations remain parent retain (`skills/task-subagent-delegation/SKILL.md` Rules).
+Subagent authority is partial: the work state (status `In progress` / `In review`, labels `waiting` / `blocked`) is editable by subagent, and so is the human's assignee of a judgment request (`rules/operations/main-agent-procedures.md` Judgment request). The `Todo` status write, all other label axes (non-state lifecycle / type / maturity / marker) and close operations remain parent retain (`skills/task-subagent-delegation/SKILL.md` Rules).
 
 </authority-boundary>

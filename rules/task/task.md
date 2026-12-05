@@ -68,7 +68,7 @@ The labels `in-progress` and `review-pending` are retired: do not attach them. S
 
 Lifecycle labels:
 waiting        = external dependency wait (CI / dependent issue / environment). pause state. Issue comment with reason is required at transition.
-blocked        = human input wait. stop state. Issue comment with reason is required at transition.
+blocked        = human input wait. stop state. Issue comment with reason is required at transition. Separate from the human's assignment of a judgment request (`rules/operations/main-agent-procedures.md` Judgment request): `blocked` says the work has stopped, the assignment puts the judgment on the human's list. A judgment awaited while the work continues takes the assignment without `blocked`.
 backlog        = accepted, not yet scheduled
 deferred       = not doing this time, revisit later
 

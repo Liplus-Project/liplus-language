@@ -41,11 +41,11 @@ Handoff record on takeover (both, they carry different content):
 - issue body = who the current owner is — a snapshot of state, per `rules/task/task.md` `Issue body = latest requirements snapshot, not history log`.
 - issue comment = the takeover event and how it came about, per the same file's `Keep current conclusions in the body and link important judgment comments`.
 
-Consequence of additivity: your own account appearing in the Assignees field does not establish that you are the current owner. Current ownership is read from the handoff record, never from the assignee field alone.
+Consequence of additivity: your own account appearing in the Assignees field does not establish that you are the current owner. Current ownership is read from the claim records (claim comment / handoff record), never from the assignee field alone.
 
 Reading the field before an issue is taken — which status and claim record stop the start, and what an assignee of unreadable role calls for — is `rules/operations/main-agent-procedures.md` Branch and label flow, Assignee read.
 
-A new session finding an issue at status `In progress` with no memory of starting is a normal detection signal, not an anomaly. Read the handoff record, determine whether the current owner is you or another actor, and only then judge whether to resume. The Assignees field carries no part of that signal: the parent assigns at delegation, so your own account standing there is the expected state of work that has just been handed to you.
+A new session finding an issue at status `In progress` with no memory of starting is a normal detection signal, not an anomaly. Read the claim records, determine whether the current owner is you or another actor, and only then judge whether to resume. The Assignees field carries no part of that signal: the parent assigns at delegation, so your own account standing there is the expected state of work that has just been handed to you.
 
 </actor-axis-issue-assignee>
 

@@ -160,7 +160,7 @@ A surfaced memo with no readable `review_by` line: write one by estimate, or rev
 A memo labelled `blocked` or at status `In progress` is not closed on the date alone.
 
 Claim: the due list is every session's to read. Claim only the memo about to be reviewed:
-1. Add yourself as assignee and post a one-line claim comment naming the session reviewing it and a lock deadline. That comment is the claim record Branch and label flow Assignee read reads.
+1. Add yourself as assignee and post a one-line claim comment naming the session reviewing it and a lock deadline. That comment is a claim record, read by Branch and label flow, Assignee read.
 2. Just before starting, read the comments back. Another session's claim comment earlier than yours, whose lock deadline has not passed -> withdraw. The earlier claim comment wins.
 3. A claim past its lock deadline may be taken over by another session, with its own claim comment.
 4. After the review, remove the assignee you added. After a takeover, the new claimer confirms the current owner before removing it, and the old claimer does not remove it.

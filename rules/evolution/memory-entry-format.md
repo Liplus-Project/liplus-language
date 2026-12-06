@@ -18,10 +18,11 @@ What memory holds:
 - self-evaluation log (cap = 25 entries, oldest-first deletion → `skills/evolution-self-eval/SKILL.md`)
 - self-evolution observation (post-merge detection cycle, per-entry expire → see Self-Evolution Observation Format below)
 - reference (transient lookup, reconstructible if lost)
+- personal observation, only while NTL is not set up (`rules/operations/main-agent-procedures.md` Memo store): the memo itself, carrying a `review_by: YYYY-MM-DD` line written at creation. Once NTL is set up, it moves to a ticket and leaves memory.
 
 The cluster tally is not among them: it is stored outside memory (`rules/evolution/promotion-judgment.md` Tally). Do not write it back into memory.
 
-Resident criterion: it narrows what the lines above let into memory and admits nothing they exclude. An entry stays in memory only when it bears on judgment in every session. Being feedback does not by itself keep an entry there. An entry that bears only at some moments goes to the memo store (`rules/operations/main-agent-procedures.md` Memo store), and memory keeps only a reference entry pointing to it, naming the moment it is read at. The memo that store hands back to memory is named there, and the resident criterion does not apply to it.
+Resident criterion: it narrows what the lines above let into memory and admits nothing they exclude. An entry stays in memory only when it bears on judgment in every session. Being feedback does not by itself keep an entry there. An entry that bears only at some moments goes to the memo store (`rules/operations/main-agent-procedures.md` Memo store), and memory keeps only a reference entry pointing to it, naming the moment it is read at. The personal-observation entry above is the one entry it does not apply to.
 
 Do not place persistent information in memory. Promote it to one of the Escalation paths below.
 
@@ -132,7 +133,7 @@ Firing condition: 2 weeks since the last consolidate.
 The pass applies the Entry Format maintenance discipline above to the memory set as a whole, in this order:
 
 1. Fold same-kind entries into one (the discipline's `handle duplicates by update`). Delete the folded-away file.
-2. Delete obsolete entries (same discipline).
+2. Delete obsolete entries (same discipline). A personal-observation entry (Scope) past its `review_by` date is obsolete unless re-dated, once, with a one-line reason in the entry.
 3. Rewrite the `MEMORY.md` index to the entries that remain.
 4. Check that every `[[wikilink]]` resolves. For one that does not, decide between writing the entry and dropping the link; leaving it unresolved is neither.
 5. Record the run per the line below.

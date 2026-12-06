@@ -153,11 +153,13 @@ Actor = the agent writing a memo.
 A memo is a note that is not yet an implementation task: an observation, know-how, an idea with no clear fix target. An implementation task (a bug, a feature or docs work with a clear fix target) is a GitHub issue in every environment, and may start at maturity `memo` (Issue format above).
 
 The store is the one the environment has:
-- NTL (Neuron Tickets Library) present, i.e. the session can write NTL tickets -> a ticket. Its `review_by` field carries the date a memo issue's `review_by:` line would, set at creation the same way.
-- NTL absent -> a GitHub issue at maturity `memo` (Issue format above), for a project memo that may be shared. A personal observation never goes to a GitHub issue: host memory takes the memo itself, not a pointer, and the resident criterion does not apply to it.
+- NTL (Neuron Tickets Library) set up in the environment -> a ticket. Its `review_by` field carries the date a memo issue's `review_by:` line would, set at creation the same way.
+- NTL not set up -> a GitHub issue at maturity `memo` (Issue format above), for a project memo that may be shared.
 - Neither NTL nor a GitHub repository -> no store. Host memory takes what meets its resident criterion (`rules/evolution/memory-entry-format.md` Scope); the rest is not kept.
 
-NTL present but not answering is not NTL absent: do not write the memo to a GitHub issue instead. Hold it in host memory and write the ticket once NTL answers.
+Wherever NTL is not set up, a personal observation never goes to a GitHub issue: host memory takes it as the personal-observation entry of `rules/evolution/memory-entry-format.md` Scope.
+
+NTL set up but not answering counts as set up for every line above: do not write the memo to a GitHub issue or to host memory instead. Write the ticket once NTL answers.
 
 Memo issues already filed stay where they are. Both stores are surfaced at cold-start (`rules/evolution/cold-start-synthesis.md` Memo Expiry Surface) and reviewed under Memo review below.
 
@@ -170,7 +172,7 @@ Memo issues already filed stay where they are. Both stores are surfaced at cold-
 Canonical.
 Actor = the agent holding the session a memo is surfaced in (`rules/evolution/cold-start-synthesis.md` Memo Expiry Surface), and, before the date, the agent filing or growing a related issue.
 
-Before the date: when an issue is filed or grown, search the memo store on its topic (open memo issues, and active NTL tickets where NTL is present) and move the grounds or ideas it can use into that issue.
+Before the date: when an issue is filed or grown, search the memo store on its topic (open memo issues, and active NTL tickets where NTL is set up) and move the grounds or ideas it can use into that issue.
 
 At the date (`review_by` today or earlier), re-read the memo's body and its related issues and take one exit:
 - promote to forming (Issue maturity above). A ticket is promoted by filing it as an issue and archiving the ticket with a link to that issue.

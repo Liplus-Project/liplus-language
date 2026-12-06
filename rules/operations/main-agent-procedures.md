@@ -154,7 +154,7 @@ A memo is a note that is not yet an implementation task: an observation, know-ho
 
 The store is the one the environment has:
 - NTL (Neuron Tickets Library) present, i.e. the session can write NTL tickets -> a ticket. Its `review_by` field carries the date a memo issue's `review_by:` line would, set at creation the same way.
-- NTL absent -> a GitHub issue at maturity `memo` (Issue format above), for a project memo that may be shared. A personal observation never goes to a GitHub issue: it goes to host memory.
+- NTL absent -> a GitHub issue at maturity `memo` (Issue format above), for a project memo that may be shared. A personal observation never goes to a GitHub issue: host memory takes the memo itself, not a pointer, and the resident criterion does not apply to it.
 - Neither NTL nor a GitHub repository -> no store. Host memory takes what meets its resident criterion (`rules/evolution/memory-entry-format.md` Scope); the rest is not kept.
 
 NTL present but not answering is not NTL absent: do not write the memo to a GitHub issue instead. Hold it in host memory and write the ticket once NTL answers.

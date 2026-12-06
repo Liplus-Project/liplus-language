@@ -21,7 +21,7 @@ What memory holds:
 
 The cluster tally is not among them: it is stored outside memory (`rules/evolution/promotion-judgment.md` Tally). Do not write it back into memory.
 
-Resident criterion: memory is loaded every session, so an entry stays there only when it bears on judgment in every session. Being feedback does not by itself keep an entry there. An entry that bears only at some moments goes to the memo store (`rules/operations/main-agent-procedures.md` Memo store), and memory keeps only a pointer to it naming the moment it is read at. Where the memo store does not take an entry, that section names what memory takes instead.
+Resident criterion: it narrows what the lines above let into memory and admits nothing they exclude. An entry stays in memory only when it bears on judgment in every session. Being feedback does not by itself keep an entry there. An entry that bears only at some moments goes to the memo store (`rules/operations/main-agent-procedures.md` Memo store), and memory keeps only a reference entry pointing to it, naming the moment it is read at. The memo that store hands back to memory is named there, and the resident criterion does not apply to it.
 
 Do not place persistent information in memory. Promote it to one of the Escalation paths below.
 

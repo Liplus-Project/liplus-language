@@ -517,7 +517,8 @@ Emit-Section 'Cold-start Synthesis (rules/evolution/cold-start-synthesis.md anch
 
 # --- memo expiry surface (outside the diff-only set, every matcher) ---
 # Implements rules/evolution/cold-start-synthesis.md "Memo Expiry Surface"
-# (#2279). Same filter as the bash ports: open `memo` issues of the Li+
+# (#2279, #2292). Two stores, each read whenever present and each silent on its
+# own, as in the bash ports. Memo issues: open `memo` issues of the Li+
 # repository whose `review_by: YYYY-MM-DD` body line is today or earlier, or
 # whose body carries no readable such line; `blocked` and status `In progress`
 # are named on the line. The line read as the date is `review_by: ` + a
@@ -527,6 +528,7 @@ Emit-Section 'Cold-start Synthesis (rules/evolution/cold-start-synthesis.md anch
 # unreviewed memo keeps a byte-identical body. Silent skip on query failure or
 # when nothing is due.
 $memoBody = ''
+$memoParts = @()
 $memoToday = (Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
 $memoRaw = gh api "search/issues?q=repo:$liplusRepo+is:issue+is:open+label:memo&per_page=100" 2>$null
 if ($memoRaw) {
@@ -559,9 +561,50 @@ if ($memoRaw) {
       if ($memoRes.incomplete_results -eq $true -or ($null -ne $memoRes.total_count -and [int]$memoRes.total_count -gt $allCount)) {
         $memoLines += '  (first 100 memo issues scanned; more exist)'
       }
-      $memoBody = "$liplusRepo - memo issues at or past review_by, or without one:`n" + ($memoLines -join "`n") + "`nSurfacing is observation, not auto-action. The review follows`nrules/operations/main-agent-procedures.md Memo review."
+      $memoParts += "$liplusRepo - memo issues at or past review_by, or without one:`n" + ($memoLines -join "`n")
     }
-  } catch { $memoBody = '' }
+  } catch { $memoParts = @() }
+}
+# NTL tickets: active tickets whose `review_by` field is today or earlier, read
+# through the NTL catalogue CLI (`list-tickets --due`, read-only, catalogue
+# fields only), kept in the order the CLI returns. The CLI is `ntlib` on PATH,
+# else the Windows installer's NTL.exe at its default location. An owner on the
+# ticket is its claim, named on the line. A ticket without `review_by` is not
+# read. No CLI, no database, a failing call or nothing due = silent; the memo
+# issue part above is unaffected.
+$ntlCmd = $null
+$ntlArgs = @()
+$ntlib = Get-Command ntlib -CommandType Application, ExternalScript -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($ntlib) { $ntlCmd = $ntlib.Source; $ntlArgs = @('list-tickets') }
+elseif ($env:LOCALAPPDATA) {
+  $ntlExe = Join-Path $env:LOCALAPPDATA 'Programs/Neuron Tickets Library/NTL.exe'
+  if (Test-Path -LiteralPath $ntlExe -PathType Leaf) { $ntlCmd = $ntlExe; $ntlArgs = @('--list-tickets') }
+}
+if ($ntlCmd) {
+  try {
+    $ntlRaw = & $ntlCmd @ntlArgs --due --as-of $memoToday --sort review_by 2>$null
+    if ($ntlRaw) {
+      $ntlRes = ($ntlRaw -join "`n") | ConvertFrom-Json
+      $ntlLines = @()
+      foreach ($t in @($ntlRes.tickets)) {
+        if ($null -eq $t -or -not ($t.ticket_id -is [string]) -or $t.state -cne 'active') { continue }
+        $due = if ($t.review_by -is [string]) { $t.review_by } else { '' }
+        if ($due -cnotmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' -or [string]::CompareOrdinal($due, $memoToday) -gt 0) { continue }
+        $note = "(review_by $due, DUE)"
+        if ($t.owner -is [string] -and $t.owner) { $note += " [claimed by $($t.owner)]" }
+        $ntlLines += "  - $($t.ticket_id) $($t.title) $note"
+      }
+      if ($ntlLines.Count -gt 0) {
+        if ($null -ne $ntlRes.remaining -and [int]$ntlRes.remaining -gt 0) {
+          $ntlLines += "  (first $($ntlLines.Count) due tickets listed; more exist)"
+        }
+        $memoParts += "NTL - memo tickets at or past review_by:`n" + ($ntlLines -join "`n")
+      }
+    }
+  } catch { }
+}
+if ($memoParts.Count -gt 0) {
+  $memoBody = ($memoParts -join "`n") + "`nSurfacing is observation, not auto-action. The review follows`nrules/operations/main-agent-procedures.md Memo review."
 }
 $memoEmitted = $false
 if ($memoBody) {

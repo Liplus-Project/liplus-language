@@ -1551,7 +1551,10 @@ fi
 
 # --- memo expiry surface ---
 # Implements rules/evolution/cold-start-synthesis.md "Memo Expiry Surface"
-# (#2279). Open issues of the Li+ repository labelled `memo` surface when the
+# (#2279, #2292). Two stores are read, each whenever it is present, and each
+# skips silently on its own (#2292): memo issues, and NTL tickets.
+#
+# Memo issues: open issues of the Li+ repository labelled `memo` surface when the
 # `review_by: YYYY-MM-DD` line of their body is today or earlier, or when the
 # body carries no readable such line. `blocked` and status `In progress` are
 # named on the line, since the date alone does not close those.
@@ -1567,8 +1570,9 @@ fi
 # surface it once and suppress it after. Emitted before the non-startup exit,
 # so resume / clear / compact / fork carry it too: a restarted session that
 # reopens the same conversation arrives as `resume`.
-# Silent skip: node absent, query failure, no memo due or without a date.
+# Silent skip: node absent, or neither store has a memo due or without a date.
 MEMO_BODY=""
+MEMO_PARTS=""
 if command -v node >/dev/null 2>&1; then
   MEMO_TODAY=$(date +%Y-%m-%d 2>/dev/null || echo "")
   MEMO_RAW=$(gh api "search/issues?q=repo:$LI_PLUS_REPO_SLUG+is:issue+is:open+label:memo&per_page=100" 2>/dev/null)
@@ -1616,11 +1620,60 @@ if command -v node >/dev/null 2>&1; then
       });
     ' 2>/dev/null)
     if [ -n "$MEMO_LIST" ]; then
-      MEMO_BODY="${LI_PLUS_REPO_SLUG} - memo issues at or past review_by, or without one:
-${MEMO_LIST}
+      MEMO_PARTS="${LI_PLUS_REPO_SLUG} - memo issues at or past review_by, or without one:
+${MEMO_LIST}"
+    fi
+  fi
+  # NTL tickets: active tickets whose `review_by` field is today or earlier,
+  # read through the NTL catalogue CLI (`list-tickets --due`, read-only,
+  # catalogue fields only). The CLI is `ntlib` on PATH, else the Windows
+  # installer's NTL.exe at its default location. An owner on the ticket is
+  # its claim, named on the line. A ticket without `review_by` is not read:
+  # the library holds more than memos. No CLI, no database, a failing call or
+  # nothing due = silent; the memo issue part above is unaffected.
+  NTL_LIST_CMD=()
+  if command -v ntlib >/dev/null 2>&1; then
+    NTL_LIST_CMD=(ntlib list-tickets)
+  elif [ -n "${LOCALAPPDATA:-}" ] && [ -f "$LOCALAPPDATA/Programs/Neuron Tickets Library/NTL.exe" ]; then
+    NTL_LIST_CMD=("$LOCALAPPDATA/Programs/Neuron Tickets Library/NTL.exe" --list-tickets)
+  fi
+  if [ -n "$MEMO_TODAY" ] && [ "${#NTL_LIST_CMD[@]}" -gt 0 ]; then
+    NTL_RAW=$("${NTL_LIST_CMD[@]}" --due --as-of "$MEMO_TODAY" --sort review_by 2>/dev/null)
+    if [ -n "$NTL_RAW" ]; then
+      NTL_LIST=$(printf '%s' "$NTL_RAW" | MEMO_TODAY="$MEMO_TODAY" node -e '
+        let s = "";
+        process.stdin.setEncoding("utf8");
+        process.stdin.on("data", d => s += d).on("end", () => {
+          try {
+            const today = String(process.env.MEMO_TODAY || "");
+            const res = JSON.parse(s);
+            const out = [];
+            for (const t of (Array.isArray(res.tickets) ? res.tickets : [])) {
+              if (!t || typeof t.ticket_id !== "string" || t.state !== "active") continue;
+              const due = typeof t.review_by === "string" ? t.review_by : "";
+              if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(due) || due > today) continue;
+              let note = "(review_by " + due + ", DUE)";
+              if (typeof t.owner === "string" && t.owner) note += " [claimed by " + t.owner + "]";
+              out.push("  - " + t.ticket_id + " " + String(t.title || "") + " " + note);
+            }
+            if (out.length && typeof res.remaining === "number" && res.remaining > 0) {
+              out.push("  (first " + (out.length) + " due tickets listed; more exist)");
+            }
+            if (out.length) process.stdout.write(out.join("\n"));
+          } catch (e) {}
+        });
+      ' 2>/dev/null)
+      if [ -n "$NTL_LIST" ]; then
+        MEMO_PARTS="${MEMO_PARTS:+${MEMO_PARTS}
+}NTL - memo tickets at or past review_by:
+${NTL_LIST}"
+      fi
+    fi
+  fi
+  if [ -n "$MEMO_PARTS" ]; then
+    MEMO_BODY="${MEMO_PARTS}
 Surfacing is observation, not auto-action. The review follows
 rules/operations/main-agent-procedures.md Memo review."
-    fi
   fi
 fi
 

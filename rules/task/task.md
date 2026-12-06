@@ -30,9 +30,9 @@ Issue body = judgment record (what was decided). Dialogue message = history (how
 
 #### Issue Management
 
-Create issue when: bug found, spec gap found, task split needed, dialogue yields durable work memo, or Li+ spec improvement noticed during dialogue.
-Li+ spec improvement issue threshold = same as memory-level observation. Use memo label.
-Create issue when topic becomes durable work unit or should survive session.
+Create issue when: bug found, spec gap found, task split needed, or Li+ spec improvement with a clear fix target noticed during dialogue.
+Create issue when topic becomes durable work unit.
+A topic that should survive the session without being a work unit yet (a durable work memo, a Li+ spec improvement with no clear fix target) goes to the memo store (`rules/operations/main-agent-procedures.md` Memo store), at the same threshold as a memory-level observation.
 Human does not need to say "make issue" or equivalent trigger phrase.
 Update issue when: accepted requirements changed, maturity changed, task split needed.
 Close issue when: implementation done, CI pass, released | user confirms working.

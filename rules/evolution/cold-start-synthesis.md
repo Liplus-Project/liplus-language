@@ -102,7 +102,9 @@ Surfacing is observation, not auto-action. The pass itself follows `rules/evolut
 
 ## Memo Expiry Surface
 
-Open issues of the Li+ repository at maturity `memo` are surfaced at cold-start when their `review_by` date (`rules/operations/main-agent-procedures.md` Issue format) is today or earlier -> surface as "memo expiry due". A memo with no readable `review_by` line is surfaced in the same pass, as having none. A memo labelled `blocked` or at status `In progress` is surfaced with that state named.
+Memos in the memo store (`rules/operations/main-agent-procedures.md` Memo store) are surfaced at cold-start when their `review_by` date is today or earlier -> surface as "memo expiry due". Each store is read whenever it is present, both in the same pass:
+- memo issues = open issues of the Li+ repository at maturity `memo`, dated by their `review_by` line (`rules/operations/main-agent-procedures.md` Issue format). A memo issue with no readable `review_by` line is surfaced as having none. One labelled `blocked` or at status `In progress` is surfaced with that state named.
+- NTL tickets = active tickets, dated by their `review_by` field. A ticket with an owner is surfaced with the owner named. A ticket with no `review_by` is not surfaced: the library holds more than memos.
 
 A memo is re-surfaced every session until its review takes an exit or the extension.
 

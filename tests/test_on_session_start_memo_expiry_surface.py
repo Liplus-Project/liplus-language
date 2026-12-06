@@ -17,6 +17,14 @@ do not match the banner wording or line order.
 
 `gh` is a stub that answers the memo search with a fixture response and
 returns nothing for every other call, so the run stays offline.
+
+Issue #2292 layers a second store on the same surface: NTL tickets, read
+through the NTL catalogue CLI (`ntlib list-tickets --due`, or the Windows
+installer's `NTL.exe --list-tickets`). `ntlib` is a stub that answers with a
+fixture catalogue, and `LOCALAPPDATA` points into the fixture, so no NTL
+installed on the host is read. The ticket assertions read which ticket ids
+surfaced and which state words each line carries (`DUE`, the claim owner); the
+memo issue assertions above them are unchanged with tickets present or absent.
 """
 
 from __future__ import annotations
@@ -24,6 +32,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import sys
 import unittest
 
@@ -70,11 +79,102 @@ MIXED_ITEMS = [
 ]
 
 
+def ticket(number: int, review_by: str | None, state: str = "active", owner: str | None = None) -> dict:
+    return {
+        "ticket_id": f"NTL-{number}",
+        "title": f"Ticket {number}",
+        "state": state,
+        "review_by": review_by,
+        "owner": owner,
+    }
+
+
+def catalogue(tickets: list[dict], remaining: int = 0) -> dict:
+    """Shape of `ntlib list-tickets` output (NTL v0.5.0 `TicketBoard.list`)."""
+    return {
+        "database": "/fixture/knowledge.db",
+        "database_source": "default",
+        "next_page": 2 if remaining else None,
+        "page": 1,
+        "page_size": 20,
+        "remaining": remaining,
+        "tickets": tickets,
+    }
+
+
+MIXED_TICKETS = [
+    ticket(1, iso(-2)),                          # past -> DUE
+    ticket(2, iso(0)),                           # today -> DUE
+    ticket(3, iso(-1), owner="seat-a"),          # claimed -> DUE, owner named
+    ticket(4, iso(4)),                           # future -> silent (defensive)
+    ticket(5, iso(-1), state="archived"),        # archived -> silent
+    ticket(6, None),                             # no review_by -> not a memo
+]
+
+
 class MemoWorkspace(Workspace):
     def __init__(self) -> None:
         super().__init__()
         self.response = self.root / "memo-search.json"
+        self.tickets = self.root / "ntl-tickets.json"
+        self.ticket_args = self.root / "ntl-args.txt"
+        self.localappdata = self.root / "localappdata"
+        self.localappdata.mkdir()
         self._write_memo_gh_stub()
+        self._write_ntlib_stub()
+
+    def run(self, adapter: str, matcher: str = "startup", extra_env: dict[str, str] | None = None) -> str:
+        env = {"LOCALAPPDATA": str(self.localappdata)}
+        env.update(extra_env or {})
+        return super().run(adapter, matcher, env)
+
+    def set_tickets(self, payload: dict | str | None) -> None:
+        if payload is None:
+            if self.tickets.exists():
+                self.tickets.unlink()
+            return
+        text = payload if isinstance(payload, str) else json.dumps(payload)
+        self.tickets.write_text(text, encoding="utf-8")
+
+    def remove_ntlib(self) -> None:
+        for name in ("ntlib", "ntlib.cmd"):
+            (self.stub_bin / name).unlink()
+
+    def install_ntl_exe(self) -> None:
+        """A stand-in for the installer's NTL.exe, answering `--list-tickets`."""
+        target = self.localappdata / "Programs" / "Neuron Tickets Library" / "NTL.exe"
+        target.parent.mkdir(parents=True)
+        target.write_text(
+            "#!/bin/sh\n"
+            f'[ "$1" = --list-tickets ] && [ -f "{posix_path(self.tickets)}" ] && cat "{posix_path(self.tickets)}"\n'
+            "exit 0\n",
+            encoding="utf-8",
+        )
+        os.chmod(target, 0o755)
+
+    def _write_ntlib_stub(self) -> None:
+        stub_py = self.stub_bin / "ntlib_stub.py"
+        stub_py.write_text(
+            "import sys\n"
+            "from pathlib import Path\n"
+            f"tickets = Path({str(self.tickets)!r})\n"
+            f"Path({str(self.ticket_args)!r}).write_text(chr(10).join(sys.argv[1:]), encoding='utf-8')\n"
+            "if sys.argv[1:2] == ['list-tickets'] and tickets.is_file():\n"
+            "    sys.stdout.write(tickets.read_text(encoding='utf-8'))\n",
+            encoding="utf-8",
+        )
+        unix_stub = self.stub_bin / "ntlib"
+        unix_stub.write_text(
+            "#!/bin/sh\n"
+            f'printf \'%s\\n\' "$@" > "{posix_path(self.ticket_args)}"\n'
+            f'[ "$1" = list-tickets ] && [ -f "{posix_path(self.tickets)}" ] && cat "{posix_path(self.tickets)}"\n'
+            "exit 0\n",
+            encoding="utf-8",
+        )
+        os.chmod(unix_stub, 0o755)
+        (self.stub_bin / "ntlib.cmd").write_text(
+            f'@"{sys.executable}" "{stub_py}" %*\r\n', encoding="ascii"
+        )
 
     def set_response(self, payload: dict | None) -> None:
         if payload is None:
@@ -125,6 +225,18 @@ def surfaced(body: str | None) -> dict[int, str]:
         match = _LINE_RE.search(line)
         if match and line.strip().startswith("-"):
             result[int(match.group(1))] = match.group(2)
+    return result
+
+
+_TICKET_RE = re.compile(r"\b(NTL-\d+)\b(.*)$")
+
+
+def surfaced_tickets(body: str | None) -> dict[str, str]:
+    result: dict[str, str] = {}
+    for line in (body or "").split("\n"):
+        match = _TICKET_RE.search(line)
+        if match and line.strip().startswith("-"):
+            result[match.group(1)] = match.group(2)
     return result
 
 
@@ -213,6 +325,118 @@ class MemoExpirySurfaceTest(unittest.TestCase):
                 second = ws.run(adapter)
                 self.assertIn(201, surfaced(memo_section(second)))
                 self.assertNotIn(NO_NEW_MATERIAL, second)
+
+
+class MemoTicketSurfaceTest(unittest.TestCase):
+    """NTL tickets on the memo expiry surface (#2292)."""
+
+    def new_workspace(self) -> MemoWorkspace:
+        ws = MemoWorkspace()
+        self.addCleanup(ws.cleanup)
+        return ws
+
+    def require_node(self, adapter: str) -> None:
+        MemoExpirySurfaceTest.require_node(self, adapter)  # type: ignore[arg-type]
+
+    def test_due_tickets_surface_beside_memo_issues(self) -> None:
+        for adapter in ADAPTERS:
+            with self.subTest(adapter=adapter):
+                self.require_node(adapter)
+                ws = self.new_workspace()
+                ws.set_response(search_response(MIXED_ITEMS))
+                ws.set_tickets(catalogue(MIXED_TICKETS))
+                body = memo_section(ws.run(adapter))
+                tickets = surfaced_tickets(body)
+                self.assertEqual(set(tickets), {"NTL-1", "NTL-2", "NTL-3"}, body)
+                for due in tickets.values():
+                    self.assertIn("DUE", due, body)
+                self.assertIn("seat-a", tickets["NTL-3"], body)
+                self.assertNotIn("seat-a", tickets["NTL-1"], body)
+                self.assertNotIn("more exist", body or "")
+                self.assertEqual(
+                    set(surfaced(body)), {201, 202, 204, 205, 206, 207, 209, 210}, body
+                )
+
+    def test_cli_reads_due_tickets_as_of_today(self) -> None:
+        for adapter in ADAPTERS:
+            with self.subTest(adapter=adapter):
+                self.require_node(adapter)
+                ws = self.new_workspace()
+                ws.set_tickets(catalogue([ticket(1, iso(-1))]))
+                ws.run(adapter)
+                args = ws.ticket_args.read_text(encoding="utf-8").split()
+                self.assertEqual(args[0], "list-tickets", args)
+                self.assertIn("--due", args)
+                self.assertEqual(args[args.index("--as-of") + 1], iso(0), args)
+
+    def test_tickets_alone_surface_on_every_matcher(self) -> None:
+        matchers = {
+            "claude_sh": ("startup", "resume"),
+            "codex_sh": ("startup", "resume"),
+            "codex_ps1": ("startup", "resume"),
+        }
+        for adapter in ADAPTERS:
+            self.require_node(adapter)
+            ws = self.new_workspace()
+            ws.set_response(None)
+            ws.set_tickets(catalogue([ticket(7, iso(-1))]))
+            for matcher in matchers[adapter]:
+                with self.subTest(adapter=adapter, matcher=matcher):
+                    body = memo_section(ws.run(adapter, matcher))
+                    self.assertEqual(set(surfaced_tickets(body)), {"NTL-7"}, body)
+                    self.assertEqual(surfaced(body), {}, body)
+
+    def test_more_tickets_are_noted(self) -> None:
+        for adapter in ADAPTERS:
+            with self.subTest(adapter=adapter):
+                self.require_node(adapter)
+                ws = self.new_workspace()
+                ws.set_tickets(catalogue([ticket(1, iso(-1))], remaining=3))
+                self.assertIn("more exist", memo_section(ws.run(adapter)) or "")
+
+    def test_failing_ticket_cli_leaves_memo_issues(self) -> None:
+        for adapter in ADAPTERS:
+            for payload in ("not json", catalogue([])):
+                with self.subTest(adapter=adapter, payload=payload if isinstance(payload, str) else "empty"):
+                    self.require_node(adapter)
+                    ws = self.new_workspace()
+                    ws.set_response(search_response(MIXED_ITEMS))
+                    ws.set_tickets(payload)
+                    body = memo_section(ws.run(adapter))
+                    self.assertEqual(surfaced_tickets(body), {}, body)
+                    self.assertIn(201, surfaced(body), body)
+                    ws.set_response(None)
+                    self.assertIsNone(memo_section(ws.run(adapter)))
+
+    def test_no_ntl_installed_leaves_memo_issues(self) -> None:
+        if shutil.which("ntlib"):
+            self.skipTest("an ntlib on this host's PATH would be read")
+        for adapter in ADAPTERS:
+            with self.subTest(adapter=adapter):
+                self.require_node(adapter)
+                ws = self.new_workspace()
+                ws.remove_ntlib()
+                ws.set_response(search_response(MIXED_ITEMS))
+                body = memo_section(ws.run(adapter))
+                self.assertEqual(surfaced_tickets(body), {}, body)
+                self.assertEqual(
+                    set(surfaced(body)), {201, 202, 204, 205, 206, 207, 209, 210}, body
+                )
+
+    def test_installer_location_is_read(self) -> None:
+        if os.name == "nt":
+            self.skipTest("the stand-in NTL.exe is a script; Windows runs only real executables")
+        if shutil.which("ntlib"):
+            self.skipTest("an ntlib on this host's PATH would be read first")
+        for adapter in ADAPTERS:
+            with self.subTest(adapter=adapter):
+                self.require_node(adapter)
+                ws = self.new_workspace()
+                ws.remove_ntlib()
+                ws.install_ntl_exe()
+                ws.set_tickets(catalogue([ticket(8, iso(-1))]))
+                body = memo_section(ws.run(adapter))
+                self.assertEqual(set(surfaced_tickets(body)), {"NTL-8"}, body)
 
 
 if __name__ == "__main__":

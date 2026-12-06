@@ -11,14 +11,14 @@ jobs:
   governance:
     runs-on: ubuntu-latest
     permissions:
-      issues: write
-      pull-requests: write
-      contents: write
+      contents: read
 
     steps:
       - name: Checkout
         if: github.event_name != 'issues'
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Validate Commit Message
         if: "github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'Merge ')"

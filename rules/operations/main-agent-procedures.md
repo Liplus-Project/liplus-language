@@ -157,9 +157,9 @@ The store is the one the environment has:
 - NTL not set up -> a GitHub issue at maturity `memo` (Issue format above), for a project memo that may be shared.
 - Neither NTL nor a GitHub repository -> no store. Host memory takes what meets its resident criterion (`rules/evolution/memory-entry-format.md` Scope); the rest is not kept.
 
-Wherever NTL is not set up, a personal observation never goes to a GitHub issue: host memory takes it as the personal-observation entry of `rules/evolution/memory-entry-format.md` Scope.
+Wherever NTL is not set up, a personal observation never goes to a GitHub issue: host memory takes it as the held-memo entry of `rules/evolution/memory-entry-format.md` Scope.
 
-NTL set up but not answering counts as set up for every line above: do not write the memo to a GitHub issue or to host memory instead. Write the ticket once NTL answers.
+NTL set up but not answering counts as set up for every line above: do not write the memo to a GitHub issue instead. Host memory holds it as the held-memo entry of `rules/evolution/memory-entry-format.md` Scope. The first memo write or memory consolidate pass that finds NTL answering writes the held memos to tickets and deletes them from memory.
 
 Memo issues already filed stay where they are. Both stores are surfaced at cold-start (`rules/evolution/cold-start-synthesis.md` Memo Expiry Surface) and reviewed under Memo review below.
 

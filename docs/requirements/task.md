@@ -16,11 +16,14 @@
 - **R-8 委任先の役割と負荷** — 委任先の役割はエージェント定義ではなく委任プロンプトで渡す。モデルと思考量は、委任のたびに作業の中身から親が選ぶ。
 - **R-9 レビュー判断** — どの実行モードでも、AI のセルフレビューを通ってからマージへ進む。判断の材料は issue 本文・PR の差分・CI の結果に加え、ブレーキが走ったときはその指摘と裁定、人間がレビューしたときはレビュー本文と行コメントのすべてとする。
 - **R-10 閉じ方** — issue は、実装が CI を通って PR がマージされたときに閉じる。PR だけでは満たせない完了条件（本番の状態、実機での動作、人間の確認など）が本文にあるときは、それが満たされるまで開けておく。PR を出さずに見送るときは、理由と、分かれば再検討の条件を issue に残す。
+- **R-11 委任先の待ち方** — 委任先は、自分が始めた CI や長い処理の完了を自分のターンの中で待ち、裏で走らせたままターンを閉じない。親は「委任先のターンが終わったか」と「成果（PR・commit・CI の結果）がそろったか」を別々に確かめ、そろっていなければ同じ委任先に続きを頼む。
+- **R-12 ブレーキ指摘の裁定** — 自己進化 PR のブレーキが出した指摘は、その PR を実装したサブエージェントが文脈を保ったまま再開されて裁き、受け入れるか退けるかと理由を PR のコメントに残す。親は指摘を裁かない。再開されたサブエージェントはセルフレビューもマージも行わない。再開先が無いとき（ホストに再開の仕組みが無い、親が委任先の id を持たない）は、新しく起こしたサブエージェントが issue・PR・コメントの記録から状況を組み立て直して裁き、裁定は親へ移らない。
+- **R-13 委任プロンプトの言語** — 委任プロンプトは、issue・PR・commit のタイトルを ASCII 英語に、本文を各成果物の言語契約に従わせる指示を持つ。本文の言語は親が委任先を起こす前に解決し、その回の値としてプロンプトで名指す。名指した値は、委任先が編集するファイルにも Li+ の source にも書き込まない。
 
 ## 適用範囲
 
 - Li+ を適用したエージェントが GitHub のリポジトリ（Li+ 本体とユーザーリポジトリ）で行う作業。
-- サブエージェントを起こせないホストでは親が直接実行する。そのとき R-7・R-8 の分担は適用されず、ほかの要求はそのまま適用される。
+- サブエージェントを起こせないホストでは親が直接実行する。そのとき R-7・R-8・R-11〜R-13 の分担は適用されず、ほかの要求はそのまま適用される。
 - issue の書き方・成熟度の上げ方・マイルストーン・メモの置き場の細部は Operations の要求にあたる。
 
 ## 合格条件
@@ -38,6 +41,10 @@
 - **R-9** — マージされた PR に、マージ前のセルフレビュー記録が残っている。
   - 失敗時: セルフレビューが通らなければ修正して commit し直し、CI からやり直す。
 - **R-10** — PR のマージで issue が閉じる。PR だけでは満たせない完了条件が残る issue は、マージ後に開き直されて、条件が満たされるまで開いている。PR なしで閉じた issue に見送りの理由が書かれている。
+- **R-11** — 委任先の完了が親に届いた時点で、PR と CI の結果がそろっている。
+  - 失敗時: そろわないまま完了が届いたら、親が同じ委任先に続きを頼み、委任先がそろえてから報告し直す。
+- **R-12** — ブレーキが走った PR で、各指摘に実装したサブエージェントの受入・却下と理由のコメントがあり、そのサブエージェントによるセルフレビュー記録とマージが無い。
+- **R-13** — 委任プロンプトに本文の言語が名指されている。Li+ の source に、解決後の言語名がワークスペースの値として書かれていない。
 
 ## 確認方法
 
@@ -53,6 +60,9 @@ CI は `.github/workflows/liplus-ci.yml`（Liplus Governance CI）で、テス�
 - **R-8** — `tests/test_implementer_agent_contract.py` 「test_claude_agent_is_named_by_effort_not_role」「test_claude_definition_pins_no_model」「test_every_effort_named_file_pins_only_its_own_effort」「test_claude_definition_carries_no_role_fragment」「test_the_role_literal_lives_in_the_prompt_skill」「test_the_selection_is_the_parents_and_no_role_fixes_it」、`tests/test_codex_subagent_context_contract.py` 「test_adapter_and_docs_encode_the_complete_contract」。いずれも定義ファイルとプロンプト側の記述を検査するもので、実際の委任の振る舞いは観測しない。
 - **R-9** — 運用での観測: マージ済み PR のレビュー一覧（`gh pr view <番号> --json reviews`）にセルフレビューの記録がある。
 - **R-10** — 未。
+- **R-11** — 未。
+- **R-12** — 未。
+- **R-13** — 未。
 
 ## 実現
 
@@ -60,7 +70,9 @@ CI は `.github/workflows/liplus-ci.yml`（Liplus Governance CI）で、テス�
 - [rules/operations/main-agent-procedures.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/main-agent-procedures.md) — issue の書式・成熟度、親子構造と範囲の確認、PR レビュー
 - [skills/task-sub-issue/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/task-sub-issue/SKILL.md) — 子 issue の分け方、並行の判断、範囲確認の形、誤った PR 分割からの戻し方
 - [skills/task-subagent-delegation/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/task-subagent-delegation/SKILL.md) — 委任と親・サブエージェントの分担
-- [skills/task-subagent-prompt/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/task-subagent-prompt/SKILL.md) — 委任プロンプトと委任先の役割
+- [skills/task-subagent-prompt/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/task-subagent-prompt/SKILL.md) — 委任プロンプトと委任先の役割、委任先の待ち方、再開時の権限境界と再開先が無いときの組み立て直し、成果物の言語
+- [adapter/claude/CLAUDE.md](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/claude/CLAUDE.md) / [adapter/codex/AGENTS.md](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/codex/AGENTS.md) — 委任先の完了を受けた親の確認と、委任先を再開する仕組み
+- [rules/evolution/initiator-autonomy.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/evolution/initiator-autonomy.md) — ブレーキの位置と、指摘を裁く者
 - [skills/task-subagent-spawn/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/task-subagent-spawn/SKILL.md) — モデルと思考量の選び方、同時に動かす数の上限
 - [skills/task-subagent-state-labels/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/task-subagent-state-labels/SKILL.md) — サブエージェント側のステータスとラベルの付け替え
 - [skills/task-pr-review-judgment/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/task-pr-review-judgment/SKILL.md) — PR レビューの判断

@@ -44,7 +44,7 @@
 #   contract).
 export PATH="$HOME/.local/bin:$PATH"
 PROJECT_ROOT="${CLAUDE_PROJECT_DIR:-.}"
-LIPLUS_DIR="$PROJECT_ROOT/liplus-language"
+# LIPLUS_DIR is set below, after the target repository resolution (#2250).
 # COLDSTART_MD / DECISION_STRUCTURE are set below, after the ref-pinned
 # source extraction (#1982) — they read against SOURCE_ROOT, not LIPLUS_DIR.
 STATE_DIR="$PROJECT_ROOT/.claude/state"
@@ -176,6 +176,9 @@ if [ -f "$CONFIG_FILE" ]; then
 fi
 LI_PLUS_REPO_OWNER="${LI_PLUS_REPO_SLUG%%/*}"
 LI_PLUS_REPO_NAME="${LI_PLUS_REPO_SLUG#*/}"
+# Clone directory (#2250): Li+update.md Phase 3.2 clone mode names the clone
+# after the LI_PLUS_REPO repository name, so a fork named otherwise is found.
+LIPLUS_DIR="$PROJECT_ROOT/$LI_PLUS_REPO_NAME"
 
 # Guard: if liplus-language source is not resolved yet (e.g. pre-bootstrap), exit silently
 # AFTER emitting the gh install failure/guidance marker if applicable.

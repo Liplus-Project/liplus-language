@@ -84,7 +84,7 @@ if ($payload -and $payload.cwd) { $projectRoot = $payload.cwd }
 if (-not $projectRoot -and $env:CODEX_PROJECT_DIR) { $projectRoot = $env:CODEX_PROJECT_DIR }
 if (-not $projectRoot) { $projectRoot = (Get-Location).Path }
 
-$liplusDir       = Join-Path $projectRoot 'liplus-language'
+# $liplusDir is set after the target repository resolution below (#2250).
 # $coldstartMd / $decisionStruct are set below, after the ref-pinned source
 # extraction (#1982) — they read against $sourceRoot, not $liplusDir.
 $stateDir        = Join-Path $projectRoot '.codex/state'
@@ -147,13 +147,15 @@ if (Test-Path -LiteralPath $configFile) {
 }
 $liplusRepoOwner = $liplusRepo.Split('/')[0]
 $liplusRepoName = $liplusRepo.Split('/')[1]
+# Clone directory (#2250), mirrors the claude port.
+$liplusDir = Join-Path $projectRoot $liplusRepoName
 
 # ---------- guard: liplus source not resolved yet (pre-bootstrap) ----------
 # api mode holds no clone by design, so a missing clone is not "unresolved" there.
 if ($liplusMode -cne 'api' -and -not (Test-Path -LiteralPath $liplusDir)) {
   Emit '━━━ Li+ update status ━━━'
   Emit 'LI_PLUS_UPDATE_STATUS=needed reason=liplus-source-unresolved'
-  Emit 'liplus-language clone not found under workspace root. Run the Li+config / Li+update walkthrough.'
+  Emit "$liplusRepoName clone not found under workspace root. Run the Li+config / Li+update walkthrough."
   Emit '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
   Flush-Json
   exit 0

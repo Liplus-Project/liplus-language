@@ -24,7 +24,7 @@ Keep current conclusions in the body and link important judgment comments. Recor
 
 #### Source of Truth
 
-Issue is internal TODO = assignee manages without waiting for instruction.
+Issue is internal TODO = whoever is doing the work on it (`rules/operations/main-agent-procedures.md` Branch and label flow, Assignee read, Who is doing the work) manages it without waiting for instruction.
 Independent judgment redirect: primary externalization destination = issue.
 Issue body = judgment record (what was decided). Dialogue message = history (how the decision emerged). Do not transcribe dialogue messages into issue body.
 

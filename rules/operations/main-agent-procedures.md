@@ -420,7 +420,7 @@ Stop immediately when:
 human says wait or stop or matte.
 
 Always confirm before:
-release create (version type and target tag) (after CD check passes)
+release create (version type and target tag) (after the CD check and the pre-publish real-device check pass)
 branch delete (when linked issue may close)
 force push
 Mode-dependent confirm (trigger mode only): issue selection, issue execution start.

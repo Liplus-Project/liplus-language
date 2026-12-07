@@ -1,6 +1,6 @@
 ---
 name: operations-on-release-state
-description: Invoke when a release state flag (prerelease or latest) is about to be set or changed on a GitHub release / a Latest anchor flip is being executed after its human go-sign / a prerelease is about to be promoted to stable / several existing releases need their state normalized in bulk / subagent capability is unavailable and the parent is executing operations directly. Provides the release state rule and the Latest flip procedure.
+description: Invoke when a release state flag (prerelease or latest) is about to be set or changed on a GitHub release / a Latest flip on an existing release is being executed after its human go-sign / a prerelease is about to be promoted to stable / several existing releases need their state normalized in bulk / subagent capability is unavailable and the parent is executing operations directly. Provides the release state rule and the Latest flip procedure.
 layer: L4-operations
 ---
 
@@ -10,11 +10,12 @@ layer: L4-operations
 
 Independent axis from version type. Version type criteria (patch / minor / major) live in `rules/operations/release-version-rule.md` (always-on) and are not restated here.
 
-default = no state flag. prerelease=false, latest=false. This is the AI `gh release create` default for any version type.
-prerelease = AI option. Apply only when an explicit test period is wanted. Tag name is final-form; do not append alpha.N / rc.N / -pre suffix. Promotion = strip flag (`gh release edit {tag} --prerelease=false`), keep the same tag.
-latest = human-only. Real-device verification gate. Human flips via `gh release edit {tag} --latest=true`. Independent of version type: patch / minor / major all gate on the same real-device check.
+default = latest=true, prerelease=false. A release is created as Latest once the real-device check of the artifact it distributes has passed (`skills/operations-on-release/SKILL.md` Canonical Release Creation Command, Real-device check (pre-publish)), for any version type.
+prerelease = AI option. Apply only when an explicit test period is wanted, created with `--prerelease --latest=false`. Tag name is final-form; do not append alpha.N / rc.N / -pre suffix. Promotion = strip flag (`gh release edit {tag} --prerelease=false --latest=true`), keep the same tag.
+latest on an existing release = human-only. Moving Latest to a release other than the one being created (a release whose check passed after its create, or back to an earlier release) is a Latest flip: `gh release edit {tag} --latest=true`.
+Every `gh release edit` passes `--latest` explicitly (`skills/operations-on-release/SKILL.md` Canonical Release Creation Command).
 
-**Authority axis**: "human-only" / "human flips via ..." refers to decision authority, not execution authority — human decides, AI executes `gh release edit ... --latest=true` after explicit go-sign. See `rules/operations/execution-mode.md` human judgment gate for the full gate list and axis definition.
+**Authority axis**: "human-only" refers to decision authority, not execution authority — human decides, AI executes `gh release edit ... --latest=true` after explicit go-sign. See `rules/operations/execution-mode.md` human judgment gate for the full gate list and axis definition.
 
 </release-state-rule>
 
@@ -22,40 +23,29 @@ latest = human-only. Real-device verification gate. Human flips via `gh release 
 
 # Latest Anchor Requirement
 
-The repository must always hold at least one explicit Latest release (`make_latest=true`). This release is the Latest anchor.
-When the anchor is absent, `--latest=false` on a new release is overridden by the legacy default and the new release is promoted to Latest against intent.
+The repository must always hold one explicit Latest release (`make_latest=true`): the newest release whose real-device check passed. This release is the Latest anchor.
+When the anchor is absent, `--latest=false` on a release is overridden by the legacy default and that release is promoted to Latest against intent.
 Treat the anchor as repo-wide persistent state, not a per-release attribute.
-
-This is why `skills/operations-on-release/SKILL.md` Canonical Release Creation Command passes `--latest=false` explicitly.
 
 </latest-anchor-requirement>
 
-<anchor-flip-procedure-human-after-real-device-verification>
+<latest-flip-procedure-human-go-sign>
 
-# Anchor Flip Procedure (human, after real-device verification)
+# Latest Flip Procedure (human go-sign)
 
 ```
-gh release edit {new_tag} --repo {owner}/{repo} --latest=true
+gh release edit {tag} --repo {owner}/{repo} --latest=true
 ```
 
-GitHub enforces a single Latest per repo, so the previous anchor automatically loses its Latest badge and transitions to the default (no-state) form. The new release becomes the Latest anchor.
+GitHub enforces a single Latest per repo, so the previous anchor automatically loses its Latest badge. The flipped release becomes the Latest anchor.
 Tag names remain unchanged across the flip; only the Latest state moves.
 
-</anchor-flip-procedure-human-after-real-device-verification>
-
-<bootstrap-transient-state>
-
-# Bootstrap / Transient State
-
-For the first non-prerelease release of a repository, or whenever the anchor is lost, GitHub temporarily promotes the newest release to Latest via the legacy auto-pick. This transient Latest state is resolved the moment a human sets an explicit Latest anchor (one-Latest-only constraint performs the natural transition).
-Do not treat this transient Latest as an AI-authored state; it is a platform-side default, not a governance decision.
-
-</bootstrap-transient-state>
+</latest-flip-procedure-human-go-sign>
 
 <bulk-state-normalization>
 
 # Bulk State Normalization
 
-To normalize multiple existing releases to the no-state default, first pin one release as the anchor with `--latest=true`, then PATCH the remaining releases with `--latest=false`. Reversing the order leaves the repo anchorless, so `--latest=false` is silently overridden by the legacy default and one of the target releases ends up Latest again.
+To normalize multiple existing releases to the no-state form, first pin one release as the anchor with `--latest=true`, then PATCH the remaining releases with `--latest=false`. Reversing the order leaves the repo anchorless, so `--latest=false` is silently overridden by the legacy default and one of the target releases ends up Latest again.
 
 </bulk-state-normalization>

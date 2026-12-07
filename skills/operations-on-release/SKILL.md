@@ -1,6 +1,6 @@
 ---
 name: operations-on-release
-description: Invoke when a pre-create CD check is about to run / a release is about to be created after its human confirmation / a release tag or title must be resolved against project convention / subagent capability is unavailable and the parent is executing operations directly. Provides the release create procedure.
+description: Invoke when a pre-create CD check or pre-publish real-device check is about to run / a release is about to be created after its human confirmation / `gh release edit` is about to run on any release / a release tag or title must be resolved against project convention / subagent capability is unavailable and the parent is executing operations directly. Provides the release create procedure.
 layer: L4-operations
 ---
 
@@ -13,12 +13,16 @@ gh release create {tag} \
   --target main \
   --title {version} \
   --generate-notes \
-  --latest=false
+  --latest=true
 ```
 
 Release body = GitHub generated release notes (`--generate-notes`). Do not pass an empty body via `--notes ""`.
 
-`--latest=false` must be passed explicitly. Omitting the flag makes gh CLI fall back to its default `legacy` behavior (semver + date auto-pick), which promotes the new release to Latest and silently demotes the existing Latest anchor.
+The release is created as Latest, and `--latest=true` is passed explicitly. Precondition = Real-device check (pre-publish) below has passed on the artifact this release distributes. No check passed -> no release.
+
+The Latest set at create is part of release create and its go-sign, not a separate Latest flip (`rules/operations/execution-mode.md` human judgment gate).
+
+Every `gh release edit` on a release, a notes or title edit included, passes `--latest` explicitly: `--latest=true` on the release that is Latest, `--latest=false` on any other.
 
 </canonical-release-creation-command-ai>
 
@@ -62,6 +66,19 @@ Check project docs/ or CI/CD config for convention before creating release.
   CD pass = proceed. CD fail = escalate to human (do not release).
 
 </release-checks-pre-create>
+
+<real-device-check-pre-publish>
+
+## Real-device check (pre-publish)
+
+Before create, check on a real device the same artifact the release will distribute, built from the candidate commit:
+- tag-distributed source (Li+ language: the CD-created build tag) = a seat updates to that tag (`LI_PLUS_CHANNEL=tag`) and runs on it.
+- installer = build the installer from the candidate commit, run it on the real device, and attach that same file to the release.
+- service published by CD (MCP server, webhook receiver) = run the candidate commit, confirm the connection and a representative operation; publish through the existing CD.
+
+Pass = proceed to the human confirmation of release create. Fail = do not release; report to human.
+
+</real-device-check-pre-publish>
 
 <release-create>
 

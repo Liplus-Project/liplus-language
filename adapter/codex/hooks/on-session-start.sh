@@ -85,7 +85,7 @@ if [ -n "$HOOK_INPUT" ] && command -v node >/dev/null 2>&1; then
 fi
 [ -n "$PROJECT_ROOT" ] || PROJECT_ROOT="${CODEX_PROJECT_DIR:-$PWD}"
 
-LIPLUS_DIR="$PROJECT_ROOT/liplus-language"
+# LIPLUS_DIR is set after the target repository resolution below (#2250).
 STATE_DIR="$PROJECT_ROOT/.codex/state"
 STATE_FILE="$STATE_DIR/last-cold-start-emit.json"
 ADAPTER_FILE="$PROJECT_ROOT/AGENTS.md"
@@ -163,13 +163,15 @@ if [ -f "$CONFIG_FILE" ]; then
 fi
 LI_PLUS_REPO_OWNER="${LI_PLUS_REPO_SLUG%%/*}"
 LI_PLUS_REPO_NAME="${LI_PLUS_REPO_SLUG#*/}"
+# Clone directory (#2250), mirrors the claude port.
+LIPLUS_DIR="$PROJECT_ROOT/$LI_PLUS_REPO_NAME"
 
 # --- guard: liplus source not resolved yet ---
 # api mode holds no clone by design, so a missing clone is not "unresolved" there.
 if [ "$LI_PLUS_MODE_VAL" != "api" ] && [ ! -d "$LIPLUS_DIR" ]; then
   emit "━━━ Li+ update status ━━━"
   emit "LI_PLUS_UPDATE_STATUS=needed reason=liplus-source-unresolved"
-  emit "liplus-language clone not found under workspace root. Run the Li+config / Li+update walkthrough."
+  emit "${LI_PLUS_REPO_NAME} clone not found under workspace root. Run the Li+config / Li+update walkthrough."
   emit "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
   flush_json
   exit 0

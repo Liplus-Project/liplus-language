@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import sys
 import unittest
@@ -124,8 +125,20 @@ class TargetRepoWorkspace(Workspace):
             f'@"{sys.executable}" "{stub_py}" %*\r\n', encoding="ascii"
         )
 
-    def configure(self, repo_line: str | None, channel: str = "release", mode: str = "clone") -> None:
+    def configure(
+        self,
+        repo_line: str | None,
+        channel: str = "release",
+        mode: str = "clone",
+        place_clone: bool = True,
+    ) -> None:
         lines = [] if repo_line is None else [repo_line]
+        # Clone mode looks for the clone under the LI_PLUS_REPO repository name
+        # (#2250), so a fork seat holds its clone there. `liplus-language` stays
+        # in place from the base fixture for the upstream fallbacks.
+        named = re.search(r"github\.com[/:][^/]+/([^/]+?)(?:\.git)?/?$", repo_line or "", re.IGNORECASE)
+        if place_clone and named:
+            (self.workspace / named.group(1)).mkdir(parents=True, exist_ok=True)
         lines += [
             f"LI_PLUS_MODE={mode}",
             f"LI_PLUS_CHANNEL={channel}",
@@ -253,6 +266,25 @@ class TargetRepoTestCase(unittest.TestCase):
                 ws.configure("LI_PLUS_REPO=https://github.com/Alice/LiPlus-Fork")
                 body = dependency_section(ws.run(adapter))
                 self.assertEqual(surfaced(body), {101: {"#90"}, 102: {f"{UPSTREAM}#91"}}, body)
+
+    def test_clone_is_looked_up_under_the_repository_name(self) -> None:
+        """#2250: clone mode finds the clone at `<workspace>/<repo name>`.
+
+        A fork seat with only `liplus-language` present is unresolved; with the
+        fork-named directory present it proceeds to the cold-start calls.
+        """
+        for adapter in ADAPTERS:
+            with self.subTest(adapter=adapter, clone="fork-named"):
+                ws = self.new_workspace()
+                ws.configure("LI_PLUS_REPO=https://github.com/alice/liplus-fork")
+                out = ws.run(adapter)
+                self.assertNotIn("liplus-source-unresolved", out)
+                self.assertIn("search", repos_named(ws.gh_calls()))
+            with self.subTest(adapter=adapter, clone="upstream-named only"):
+                ws = self.new_workspace()
+                ws.configure("LI_PLUS_REPO=https://github.com/alice/liplus-fork", place_clone=False)
+                ws.run(adapter)
+                self.assertNotIn("search", repos_named(ws.gh_calls()))
 
 
 if __name__ == "__main__":

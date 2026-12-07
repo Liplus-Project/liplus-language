@@ -22,6 +22,8 @@ SOURCE_REF = "origin/main"
 SYNC = ROOT / "scripts" / "wiki_sync.py"
 PAGE_MAP = "docs/wiki/pages.tsv"
 OWNERSHIP_FILE = ".wiki-sync-ownership.tsv"
+DECISION_INDEX = "docs/records/Decision-Structure.md"
+REV1_INDEX = "| [`entry-one`](https://github.com/o/r/wiki/entry-one) | first |\n"
 
 
 def run_sync(source: Path, wiki: Path) -> subprocess.CompletedProcess[str]:
@@ -73,10 +75,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
         # Revision 1 — what the stale working tree will hold.
         _write(self.clone / "docs" / "Home.md", "home v1\n")
         _write(self.clone / "docs" / "Retired.md", "retired page\n")
-        _write(
-            self.clone / "docs" / "Decision-Structure.md",
-            "| [`entry-one`](https://github.com/o/r/wiki/entry-one) | first |\n",
-        )
+        _write(self.clone / DECISION_INDEX, REV1_INDEX)
         _git(self.clone, "add", "-A")
         _git(self.clone, "commit", "-m", "rev1")
         _git(self.clone, "push", "origin", "main")
@@ -93,9 +92,8 @@ class SourceRefBehaviourTest(unittest.TestCase):
         _write(self.clone / "docs" / "Added.md", "added upstream\n")
         (self.clone / "docs" / "Retired.md").unlink()
         _write(
-            self.clone / "docs" / "Decision-Structure.md",
-            "| [`entry-one`](https://github.com/o/r/wiki/entry-one) | first |\n"
-            "| [`entry-two`](https://github.com/o/r/wiki/entry-two) | second |\n",
+            self.clone / DECISION_INDEX,
+            REV1_INDEX + "| [`entry-two`](https://github.com/o/r/wiki/entry-two) | second |\n",
         )
         _git(self.clone, "add", "-A")
         _git(self.clone, "commit", "-m", "rev2")
@@ -104,13 +102,10 @@ class SourceRefBehaviourTest(unittest.TestCase):
         # The observed state: detached HEAD, behind origin/main, working tree clean.
         _git(self.clone, "checkout", "--detach", self.rev1)
 
-        # The wiki side mirrors revision 1, plus its wiki-only pages.
+        # The wiki side mirrors revision 1, plus its wiki-only pages. The index is
+        # read from the ref; it reaches the wiki only where a test maps it.
         _write(self.wiki / "Home.md", "home v1\n")
         _write(self.wiki / "Retired.md", "retired page\n")
-        _write(
-            self.wiki / "Decision-Structure.md",
-            "| [`entry-one`](https://github.com/o/r/wiki/entry-one) | first |\n",
-        )
         _write(self.wiki / "_Sidebar.md", "sidebar\n")
         _write(self.wiki / "entry-one.md", "entry one body\n")
         _write(self.wiki / "entry-two.md", "entry two body\n")
@@ -195,12 +190,13 @@ class SourceRefBehaviourTest(unittest.TestCase):
 
     def test_reported_commit_can_verify_the_index_after_the_ref_advances(self) -> None:
         self._withdraw_the_orphan()
+        self._publish({PAGE_MAP: f"{DECISION_INDEX}\tDecision-Structure\n"})
         run = run_sync(self.clone, self.wiki)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         source_commit = next(
             line.split()[1] for line in run.stdout.splitlines() if line.startswith("SOURCE_COMMIT ")
         )
-        index = "docs/Decision-Structure.md"
+        index = DECISION_INDEX
         self._publish({index: "# Updated index\n"})
         wiki_index = (self.wiki / "Decision-Structure.md").read_bytes()
         pinned_index = subprocess.check_output(
@@ -256,7 +252,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
             "F5-channel-notification", "F5-channel-notification.ja",
         ))
         files["docs/wiki/_Sidebar-head.md"] = head
-        files[PAGE_MAP] = "".join(rows)
+        files[PAGE_MAP] = "".join(rows) + f"{DECISION_INDEX}\tDecision-Structure\n"
         tail = "**判断構造**\n- [Index](Decision-Structure)\n- [One](entry-one)\n- [Two](entry-two)\n"
         _write(self.wiki / "_Sidebar.md", tail)
         self._publish(files, tuple(legacy_paths))
@@ -288,7 +284,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
         cases = (
             (f"{source}\tHOME\n", "docs/Home.md", source),
             (f"{source}\tPage\n{other}\tpage\n", source, other),
-            (f"{source}\tEntry-Two\n", "docs/Decision-Structure.md", source),
+            (f"{source}\tEntry-Two\n", DECISION_INDEX, source),
             (f"{source}\t_SIDEBAR\n", "Wiki sidebar", source),
             ("docs/requirements/missing.md\tMissing\n", "invalid or missing", "missing.md"),
             ("docs/requirements/../Home.md\tNested\n", "invalid or missing", "../Home.md"),
@@ -482,7 +478,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
         self._publish({
             original: "Wiki-owned body\n",
             PAGE_MAP: f"{original}\tGuide\n",
-            "docs/Decision-Structure.md": index + "[Guide](https://github.com/o/r/wiki/Guide)\n",
+            DECISION_INDEX: index + "[Guide](https://github.com/o/r/wiki/Guide)\n",
         })
         _write(self.wiki / "Guide.md", "Wiki-owned body\n")
         first = run_sync(self.clone, self.wiki)
@@ -493,7 +489,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
             {
                 destination: "new body\n",
                 PAGE_MAP: f"{destination}\tGuide\n",
-                "docs/Decision-Structure.md": index,
+                DECISION_INDEX: index,
             },
             (original,),
         )
@@ -511,7 +507,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
         self._publish({
             original: "Wiki-owned body\n",
             PAGE_MAP: f"{original}\tGuide\n",
-            "docs/Decision-Structure.md": index + "[Guide](https://github.com/o/r/wiki/Guide)\n",
+            DECISION_INDEX: index + "[Guide](https://github.com/o/r/wiki/Guide)\n",
         })
         _write(self.wiki / "Guide.md", "Wiki-owned body\n")
         first = run_sync(self.clone, self.wiki)
@@ -521,7 +517,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
         self._publish(
             {
                 original: "new body\n",
-                "docs/Decision-Structure.md": index,
+                DECISION_INDEX: index,
             },
         )
         before = self._wiki_bytes()
@@ -536,7 +532,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
         slugs = ("ガイド", "資料")
         targets = (slugs[0], quote(slugs[1]))
         links = "".join(f"[Entry](https://github.com/o/r/wiki/{target})\n" for target in targets)
-        self._publish({"docs/Decision-Structure.md": self._decision_index() + links})
+        self._publish({DECISION_INDEX: self._decision_index() + links})
         for slug in slugs:
             _write(self.wiki / f"{slug}.md", "Wiki-owned body\n")
 
@@ -554,23 +550,20 @@ class SourceRefBehaviourTest(unittest.TestCase):
         for target in (slug, quote(slug)):
             with self.subTest(target=target):
                 self._publish({
-                    "docs/Decision-Structure.md": index + f"[Entry](https://github.com/o/r/wiki/{target})\n",
+                    DECISION_INDEX: index + f"[Entry](https://github.com/o/r/wiki/{target})\n",
                     source: "nested body\n",
                     PAGE_MAP: f"{source}\t{slug}\n",
                 })
                 run = run_sync(self.clone, self.wiki)
                 self.assertNotEqual(run.returncode, 0)
                 self.assertIn("Wiki page collision", run.stderr)
-                self.assertIn("docs/Decision-Structure.md", run.stderr)
+                self.assertIn(DECISION_INDEX, run.stderr)
                 self.assertIn(source, run.stderr)
                 self.assertIn(slug, run.stderr)
                 self.assertEqual(before, self._wiki_bytes())
 
     def _decision_index(self) -> str:
-        return (
-            (self.wiki / "Decision-Structure.md").read_text(encoding="utf-8")
-            + "[Two](https://github.com/o/r/wiki/entry-two)\n"
-        )
+        return REV1_INDEX + "[Two](https://github.com/o/r/wiki/entry-two)\n"
 
     def test_index_image_embeds_do_not_claim_wiki_names(self) -> None:
         self._withdraw_the_orphan()
@@ -580,7 +573,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
             "[![Thumbnail](https://example.invalid/thumb.png)](https://github.com/o/r/wiki/Illustrated)\n"
         )
         self._publish({
-            "docs/Decision-Structure.md": index,
+            DECISION_INDEX: index,
             source: "Guide body\n",
             PAGE_MAP: f"{source}\tGuide\n",
         })
@@ -617,7 +610,7 @@ class SourceRefBehaviourTest(unittest.TestCase):
             "short-fence", "indented", "inline-code", "bare-url",
         )
         self._publish({
-            "docs/Decision-Structure.md": index,
+            DECISION_INDEX: index,
             source: "nested body\n",
             PAGE_MAP: "".join(f"{source}\t{slug}\n" for slug in slugs),
         })
@@ -630,9 +623,8 @@ class SourceRefBehaviourTest(unittest.TestCase):
     def test_an_index_comment_does_not_classify_an_orphan(self) -> None:
         self._withdraw_the_orphan()
         _write(self.wiki / "orphan.md", "independent Wiki content\n")
-        index = (self.wiki / "Decision-Structure.md").read_text(encoding="utf-8")
         self._publish({
-            "docs/Decision-Structure.md": index
+            DECISION_INDEX: REV1_INDEX
             + "| [entry two](https://github.com/o/r/wiki/entry-two) | second |\n"
             + "<!-- [orphan](https://github.com/o/r/wiki/orphan) -->\n",
         })
@@ -641,6 +633,36 @@ class SourceRefBehaviourTest(unittest.TestCase):
         self.assertNotEqual(run.returncode, 0)
         self.assertIn("unclassified: orphan.md", run.stdout)
         self.assertEqual(before, self._wiki_bytes())
+
+    def test_the_moved_index_keeps_its_wiki_page_by_adoption(self) -> None:
+        # The index once published flat from docs/Decision-Structure.md; mapped from
+        # its records/ path, it keeps the Decision-Structure page and its links.
+        self._withdraw_the_orphan()
+        _write(self.wiki / "Decision-Structure.md", REV1_INDEX)
+        without_row = self._run_sync()
+        self.assertNotEqual(without_row[0], 0)
+        self.assertIn("Decision-Structure.md", without_row[2])
+
+        digest = hashlib.sha256(REV1_INDEX.encode("utf-8")).hexdigest()
+        self._publish({PAGE_MAP: f"{DECISION_INDEX}\tDecision-Structure\t{digest}\n"})
+        run = run_sync(self.clone, self.wiki)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        published = subprocess.check_output(("git", "show", f"{SOURCE_REF}:{DECISION_INDEX}"), cwd=self.clone)
+        self.assertEqual((self.wiki / "Decision-Structure.md").read_bytes(), published)
+        recorded = hashlib.sha256(published).hexdigest()
+        self.assertEqual(
+            (self.wiki / OWNERSHIP_FILE).read_bytes(), f"Decision-Structure.md\t{recorded}\n".encode()
+        )
+
+    def test_the_repository_map_publishes_the_index_under_its_wiki_name(self) -> None:
+        rows = [
+            row.split("\t")[:2]
+            for row in (ROOT / PAGE_MAP).read_text(encoding="utf-8").splitlines()
+            if row.strip() and not row.startswith("#")
+        ]
+        self.assertIn([DECISION_INDEX, "Decision-Structure"], rows)
+        self.assertTrue((ROOT / DECISION_INDEX).is_file())
+        self.assertFalse((ROOT / "docs" / "Decision-Structure.md").exists())
 
     def test_existing_case_alias_stops_before_any_copy(self) -> None:
         self._withdraw_the_orphan()

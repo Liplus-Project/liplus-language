@@ -235,7 +235,8 @@ if ($liplusMode -ceq 'api') {
       if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $archiveFile -PathType Leaf)) { throw 'git archive failed' }
       & tar -xf $archiveFile -C $candidateTmp 2>$null
       if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
-      if (-not (Test-Path -LiteralPath (Join-Path $candidateTmp 'docs/Decision-Structure.md') -PathType Leaf) -or
+      if (-not ((Test-Path -LiteralPath (Join-Path $candidateTmp 'docs/records/Decision-Structure.md') -PathType Leaf) -or
+                (Test-Path -LiteralPath (Join-Path $candidateTmp 'docs/Decision-Structure.md') -PathType Leaf)) -or
           -not @(Get-ChildItem -LiteralPath (Join-Path $candidateTmp 'skills') -Recurse -Filter 'SKILL.md' -File -ErrorAction Stop).Count) {
         throw 'required extracted source absent'
       }
@@ -289,7 +290,10 @@ if (-not $rulesPresent) {
   if ($gitTreeTmp) { Remove-TaggedTree $gitTreeTmp }
   exit 0
 }
-$decisionStruct = Join-Path $sourceRoot 'docs/Decision-Structure.md'
+# The index moved to docs/records/ (#2303); a source tree from an earlier tag
+# still carries it at the top-level docs/ path.
+$decisionStruct = Join-Path $sourceRoot 'docs/records/Decision-Structure.md'
+if (-not (Test-Path -LiteralPath $decisionStruct -PathType Leaf)) { $decisionStruct = Join-Path $sourceRoot 'docs/Decision-Structure.md' }
 
 # ===================================================================
 # RULES INJECTION (Codex-only; substitute for Claude .claude/rules/)
@@ -1076,7 +1080,7 @@ $decisionHead = ''
 if (Test-Path -LiteralPath $decisionStruct) {
   $decisionHead = (Get-Content -Encoding UTF8 -LiteralPath $decisionStruct -TotalCount 20 -ErrorAction SilentlyContinue) -join "`n"
 }
-Register-Section 'decision_structure_head' 'Decision structure index (docs/Decision-Structure.md head)' $decisionHead
+Register-Section 'decision_structure_head' 'Decision structure index (docs/records/Decision-Structure.md head)' $decisionHead
 
 # rules tree (fetch address table)
 $rulesTree = ''

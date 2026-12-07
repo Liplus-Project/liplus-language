@@ -53,7 +53,7 @@ DECISION_TOKEN = "APIMODE-DECISION-TOKEN"
 PEER_FILE = "peer-session-marker.md"
 
 
-def fixture_tarball(path: Path) -> None:
+def fixture_tarball(path: Path, decision_index: str = "docs/records/Decision-Structure.md") -> None:
     """A GitHub-shaped source tarball: one top-level directory, then the tree."""
     top = "Liplus-Project-liplus-language-0000000"
     files = {
@@ -62,7 +62,7 @@ def fixture_tarball(path: Path) -> None:
             f"{ANCHOR_TOKEN} anchor body.\n"
         ),
         "rules/model/probe.md": f"# Probe\n\n{RULE_TOKEN}\n",
-        "docs/Decision-Structure.md": f"# Decision Structure\n\n{DECISION_TOKEN}\n",
+        decision_index: f"# Decision Structure\n\n{DECISION_TOKEN}\n",
     }
     with tarfile.open(path, "w:gz") as archive:
         for name, text in files.items():
@@ -179,6 +179,16 @@ class ApiModeSessionStartTestCase(unittest.TestCase):
                 if adapter != "claude_sh":
                     self.assertIn(RULE_TOKEN, output, "codex rules injection reads the installed tree")
                 self.assertNotIn("liplus-source-unresolved", output)
+
+    def test_tree_from_an_earlier_tag_still_emits_the_decision_index(self) -> None:
+        # A tag cut before the index moved under docs/records/ carries it at the
+        # top-level docs/ path; a hook from a later tag still reads it there.
+        for adapter in ADAPTERS:
+            with self.subTest(adapter=adapter):
+                ws = self.new_workspace("api")
+                fixture_tarball(ws.tarball, "docs/Decision-Structure.md")
+                output = ws.run(adapter)
+                self.assertIn(DECISION_TOKEN, section_body(output, "Decision structure"))
 
     def test_fetched_tree_is_cached_per_tag_and_reused(self) -> None:
         for adapter in ADAPTERS:

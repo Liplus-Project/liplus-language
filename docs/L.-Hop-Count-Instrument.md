@@ -111,7 +111,7 @@ S2 のみ #1564 実測2 の記録（ツール2 / 文脈内2）と一致しない
 
 **S9** — anchor: `When the trigger fires, invoke skills/evolution-decision-structure-write and write immediately`
 - → `skills/evolution-decision-structure-write/SKILL.md` `[tool]`
-- → `docs/Decision-Structure.md`（index 更新 = Procedure step 6）`[tool]`
+- → `docs/records/Decision-Structure.md`（index 更新 = Procedure step 6）`[tool]`
 - → `rules/evolution/memory-entry-format.md` `[ctx]`
 - 差し替え（#2257）—— 旧アンカー `When the trigger fires, invoke skills/evolution-decision-structure-write and write immediately`（`adapter/claude/CLAUDE.md` の `Decision_Structure_Write_Autonomy`）は、判断構造 Wiki への新しい書き込みを廃止した #2257 でブロックごと外れ、到達先の `skills/evolution-decision-structure-write/SKILL.md` も削除された。適用瞬間は残り、確定判断の記録先は issue のコメントになった。新アンカーは `Record settled judgments affecting later work in issue comments`（表の `file:line`、常時ロードの `rules/task/task.md` Task Issue Rules）。記録の中身（判断・理由・重要な代替案とその影響・出典、旧判断との関係）はアンカーの文に完結しており、新しい経路はツール跳躍 0・文脈内跳躍 0 である。表の数値は baseline タグ時点の実測なので書き換えない。
 
@@ -126,7 +126,7 @@ S2 のみ #1564 実測2 の記録（ツール2 / 文脈内2）と一致しない
 `[tool]` から `[ctx]` へ変わっているのは #1708 の移設による。旧アンカーは `skills/operations-on-merge/SKILL.md` の invoke を指していたが、この手続きの実行主体は `auto` / `semi_auto` では親であり、親は operations 系 skill を読まない。跳躍先が実行主体にとって開けない `[tool]` だったものが、常駐で保持される `[ctx]` になった。
 
 **S12** — anchor: `Trigger = session start, after Li+config.md execution completes.`
-- → `docs/Decision-Structure.md`（Action step 1）`[tool]`
+- → `docs/records/Decision-Structure.md`（Action step 1）`[tool]`
 - → `adapter/claude/hooks/on-session-start.sh`（Hook coordination。baseline 時点の経路。#2118 以降、この段落は `docs/2.-Evolution.md` Cold-start Synthesis 節「フックの出力契約」にあり、規則本文からのポインタは無い）`[tool]`
 - → `rules/evolution/memory-entry-format.md` Self-Evolution Observation Format `[ctx]`
 - → `skills/evolution-observation-entry/SKILL.md` `[tool]`

@@ -22,7 +22,7 @@ This is the implementation-delegate role's only home on every host: `adapter/cla
 > - Do not spawn subagents of your own (Bounded delegation, below).
 > - Do not post the self-review record and do not merge. Those actors are fixed elsewhere and neither is you.
 > - Report at the stop condition and exit. The parent holds the judgment; forming it for them is not your share.
-> - Wait for CI and long commands in the foreground, blocking inside your own turn (e.g. `gh pr checks <pr> --watch`). Do not end a turn while work you started still runs in the background: the parent reads your turn's end as completion, and your final reply is the stop-condition report.
+> - Wait for CI and long commands in the foreground, blocking inside your own turn (CI: `skills/operations-on-ci/SKILL.md` CI Loop). Do not end a turn while work you started still runs in the background.
 >
 > Correctness is repository state, not local success: the issue's requirement met in the pushed diff, with CI green on it.
 

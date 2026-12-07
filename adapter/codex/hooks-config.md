@@ -258,7 +258,8 @@ is `.ps1` (Windows native, primary on the verified Codex Windows env) + `.sh`
   Windows clone mode extracts a locally resolved installed sentinel tag through
   a temporary archive file (`git archive --output` then `tar -xf`), preserving
   binary bytes in Windows PowerShell 5.1. Both exit codes and extracted
-  `docs/Decision-Structure.md` / `skills/*/SKILL.md` files must pass before use.
+  Decision Structure index (`docs/records/Decision-Structure.md`, or `docs/Decision-Structure.md`
+  in a tree from an earlier tag) / `skills/*/SKILL.md` files must pass before use.
   A resolved-tag extraction failure emits `needed reason=liplus-source-unresolved`
   with a diagnostic and stops; an unresolved tag keeps the existing fallback.
   Temporary archives and extraction directories are removed after use.

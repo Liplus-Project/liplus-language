@@ -120,11 +120,12 @@ class SidebarRebuildBehaviourTest(unittest.TestCase):
             "Home.md": "home\n",
             "A.-Doc.md": "a\n",
             "B.-New.md": "b\n",
-            "Decision-Structure.md": index,
         }
         for name, body in pages.items():
             _write(self.clone / "docs" / name, body)
             _write(self.wiki / name, body)
+        _write(self.clone / "docs" / "records" / "Decision-Structure.md", index)
+        _write(self.clone / "docs" / "wiki" / "pages.tsv", "docs/records/Decision-Structure.md\tDecision-Structure\n")
         _write(self.clone / "docs" / "wiki" / "_Sidebar-head.md", self.HEAD_V2)
         _git(self.clone, "add", "-A")
         _git(self.clone, "commit", "-m", "rev1")

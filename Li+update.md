@@ -288,7 +288,7 @@ Note: Claude Code's skill discovery does NOT recurse into subdirectories under `
     and replacing {LI_PLUS_TAG} with the current target tag.
 - on-session-start.sh is the Cold-start Synthesis material emitter. Its stdout is injected into
   the session-opening context (Claude Code SessionStart contract). The hook gathers material
-  (literal cold-start content from rules/evolution/cold-start-synthesis.md, recent docs/Decision-Structure.md head, latest release
+  (literal cold-start content from rules/evolution/cold-start-synthesis.md, recent docs/records/Decision-Structure.md head, latest release
   tags, open issues at status In progress, self-evaluation log head). The rules/skills/docs-sourced reads
   (cold-start anchor literal, Decision-Structure index head, rules tree enumeration, and the
   promotion-candidate keyword scan's rules/skills body text) resolve against a `git archive`
@@ -630,7 +630,7 @@ is expressed via the skill-name prefix convention (e.g. `evolution-judgment-lear
     trust. The completion report must remind the user to re-trust after any build
     that regenerated a hook.
 - on-session-start is the Codex rules-injection + Cold-start Synthesis material
-  emitter. It reads every `rules/**/*.md`, plus `docs/Decision-Structure.md` and
+  emitter. It reads every `rules/**/*.md`, plus `docs/records/Decision-Structure.md` and
   `skills/*/SKILL.md`, from a `git archive` extraction of the LI_PLUS_REPO
   clone pinned at the adapter's own installed sentinel tag — not from
   the clone's working tree (mirrors Li+update.md Phase 3.2; falls back to the

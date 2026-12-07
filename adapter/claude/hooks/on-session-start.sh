@@ -328,7 +328,10 @@ elif [ -n "$ADAPTER_TAG" ] && [ -e "$LIPLUS_DIR/.git" ] && command -v git >/dev/
   fi
 fi
 COLDSTART_MD="$SOURCE_ROOT/rules/evolution/cold-start-synthesis.md"
-DECISION_STRUCTURE="$SOURCE_ROOT/docs/Decision-Structure.md"
+# The index moved to docs/records/ (#2303); a source tree from an earlier tag
+# still carries it at the top-level docs/ path.
+DECISION_STRUCTURE="$SOURCE_ROOT/docs/records/Decision-Structure.md"
+[ -f "$DECISION_STRUCTURE" ] || DECISION_STRUCTURE="$SOURCE_ROOT/docs/Decision-Structure.md"
 
 # Resolve LI_PLUS_CHANNEL from config (default = release, matches Li+update.md Phase 3.1).
 LI_PLUS_CHANNEL_VAL=""
@@ -550,7 +553,7 @@ DECISION_HEAD=""
 if [ -f "$DECISION_STRUCTURE" ]; then
   DECISION_HEAD=$(head -n 20 "$DECISION_STRUCTURE")
 fi
-register_section "decision_structure_head" "Decision structure index (docs/Decision-Structure.md head)" "$DECISION_HEAD"
+register_section "decision_structure_head" "Decision structure index (docs/records/Decision-Structure.md head)" "$DECISION_HEAD"
 
 # --- rules/ tree (fetch address table for cold-start-loaded rules cache) ---
 # Issue #1422: cold-start loads the rule literal text into context, but at the

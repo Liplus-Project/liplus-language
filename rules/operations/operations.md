@@ -35,7 +35,7 @@ Requirements spec does not copy behavior: where it needs behavior, it links to t
 Before implementation starts = create or update the requirement the change serves. Requirements spec is not post-implementation follow-up.
 Docs update must be in same PR as implementation: a PR that changes behavior carries the requirement it serves and how that requirement is verified. Split docs PR is prohibited.
 Wiki is mirror of `docs/`, not source. `docs/` here = the repository's numbered requirements specs and lettered reference docs, not the `docs-tier` of `skills/evolution-persistence-tiering`.
-Exception = Decision Structure entries: they exist only in the wiki, so the wiki is their source; `docs/Decision-Structure.md` holds their index. They are kept for reading: no entry is added, edited or deleted. A settled judgment is recorded in issue comments (`rules/task/task.md` Task Issue Rules).
+Exception = Decision Structure entries: they exist only in the wiki, so the wiki is their source; `docs/records/Decision-Structure.md` holds their index. They are kept for reading: no entry is added, edited or deleted. A settled judgment is recorded in issue comments (`rules/task/task.md` Task Issue Rules).
 Wiki sync is mandatory after every release. Skipping wiki sync is prohibited. Wiki sync gates release flow completion.
 PR title must include impact scope.
 Release state flags (prerelease / latest) and the release body = `skills/operations-on-release/SKILL.md` Canonical Release Creation Command and `skills/operations-on-release-state/SKILL.md` Release State Rule, read at release create, at a release state change, and before any `gh release edit`.

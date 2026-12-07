@@ -41,7 +41,7 @@ class UnclassifiedGuardBehaviourTest(unittest.TestCase):
         # so the ref carries an A and a D for it: the history-present branch.
         _write(self.clone / "docs" / "Home.md", "home\n")
         _write(self.clone / "docs" / "Leftover-Rename.md", "old name\n")
-        _write(self.clone / "docs" / "Decision-Structure.md", index)
+        _write(self.clone / "docs" / "records" / "Decision-Structure.md", index)
         _git(self.clone, "add", "-A")
         _git(self.clone, "commit", "-m", "rev1")
 
@@ -54,12 +54,11 @@ class UnclassifiedGuardBehaviourTest(unittest.TestCase):
         _git(self.clone, "fetch", "origin")
 
         # The wiki: docs/-owned pages, a wiki-only entry the index names, and the two
-        # orphans. `unmerged-entry.md` is the benign case — a Decision Structure entry
+        # orphans. The index itself is read from the ref and left unpublished here. `unmerged-entry.md` is the benign case — a Decision Structure entry
         # pushed to the wiki before its index row merged — and has never been a docs/
         # file, so it takes the history-absent branch.
         _write(self.wiki / "Home.md", "home\n")
         _write(self.wiki / "New-Name.md", "new name\n")
-        _write(self.wiki / "Decision-Structure.md", index)
         _write(self.wiki / "_Sidebar.md", "sidebar\n")
         _write(self.wiki / "entry-one.md", "entry one body\n")
         _write(self.wiki / "Leftover-Rename.md", "old name\n")
@@ -133,7 +132,7 @@ class UnclassifiedGuardBehaviourTest(unittest.TestCase):
         reported = self._reported()
         for name in ("Leftover-Rename.md", "unmerged-entry.md"):
             self.assertIn(
-                "for a Decision Structure entry, repair its missing row in docs/Decision-Structure.md",
+                "for a Decision Structure entry, repair its missing row in docs/records/Decision-Structure.md",
                 reported[name],
             )
 

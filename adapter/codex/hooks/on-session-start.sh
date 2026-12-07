@@ -248,7 +248,10 @@ if [ "$RULES_PRESENT" != "yes" ]; then
   flush_json
   exit 0
 fi
-DECISION_STRUCTURE="$SOURCE_ROOT/docs/Decision-Structure.md"
+# The index moved to docs/records/ (#2303); a source tree from an earlier tag
+# still carries it at the top-level docs/ path.
+DECISION_STRUCTURE="$SOURCE_ROOT/docs/records/Decision-Structure.md"
+[ -f "$DECISION_STRUCTURE" ] || DECISION_STRUCTURE="$SOURCE_ROOT/docs/Decision-Structure.md"
 
 # ===================================================================
 # RULES INJECTION (Codex-only; substitute for Claude .claude/rules/)
@@ -1057,7 +1060,7 @@ register_section() { SECTION_KEYS+=("$1"); SECTION_BANNERS+=("$2"); SECTION_BODI
 
 DECISION_HEAD=""
 [ -f "$DECISION_STRUCTURE" ] && DECISION_HEAD=$(head -n 20 "$DECISION_STRUCTURE")
-register_section "decision_structure_head" "Decision structure index (docs/Decision-Structure.md head)" "$DECISION_HEAD"
+register_section "decision_structure_head" "Decision structure index (docs/records/Decision-Structure.md head)" "$DECISION_HEAD"
 
 RULES_TREE=""
 [ -d "$RULES_ROOT" ] && RULES_TREE=$(cd "$PROJECT_ROOT" && find .codex/rules -type f -name '*.md' ! -path '*/model/character_Instance.md' 2>/dev/null | LC_ALL=C sort)

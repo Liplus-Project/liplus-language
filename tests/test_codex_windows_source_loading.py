@@ -13,7 +13,7 @@ from test_on_session_start_observation_surface import Workspace, emitted_section
 
 
 class WindowsSourceLoadingTest(unittest.TestCase):
-    def fixture(self):
+    def fixture(self, decision_dir="docs/records"):
         ws = Workspace()
         self.addCleanup(ws.cleanup)
         ws.write(ws.workspace, "Li+config.md", "LI_PLUS_MODE=clone\nLI_PLUS_BASE_LANGUAGE=日本語\nLI_PLUS_PROJECT_LANGUAGE=日本語\n")
@@ -21,7 +21,7 @@ class WindowsSourceLoadingTest(unittest.TestCase):
         ws.seed_coldstart_rule("日本語の起動基準 café 雪")
         ws.write(ws.installed_rules / "model", "probe.md", "日本語本文 café 雪 widget calibration harness\n")
         ws.write(ws.installed_rules / "model", "character_Instance.md", "CHARACTER-MUST-NOT-INJECT")
-        ws.write(ws.liplus / "docs", "Decision-Structure.md", "# タグ固定の判断 café 雪\n")
+        ws.write(ws.liplus / decision_dir, "Decision-Structure.md", "# タグ固定の判断 café 雪\n")
         ws.write(ws.liplus / "skills/probe", "SKILL.md", "# タグ固定 skill café 雪\nwidget calibration harness\n")
         ws.binary_source = bytes(range(256)) + "日本語 café 雪".encode("utf-8")
         (ws.liplus / "skills/probe/fixture.bin").write_bytes(ws.binary_source)
@@ -29,7 +29,7 @@ class WindowsSourceLoadingTest(unittest.TestCase):
         ws.write(ws.shared_memory, "self-evaluation_log.md", "# 自己評価 café 雪\n")
         for args in (("init",), ("add", "."), ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-m", "Fixture"), ("tag", "fixture-tag")):
             subprocess.run(["git", "-C", str(ws.liplus), *args], check=True, capture_output=True)
-        ws.write(ws.liplus / "docs", "Decision-Structure.md", "WORKING-TREE-MUST-NOT-EMIT\n")
+        ws.write(ws.liplus / decision_dir, "Decision-Structure.md", "WORKING-TREE-MUST-NOT-EMIT\n")
         ws.write(ws.liplus / "skills/probe", "SKILL.md", "WORKING-TREE-MUST-NOT-SCAN\n")
         ws.temp_dir = ws.root / "temp with spaces 雪"
         ws.temp_dir.mkdir()
@@ -85,6 +85,17 @@ class WindowsSourceLoadingTest(unittest.TestCase):
                         self.assertIn("skills/probe/SKILL.md", overlap)
                         self.assertIn(".codex/rules/model/probe.md", overlap)
 
+    def test_tree_from_an_earlier_tag_passes_the_source_check(self):
+        # A tag cut before the index moved under docs/records/ carries it at the
+        # top-level docs/ path; the extraction check and the head read accept it.
+        for label, runtime in self.ports():
+            with self.subTest(runtime=label):
+                ws = self.fixture(decision_dir="docs")
+                output = self.run_hook(ws, runtime)
+                self.assertNotIn("liplus-source-unresolved", output)
+                self.assertIn("タグ固定の判断 café 雪", output)
+                self.assertNotIn("WORKING-TREE-MUST-NOT", output)
+
     def test_failed_git_empty_tar_and_failed_tar_stop_without_working_tree(self):
         wrappers = {
             "git-failure": "function git { if ($args -contains 'archive') { $global:LASTEXITCODE = 7 } else { & $env:LIPLUS_FIXTURE_GIT @args } }",
@@ -113,7 +124,7 @@ class WindowsSourceLoadingTest(unittest.TestCase):
 
     def test_partial_extraction_missing_required_files_stops(self):
         for label, runtime in self.ports():
-            for relative in ("docs/Decision-Structure.md", "skills/probe/SKILL.md"):
+            for relative in ("docs/records/Decision-Structure.md", "skills/probe/SKILL.md"):
                 with self.subTest(runtime=label, missing=relative):
                     ws = self.fixture()
                     wrapper = ("function tar { & $env:LIPLUS_FIXTURE_TAR @args; "

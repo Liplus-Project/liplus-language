@@ -10,7 +10,7 @@ layer: L2-evolution
 
 Trigger = session start, after Li+config.md execution completes.
 Action:
-1. Read docs/Decision-Structure.md (decision structure index) and recent Li+ source changes.
+1. Read docs/records/Decision-Structure.md (decision structure index) and recent Li+ source changes.
 2. Synthesize the current Li+ state = active tag, recent structural shifts, unresolved threads.
 3. Report synthesis to human as the opening orientation — conditional on non-redundancy with hook-surfaced material.
 

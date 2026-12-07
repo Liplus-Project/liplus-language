@@ -17,7 +17,7 @@ FILENAME_COMPONENT_LIMIT = 255
 SIDEBAR_HEAD = "docs/wiki/_Sidebar-head.md"
 SIDEBAR = "_Sidebar.md"
 SIDEBAR_BOUNDARY = "**判断構造**"
-DECISION_INDEX = "docs/Decision-Structure.md"
+DECISION_INDEX = "docs/records/Decision-Structure.md"
 RESERVED_WINDOWS_STEM = re.compile(r"CON|PRN|AUX|NUL|(?:COM|LPT)[1-9¹²³]", re.IGNORECASE)
 
 

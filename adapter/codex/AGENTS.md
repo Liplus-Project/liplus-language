@@ -40,6 +40,7 @@ Cold-start Synthesis is not a skill: perform `rules/evolution/cold-start-synthes
 
 Main agent after completion:
   Receive the report and decide next action.
+  Check two things separately: whether the subagent's turn has ended, and whether its deliverables (PR / commit / CI) are in place. A completion notice establishes only the first. Deliverables not in place -> continue the subagent with `resume_agent` on its held id (Resume mechanism below).
   For CHANGES_REQUESTED: read the review bodies and the inline review comments (`gh api repos/{owner}/{repo}/pulls/{pr}/comments`), judge against issue requirements, then delegate fix to subagent.
 
 Worktree lifecycle — main agent owns all worktree and per-session clone operations:

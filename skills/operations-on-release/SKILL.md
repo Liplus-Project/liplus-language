@@ -20,8 +20,6 @@ Release body = GitHub generated release notes (`--generate-notes`). Do not pass 
 
 The release is created as Latest, and `--latest=true` is passed explicitly. Precondition = the pre-publish real-device check (`rules/operations/main-agent-procedures.md` Pre-publish real-device check) has passed on the artifact this release distributes.
 
-The Latest set at create is part of release create and its go-sign, not a separate Latest flip (`rules/operations/execution-mode.md` human judgment gate).
-
 Every `gh release edit` on a release, a notes or title edit included, passes `--latest` explicitly: `--latest=true` on the release that is Latest, `--latest=false` on any other.
 
 </canonical-release-creation-command-ai>

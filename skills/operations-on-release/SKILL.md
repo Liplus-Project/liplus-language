@@ -1,6 +1,6 @@
 ---
 name: operations-on-release
-description: Invoke when a pre-create CD check is about to run / a release is about to be created after its human confirmation / a release tag or title must be resolved against project convention / subagent capability is unavailable and the parent is executing operations directly. Provides the release create procedure.
+description: Invoke when a pre-create CD check is about to run / a release is about to be created after its human confirmation / `gh release edit` is about to run on any release / a release tag or title must be resolved against project convention / subagent capability is unavailable and the parent is executing operations directly. Provides the release create procedure.
 layer: L4-operations
 ---
 
@@ -13,12 +13,14 @@ gh release create {tag} \
   --target main \
   --title {version} \
   --generate-notes \
-  --latest=false
+  --latest=true
 ```
 
 Release body = GitHub generated release notes (`--generate-notes`). Do not pass an empty body via `--notes ""`.
 
-`--latest=false` must be passed explicitly. Omitting the flag makes gh CLI fall back to its default `legacy` behavior (semver + date auto-pick), which promotes the new release to Latest and silently demotes the existing Latest anchor.
+The release is created as Latest, and `--latest=true` is passed explicitly. Precondition = the pre-publish real-device check (`rules/operations/main-agent-procedures.md` Pre-publish real-device check) has passed on the artifact this release distributes.
+
+Every `gh release edit` on a release, a notes or title edit included, passes `--latest` explicitly: `--latest=true` on the release that is Latest, `--latest=false` on any other.
 
 </canonical-release-creation-command-ai>
 

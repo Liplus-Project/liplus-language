@@ -38,7 +38,7 @@ Wiki is mirror of `docs/`, not source. `docs/` here = the repository's numbered 
 Exception = Decision Structure entries: they exist only in the wiki, so the wiki is their source; `docs/Decision-Structure.md` holds their index. They are kept for reading: no entry is added, edited or deleted. A settled judgment is recorded in issue comments (`rules/task/task.md` Task Issue Rules).
 Wiki sync is mandatory after every release. Skipping wiki sync is prohibited. Wiki sync gates release flow completion.
 PR title must include impact scope.
-Release state flags (prerelease / latest) and the release body = `skills/operations-on-release/SKILL.md` Canonical Release Creation Command and `skills/operations-on-release-state/SKILL.md` Release State Rule, read at release create and at a release state change.
+Release state flags (prerelease / latest) and the release body = `skills/operations-on-release/SKILL.md` Canonical Release Creation Command and `skills/operations-on-release-state/SKILL.md` Release State Rule, read at release create, at a release state change, and before any `gh release edit`.
 "Prerelease tag" / "stable tag" in human instructions = GitHub Release prerelease flag (boolean attribute), not git tag object and not release entry itself.
 Release terminology interpretation ladder (most-preserving first, literal delete last):
   1. Attribute / flag change (prerelease -> stable, draft -> published)

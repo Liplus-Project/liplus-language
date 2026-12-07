@@ -79,7 +79,7 @@ issue を書くときは必要な根拠までたどり、この作業に必要�
 | **人間** | 目標・目的・完了条件、完了したかどうかの判断 | ── |
 | **AI** | ── | Milestone の説明文、目標に要る issue の起票と実装、issue の 4 層の維持 |
 
-正本は `rules/operations/main-agent-procedures.md` Milestones、日本語の仕様は [3. Task](3.-Task) の「Milestone」である。
+正本は `rules/operations/main-agent-procedures.md` Milestones である。
 
 この分担は、Li+ の役割分離（`rules/model/role-separation.md`、[H. Roles-and-Evaluation](H.-Roles-and-Evaluation)）を目標の単位に広げたものである。人間が持つのは方向と最終判断で、それを文章にし、issue に分け、作業を回すのは AI である。issue の起票を AI がしてきたのと同じ分担で、Milestone の説明も AI が書く（2026-11-30 のマスターの訂正、[#2252 のコメント](https://github.com/Liplus-Project/liplus-language/issues/2252#issuecomment-7259552845)）。
 
@@ -100,7 +100,7 @@ Li+ には以前も Milestone の仕組みがあり、#1475 で撤去された�
 
 以前の仕組みが合わなかった理由は二つあった。作成時から版番号の Milestone を求めたために、AI が自分で起票する issue や、まず調べる issue に付けられる Milestone がなかったこと（#1427）。そして、リリースをまとめる役はリリースノートと `Closes #N` で同じことができて、重複していたこと（#1475）。
 
-今回の Milestone は、所属が任意で名前が目標なので #1427 の摩擦が起きず、リリースと結びつかないので #1475 の重複も起きない。詳しい対応は [3. Task](3.-Task) の「以前の Milestone の仕組みとの違い」にある。
+今回の Milestone は、所属が任意で名前が目標なので #1427 の摩擦が起きず、リリースと結びつかないので #1475 の重複も起きない。
 
 ---
 
@@ -153,7 +153,7 @@ gh search issues "<語>" --updated ">リンク先の日付"
   - #2257（PR #2262）── 判断構造 Wiki への書き込み停止
 - 以前の Milestone：#1475（撤去）、#1427（合わなかった記録）
 - 関連 docs：
-  - [3. Task](3.-Task)（issue 運用、Milestone、Issue Maturity の日本語仕様）
+  - [Task 要求](requirements-task)（issue 運用と委任の要求）
   - [4. Operations](4.-Operations)
   - [E. Li+language](E.-Li+language)（外部記憶）
   - [H. Roles-and-Evaluation](H.-Roles-and-Evaluation)（役割分離）

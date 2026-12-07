@@ -103,7 +103,7 @@ Li+ は特定の AI モデル、バージョン管理、CI、ホスト、issue �
 |--------|------|
 | [1. Model](https://github.com/Liplus-Project/liplus-language/wiki/1.-Model) | Model レイヤーの仕様 |
 | [2. Evolution](https://github.com/Liplus-Project/liplus-language/wiki/2.-Evolution) | Evolution レイヤーの仕様 |
-| [3. Task](https://github.com/Liplus-Project/liplus-language/wiki/3.-Task) | Task レイヤーの仕様 |
+| [Task 要求](https://github.com/Liplus-Project/liplus-language/wiki/requirements-task) | Task レイヤーの要求 |
 | [4. Operations](https://github.com/Liplus-Project/liplus-language/wiki/4.-Operations) | Operations レイヤーの仕様 |
 | [5. Notifications](https://github.com/Liplus-Project/liplus-language/wiki/5.-Notifications) | Notifications レイヤーの仕様 |
 | [6. Adapter](https://github.com/Liplus-Project/liplus-language/wiki/6.-Adapter) | Adapter レイヤーの仕様 |

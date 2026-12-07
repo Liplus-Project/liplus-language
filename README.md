@@ -103,7 +103,7 @@ Guideline: Claude Sonnet 5.5 or above, or GPT-6.1 or above on Codex. Only enviro
 |------|---------|
 | [1. Model](https://github.com/Liplus-Project/liplus-language/wiki/1.-Model) | Model layer specification |
 | [2. Evolution](https://github.com/Liplus-Project/liplus-language/wiki/2.-Evolution) | Evolution layer specification |
-| [3. Task](https://github.com/Liplus-Project/liplus-language/wiki/3.-Task) | Task layer specification |
+| [Task requirements](https://github.com/Liplus-Project/liplus-language/wiki/requirements-task) | Task layer requirements |
 | [4. Operations](https://github.com/Liplus-Project/liplus-language/wiki/4.-Operations) | Operations layer specification |
 | [5. Notifications](https://github.com/Liplus-Project/liplus-language/wiki/5.-Notifications) | Notifications layer specification |
 | [6. Adapter](https://github.com/Liplus-Project/liplus-language/wiki/6.-Adapter) | Adapter layer specification |

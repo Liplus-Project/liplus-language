@@ -427,6 +427,22 @@ Mode-dependent confirm (trigger mode only): issue selection, issue execution sta
 
 </human-confirmation-required>
 
+<pre-publish-real-device-check>
+
+## Pre-publish real-device check
+
+Canonical.
+Actor = the main agent.
+
+Before release create, check on a real device the same artifact the release will distribute, built from the candidate commit:
+- tag-distributed source (Li+ language: the CD-created build tag) = a seat updates to that tag (`LI_PLUS_CHANNEL=tag`) and runs on it.
+- installer = build the installer from the candidate commit, run it on the real device, and attach that same file to the release.
+- service published by CD (MCP server, webhook receiver) = run the candidate commit, confirm the connection and a representative operation; publish through the existing CD.
+
+Pass = proceed to the release create confirmation (Human confirmation required above). Fail = do not release; report to human.
+
+</pre-publish-real-device-check>
+
 <release-completion-report-discipline>
 
 ## Release completion report discipline

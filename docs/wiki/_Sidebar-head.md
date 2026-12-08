@@ -8,6 +8,7 @@
   - [Evolution 要求（新ひな形）](requirements-evolution)
 - [Task 要求](requirements-task)
 - [4. Operations](4.-Operations)
+  - [Operations 要求（新ひな形）](requirements-operations)
 - [5. Notifications](5.-Notifications)
   - [Notifications 要求（新ひな形）](requirements-notifications)
 - [6. Adapter](6.-Adapter)

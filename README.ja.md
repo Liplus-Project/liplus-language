@@ -72,7 +72,7 @@ AI がどこまで自分で進めるかは、`Li+config.md` でリポジトリ�
 - [F. Behavior-First](https://github.com/Liplus-Project/liplus-language/wiki/F.-Behavior-First) — 観測された挙動が正しさの定義になる理由
 - [G. Sheepdog Engineering](https://github.com/Liplus-Project/liplus-language/wiki/G.-Sheepdog-Engineering) — AI が自分の進化ループを回すようになるまで
 - [H. Roles and Evaluation](https://github.com/Liplus-Project/liplus-language/wiki/H.-Roles-and-Evaluation) — 人間・AI・バージョン管理・CI の役割分離
-- [1. Model](https://github.com/Liplus-Project/liplus-language/wiki/1.-Model) 〜 [6. Adapter](https://github.com/Liplus-Project/liplus-language/wiki/6.-Adapter) — Li+ プログラムの 6 つのレイヤー
+- [Model 要求](https://github.com/Liplus-Project/liplus-language/wiki/requirements-model) 〜 [Adapter 要求](https://github.com/Liplus-Project/liplus-language/wiki/requirements-adapter) — Li+ プログラムの 6 つのレイヤー
 
 プロンプトは 1 ターンや 1 セッションのための指示です。Li+ は、指示を時間をまたいで律する構造です。セッションや AI をまたいで続き、優先順位は暗黙ではなくレイヤーで固定され、確認は人間が出力を読むのではなく CI が行います。
 
@@ -101,12 +101,12 @@ Li+ は特定の AI モデル、バージョン管理、CI、ホスト、issue �
 
 | ページ | 内容 |
 |--------|------|
-| [1. Model](https://github.com/Liplus-Project/liplus-language/wiki/1.-Model) | Model レイヤーの仕様 |
-| [2. Evolution](https://github.com/Liplus-Project/liplus-language/wiki/2.-Evolution) | Evolution レイヤーの仕様 |
+| [Model 要求](https://github.com/Liplus-Project/liplus-language/wiki/requirements-model) | Model レイヤーの要求 |
+| [Evolution 要求](https://github.com/Liplus-Project/liplus-language/wiki/requirements-evolution) | Evolution レイヤーの要求 |
 | [Task 要求](https://github.com/Liplus-Project/liplus-language/wiki/requirements-task) | Task レイヤーの要求 |
-| [4. Operations](https://github.com/Liplus-Project/liplus-language/wiki/4.-Operations) | Operations レイヤーの仕様 |
-| [5. Notifications](https://github.com/Liplus-Project/liplus-language/wiki/5.-Notifications) | Notifications レイヤーの仕様 |
-| [6. Adapter](https://github.com/Liplus-Project/liplus-language/wiki/6.-Adapter) | Adapter レイヤーの仕様 |
+| [Operations 要求](https://github.com/Liplus-Project/liplus-language/wiki/requirements-operations) | Operations レイヤーの要求 |
+| [Notifications 要求](https://github.com/Liplus-Project/liplus-language/wiki/requirements-notifications) | Notifications レイヤーの要求 |
+| [Adapter 要求](https://github.com/Liplus-Project/liplus-language/wiki/requirements-adapter) | Adapter レイヤーの要求 |
 | [A. Concept](https://github.com/Liplus-Project/liplus-language/wiki/A.-Concept) | 概要、案内、Lin/Lay のコメント、動作環境（「対応環境」への案内と試行履歴） |
 | [B. Configuration](https://github.com/Liplus-Project/liplus-language/wiki/B.-Configuration) | 設定値の一覧 |
 | [C. Update](https://github.com/Liplus-Project/liplus-language/wiki/C.-Update) | adapter と設定の同期手順 |

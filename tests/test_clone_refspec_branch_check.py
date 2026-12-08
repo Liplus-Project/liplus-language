@@ -61,7 +61,7 @@ from test_config_value_parity import update_status_line
 ROOT = Path(__file__).resolve().parents[1]
 
 # The surface is located by topic, not by banner text: the banner is an adapter
-# choice (the hook output contract in `docs/2.-Evolution.md` leaves presentation to it), and
+# choice (the hook output contract in `docs/requirements/adapter.md` R-6 leaves presentation to it), and
 # pinning it would make every assertion here depend on one string.
 SURFACE_TOPIC = "clone"
 
@@ -86,13 +86,11 @@ PORTS = (
 )
 
 # The behaviour contract, the spec implementing the walkthrough-side check, and
-# the two docs that mirror them.
+# the doc that mirrors it.
 PROSE = (
     "rules/evolution/cold-start-synthesis.md",
     "Li+update.md",
     "docs/C.-Update.md",
-    "docs/6.-Adapter.md",
-    "docs/2.-Evolution.md",
 )
 
 GIT = shutil.which("git")

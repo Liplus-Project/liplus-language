@@ -72,7 +72,7 @@ The design theory and its history live in the wiki:
 - [F. Behavior-First](https://github.com/Liplus-Project/liplus-language/wiki/F.-Behavior-First) — why observed behavior is the definition of correctness
 - [G. Sheepdog Engineering](https://github.com/Liplus-Project/liplus-language/wiki/G.-Sheepdog-Engineering) — how the AI came to run its own evolution loop
 - [H. Roles and Evaluation](https://github.com/Liplus-Project/liplus-language/wiki/H.-Roles-and-Evaluation) — role separation between human, AI, version control and CI
-- [1. Model](https://github.com/Liplus-Project/liplus-language/wiki/1.-Model) – [6. Adapter](https://github.com/Liplus-Project/liplus-language/wiki/6.-Adapter) — the six layers of the Li+ program
+- [Model](https://github.com/Liplus-Project/liplus-language/wiki/requirements-model) – [Adapter](https://github.com/Liplus-Project/liplus-language/wiki/requirements-adapter) requirements — the six layers of the Li+ program
 
 A prompt is an instruction for one turn or one session. Li+ is the structure that governs instructions over time: across sessions and across AIs, with priority fixed in layers rather than left implicit, and verification done by CI rather than by a human reading the output.
 
@@ -101,12 +101,12 @@ Guideline: Claude Sonnet 5.5 or above, or GPT-6.1 or above on Codex. Only enviro
 
 | Page | Content |
 |------|---------|
-| [1. Model](https://github.com/Liplus-Project/liplus-language/wiki/1.-Model) | Model layer specification |
-| [2. Evolution](https://github.com/Liplus-Project/liplus-language/wiki/2.-Evolution) | Evolution layer specification |
+| [Model requirements](https://github.com/Liplus-Project/liplus-language/wiki/requirements-model) | Model layer requirements |
+| [Evolution requirements](https://github.com/Liplus-Project/liplus-language/wiki/requirements-evolution) | Evolution layer requirements |
 | [Task requirements](https://github.com/Liplus-Project/liplus-language/wiki/requirements-task) | Task layer requirements |
-| [4. Operations](https://github.com/Liplus-Project/liplus-language/wiki/4.-Operations) | Operations layer specification |
-| [5. Notifications](https://github.com/Liplus-Project/liplus-language/wiki/5.-Notifications) | Notifications layer specification |
-| [6. Adapter](https://github.com/Liplus-Project/liplus-language/wiki/6.-Adapter) | Adapter layer specification |
+| [Operations requirements](https://github.com/Liplus-Project/liplus-language/wiki/requirements-operations) | Operations layer requirements |
+| [Notifications requirements](https://github.com/Liplus-Project/liplus-language/wiki/requirements-notifications) | Notifications layer requirements |
+| [Adapter requirements](https://github.com/Liplus-Project/liplus-language/wiki/requirements-adapter) | Adapter layer requirements |
 | [A. Concept](https://github.com/Liplus-Project/liplus-language/wiki/A.-Concept) | Overview, navigation, Lin/Lay comments, runtime environment (pointer to Compatibility, trial history) |
 | [B. Configuration](https://github.com/Liplus-Project/liplus-language/wiki/B.-Configuration) | Configuration reference |
 | [C. Update](https://github.com/Liplus-Project/liplus-language/wiki/C.-Update) | Adapter / configuration sync procedure |

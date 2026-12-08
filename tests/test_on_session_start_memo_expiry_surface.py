@@ -7,8 +7,8 @@ The contract is `rules/evolution/cold-start-synthesis.md` Memo Expiry Surface:
 an open `memo` issue of the Li+ repository surfaces when its `review_by` date
 is today or earlier, or when it carries no readable `review_by` line; a memo
 labelled `blocked` or at status `In progress` surfaces with that state named.
-The hook side (`docs/2.-Evolution.md` Cold-start Synthesis, hook output
-contract) adds that the surface sits outside the diff-only set and is emitted
+The hook side (`docs/requirements/adapter.md` R-6)
+adds that the surface sits outside the diff-only set and is emitted
 on every matcher, `resume` included.
 
 The assertions read which issue numbers surfaced and which state words each

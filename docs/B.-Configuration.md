@@ -39,7 +39,7 @@ Li+ 本体リポジトリを URL 形式で指定します。デフォルト値�
 
 Li+ファイル（`rules/**/*.md`、`skills/**/SKILL.md`、Li+update.md 等）の取得先として使用されます。フォークや組織内プライベートコピーを使う場合はここを変更します。受容する host 形式は `USER_REPOn` と同じです。
 
-セッション開始 hook も、更新要否の判定（対象タグ）、api モードの tarball 取得、cold-start 素材（リリース・issue）の問い合わせ先をこの値から解決します。解決できるのは github.com の HTTPS / git+ssh 形式で、未設定や解決できない値、github.com 以外の host、local path では `Liplus-Project/liplus-language` に問い合わせます（詳細は [6. Adapter](6.-Adapter) の on-session-start.sh 節、#2237）。
+セッション開始 hook も、更新要否の判定（対象タグ）、api モードの tarball 取得、cold-start 素材（リリース・issue）の問い合わせ先をこの値から解決します。解決できるのは github.com の HTTPS / git+ssh 形式で、未設定や解決できない値、github.com 以外の host、local path では `Liplus-Project/liplus-language` に問い合わせます（要求は [Adapter 要求](requirements-adapter) の R-10、#2237）。
 
 ### LI_PLUS_MODE
 
@@ -173,7 +173,7 @@ helper は当たったディレクトリが state dir の体裁（`events.json` 
 ## 注意事項
 
 - `GH_TOKEN` はチャットに出力されません
-- gh CLI をどう呼ぶかはホストによって変わります。Linux ホストでは hook が `~/.local/bin/gh` へ自動インストールしますが、このディレクトリがセッションを跨いで PATH に載っている保証は無いため、フルパス（`~/.local/bin/gh`）で実行します。macOS（`brew install gh`）と Windows の Git-Bash / MSYS2 / Cygwin（`winget install --id GitHub.cli`）は自動インストールの対象外で、導入済みを前提条件として扱うため、PATH 上の `gh` をそのまま呼びます。ホスト分岐の正本は [6. Adapter](6.-Adapter) の on-session-start.sh 節（`━━━ gh install ━━━` マーカー）です
+- gh CLI をどう呼ぶかはホストによって変わります。Linux ホストでは hook が `~/.local/bin/gh` へ自動インストールしますが、このディレクトリがセッションを跨いで PATH に載っている保証は無いため、フルパス（`~/.local/bin/gh`）で実行します。macOS（`brew install gh`）と Windows の Git-Bash / MSYS2 / Cygwin（`winget install --id GitHub.cli`）は自動インストールの対象外で、導入済みを前提条件として扱うため、PATH 上の `gh` をそのまま呼びます。ホスト分岐の正本は [on-session-start.sh](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/claude/hooks/on-session-start.sh) の gh の前提条件チェック（`━━━ gh install ━━━` マーカー）です
 - `LI_PLUS_MODE=clone` の場合、初回セッションはcloneのため時間がかかります。2回目以降はfetch & checkoutのみです
 - `LI_PLUS_MODE=clone` の場合、既存 clone が対象タグとずれていれば、AI は起動時に人間へ更新可否を確認します
 - `LI_PLUS_WEBHOOK_STATE_DIR` を使う場合、`LI_PLUS_MODE=clone` を推奨します。`api` モードでは bundled helper の利用を前提にできません

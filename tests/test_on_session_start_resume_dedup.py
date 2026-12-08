@@ -2,9 +2,9 @@
 
 Target = `adapter/claude/hooks/on-session-start.sh`. Issue #2189.
 
-The line and the reason it exists are fixed in `docs/6.-Adapter.md`
-(on-session-start.sh, Li+ update status) and `adapter/claude/hooks-settings.md`.
-The codex ports are out of this file's scope; the same docs place the line on
+The line and the reason it exists are fixed in `adapter/claude/hooks-settings.md`
+(Emission time line); the requirement is `docs/requirements/adapter.md` R-5.
+The codex ports are out of this file's scope; hooks-settings places the line on
 the claude port only.
 
 What is pinned

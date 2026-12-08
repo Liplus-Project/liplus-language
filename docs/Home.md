@@ -11,18 +11,29 @@ Li+ v1.0.0 の成立条件は到達済みとみなし、現在の本番はその
 
 ---
 
-## 要求仕様書（1–6）
+## 要求仕様書
 
-各レイヤーの要求と仕様を一体として定義する。
+各レイヤーが何を満たすかを定義する。どう振る舞うかの正本は `rules/` と `skills/` にある。
 
 | ページ | 内容 |
 |--------|------|
-| [1. Model](1.-Model) | モデルレイヤー仕様書 |
-| [2. Evolution](2.-Evolution) | 進化レイヤー仕様書 |
+| [Model 要求](requirements-model) | モデルレイヤーの要求仕様 |
+| [Evolution 要求](requirements-evolution) | 進化レイヤーの要求仕様 |
 | [Task 要求](requirements-task) | タスクレイヤーの要求仕様 |
-| [4. Operations](4.-Operations) | オペレーションレイヤー仕様書 |
-| [5. Notifications](5.-Notifications) | 通知レイヤー仕様書 |
-| [6. Adapter](6.-Adapter) | アダプターレイヤー仕様書 |
+| [Operations 要求](requirements-operations) | オペレーションレイヤーの要求仕様 |
+| [Notifications 要求](requirements-notifications) | 通知レイヤーの要求仕様 |
+| [Adapter 要求](requirements-adapter) | アダプターレイヤーの要求仕様 |
+
+## 記録と手引き
+
+| ページ | 内容 |
+|--------|------|
+| [Model 記録](records-model) | モデルレイヤーの理由と実測の記録 |
+| [Evolution 記録](records-evolution) | 進化レイヤーの理由と実測の記録 |
+| [Operations 記録](records-operations) | オペレーションレイヤーの理由と移設の経緯 |
+| [Notifications 記録](records-notifications) | 通知レイヤーの経緯と見通し |
+| [Adapter 記録](records-adapter) | アダプターレイヤーの設計原則と経緯 |
+| [Operations の手引き](guides-operations) | PR タイトルの例、push の認証、tag の復元 |
 
 ---
 

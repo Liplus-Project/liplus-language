@@ -2,7 +2,7 @@
 
 本文書は Li+ プログラムの**設計思想**を扱う 4 文書 (E-H) のうち、**Li+ language の定義** と **三位一体 (要求仕様 / 対象プログラム / CI テスト) 成果物** を担う。
 
-仕様 literal は `rules/model/*.md` (L1 Model layer) と `docs/1.-Model.md` (仕様書) を正本とする。本文書は思想層として、定義の意味と起源を整理する。
+仕様 literal は `rules/model/*.md` (L1 Model layer) を正本とし、要求は `docs/requirements/model.md` が持つ。本文書は思想層として、定義の意味と起源を整理する。
 
 ---
 

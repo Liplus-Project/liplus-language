@@ -22,7 +22,7 @@ Li+ プログラムの設計思想は、三軸（対話駆動 / 構造駆動 / �
 | [G.-Sheepdog-Engineering](G.-Sheepdog-Engineering) | 装具を頭の中に置く | ハーネス → アジリティ → シープドッグ三段階、内化、pal / Lilayer、Character_Instance |
 | [H.-Roles-and-Evaluation](H.-Roles-and-Evaluation) | 役割分離と評価軸 | human = client + architect、Lin / Lay = 対話インターフェース、AI 実機の振る舞いが評価面 |
 
-仕様 literal は `docs/1.-Model.md` 〜 `docs/6.-Adapter.md` および `rules/*.md` / `skills/*/SKILL.md` を正本とする。E-H は思想層として、定義の意味と起源を整理する。
+仕様 literal は `rules/*.md` / `skills/*/SKILL.md` を正本とし、各レイヤーが満たす要求は `docs/requirements/*.md` が持つ。E-H は思想層として、定義の意味と起源を整理する。
 
 ---
 

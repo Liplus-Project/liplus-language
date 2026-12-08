@@ -6,8 +6,8 @@ Target = the three `adapter/*/hooks/on-session-start.*` implementations
 The contract is `rules/evolution/cold-start-synthesis.md` Dependency Ordering
 Surface: an open issue of the Li+ repository surfaces when at least one of its
 `blockedBy` issues is open, with those open blockers named; a closed blocker
-does not count. The hook side of it (`docs/2.-Evolution.md` Cold-start Synthesis, hook output
-contract) adds that the result is read through GraphQL and that the section
+does not count. The hook side of it (`docs/requirements/adapter.md` R-6)
+adds that the result is read through GraphQL and that the section
 sits in the diff-only set.
 
 What is pinned and what is not

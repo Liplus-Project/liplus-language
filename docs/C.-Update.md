@@ -9,7 +9,7 @@ Li+config.md の設定値を前提とし、アダプター sentinel tag・Li+con
 
 更新同期手続きは **`Li+update.md`** に定義されている。Li+config.md はユーザー設定のみを保持し、同期ロジックは分離されている。
 
-`on-session-start.sh` hook が 3 軸（adapter sentinel tag / Li+config schema / 言語契約）を verify し、いずれかが drift していれば `LI_PLUS_UPDATE_STATUS=needed` を emit する。AI はこの marker を見て本手続きを実行するか判定する。`needed` の間、`on-user-prompt.sh` hook は adapter sentinel tag がセッション開始時に記録された対象タグに追いつくまで、同じ marker を毎ターン再掲する（#1987。条件の詳細は [6. Adapter](6.-Adapter) の on-user-prompt.sh）。大半のセッションでは `LI_PLUS_UPDATE_STATUS=unnecessary` となり、本手続きは走らない（旧称「セッション起動フロー」が現運用とずれていたため、v1.17.10 で「更新同期手続き」へ rename した）。
+`on-session-start.sh` hook が 3 軸（adapter sentinel tag / Li+config schema / 言語契約）を verify し、いずれかが drift していれば `LI_PLUS_UPDATE_STATUS=needed` を emit する。AI はこの marker を見て本手続きを実行するか判定する。`needed` の間、`on-user-prompt.sh` hook は adapter sentinel tag がセッション開始時に記録された対象タグに追いつくまで、同じ marker を毎ターン再掲する（#1987。条件の詳細は [adapter/claude/hooks-settings.md](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/claude/hooks-settings.md) の on-user-prompt.sh、要求は [Adapter 要求](requirements-adapter) の R-5）。大半のセッションでは `LI_PLUS_UPDATE_STATUS=unnecessary` となり、本手続きは走らない（旧称「セッション起動フロー」が現運用とずれていたため、v1.17.10 で「更新同期手続き」へ rename した）。
 
 AI は Li+config.md を読み込んだ後、`Li+update.md` の Phase 1 から Phase 6 を順に実行する。各 Phase は直前までの Phase を依存前提として宣言する。認証情報をチャットに出力してはいけない。
 
@@ -49,7 +49,7 @@ host OS は adapter 種別（runtime=claude / runtime=codex）から推測しな
   - Linux: アーキテクチャ判定つきで `~/.local/bin/gh` へ自動インストールする（sudo 不要、PATH 変更不要）。hook の PATH 前置は hook 自身のプロセスに閉じており、後続の Bash ツール呼び出しの親プロセスにはならず、シェルプロファイルへの書き込みも行わない。そのため自動インストール直後でも素の `gh` が PATH 解決される保証はなく、以降の gh 操作は常にフルパス `~/.local/bin/gh` を使用すること（[B. Configuration](B.-Configuration) の注意事項にも同旨の記載がある）。この制約は自動インストール対象の Linux にのみ適用される。macOS / Windows は `brew` / `winget` が導入した `gh` が最初から PATH 上にあるため該当しない。
   - macOS / Windows(Git-Bash・MSYS2・Cygwin): 自動インストールしない。`gh` を**前提条件**として扱い、`brew install gh` / `winget install --id GitHub.cli` の具体的な導入コマンドをユーザーへ案内する。
   - 上記いずれにも一致しないホストカーネル: 自動インストールせず、具体的なコマンドは示さず一般的な導入案内のみを出す。
-  - 結果（`installed` / `failed: <詳細>` / `missing: <ガイダンス>`）は `GH_INSTALL_STATUS` として `━━━ gh install ━━━` マーカーで session 冒頭 context に emit される。マーカーの出力形式・出力タイミングの正本は [6. Adapter](6.-Adapter) の on-session-start.sh 節を参照。
+  - 結果（`installed` / `failed: <詳細>` / `missing: <ガイダンス>`）は `GH_INSTALL_STATUS` として `━━━ gh install ━━━` マーカーで session 冒頭 context に emit される。マーカーの出力形式・出力タイミングの正本は [on-session-start.sh](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/claude/hooks/on-session-start.sh) の gh の前提条件チェック、要求は [Adapter 要求](requirements-adapter) の R-5 を参照。
 - **runtime=codex:** host OS に関わらず `gh` は**前提条件**として扱い、bootstrap では自動インストールしない。`gh` が不在なら検出した host OS に応じた案内（Windows: `winget install --id GitHub.cli` / macOS: `brew install gh`）をユーザーへ提示し（代行実行しない）、導入後に続行する。詳細は [D. Installation](D.-Installation) の前提条件を参照
 
 **2.2. GH_TOKEN の読み込みと認証**
@@ -107,7 +107,7 @@ api モードが clone モードと違うのはソースの取得元だけであ
      `git clone {LI_PLUS_REPO} {workspace_root}/{repo_dir}`
      実行する literal はこれのみで、フラグを追加しない。この後に対象タグへの checkout を続けない：下の手順 3 は clone の object database からタグを直接読むため、`git clone` が残す checked-out branch が何であってもソース解決には無関係であり、そのまま触れない。手順 3 へ進む
    - 存在する → `fetch --tags` を実行し:
-     a. clone が branch を fetch できるかを確認する。`git -C {workspace_root}/{repo_dir} config --get-all remote.origin.fetch` が、source 側を `refs/heads/` 以下に持つ refspec を最低 1 本保持していること。1 本も無い clone でも tag は解決するため、直前の `fetch --tags` は成功したまま branch はどれも動かず、後続の素の `git fetch origin` もエラーではなく no-op として成功する。無い場合は人間にその事実を名指し、代償も名指す（ローカル branch が永久に進まないため、ローカル branch から生やした worktree やビルドは古い木から取られる）。**検出のみ**であり、refspec の追加も re-clone も行わず、中断もしない（手順 3 へ続行する）。修理は人間の側にある（共有されたローカル git state を書き換えるため、エージェントが独断で踏まない）。同じ条件は on-session-start hook が毎セッション surface しており、その状態に留まる clone はそこで報告され続ける。載せ先と、それが `LI_PLUS_UPDATE_STATUS` でない理由は [2. Evolution](2.-Evolution#cold-start-synthesis起動時の状態合成) の Cold-start Synthesis 節（Clone Branch Fetch Surface とフックの出力契約）
+     a. clone が branch を fetch できるかを確認する。`git -C {workspace_root}/{repo_dir} config --get-all remote.origin.fetch` が、source 側を `refs/heads/` 以下に持つ refspec を最低 1 本保持していること。1 本も無い clone でも tag は解決するため、直前の `fetch --tags` は成功したまま branch はどれも動かず、後続の素の `git fetch origin` もエラーではなく no-op として成功する。無い場合は人間にその事実を名指し、代償も名指す（ローカル branch が永久に進まないため、ローカル branch から生やした worktree やビルドは古い木から取られる）。**検出のみ**であり、refspec の追加も re-clone も行わず、中断もしない（手順 3 へ続行する）。修理は人間の側にある（共有されたローカル git state を書き換えるため、エージェントが独断で踏まない）。同じ条件は on-session-start hook が毎セッション surface しており、その状態に留まる clone はそこで報告され続ける。振る舞いは `rules/evolution/cold-start-synthesis.md` の Clone Branch Fetch Surface、載せ先は [Adapter 要求](requirements-adapter) の R-6、それが `LI_PLUS_UPDATE_STATUS` でない理由は [Evolution 記録](records-evolution) の「Cold-start Synthesis の各面の設計理由」
    この手順のあと HEAD が何であるか——branch に attach しているか、別タグで detached か、他セッションの操作の途中か——は、確認も分岐もしない。手順 3 は `{target_tag}` を object database から直接読み、working tree にも HEAD にも依存せず、干渉もしない。旧来の attached-HEAD STOP と、現在タグ／対象タグの比較（`checkout {target_tag}` の実行可否をここで判定していた部分）は、判定すべき HEAD 移動そのものが手順 3 では発生しなくなったため、判定先を失って両方とも削除した。
 3. `{target_tag}` の tree を、clone の HEAD にも working tree にも触れずに読み取り専用で取得する:
    `git -C {workspace_root}/{repo_dir} archive {target_tag} | tar -x -C {resolved_source_root}`
@@ -191,7 +191,7 @@ api モードが clone モードと違うのはソースの取得元だけであ
   - 既存の `{workspace_root}/.claude/hooks/*.sh` 内のソースタグを確認（例: `# Source: adapter/claude/hooks/on-session-start.sh (build-2026-03-30.14)`）
   - 現在のターゲットタグと一致 → スキップ（最新）
   - 不一致またはタグなし → `adapter/claude/hooks/*.sh` を再コピーし、`{LI_PLUS_TAG}` を現在のターゲットタグへ置換（settings.json は再生成しない）
-- `on-session-start.sh` が Cold-start Synthesis 素材の emitter。stdout はセッション開始コンテキストへ注入される（Claude Code SessionStart 契約）。素材は `rules/evolution/cold-start-synthesis.md` の anchor（H1 preamble のみ）、直近の `docs/records/Decision-Structure.md` 先頭、`rules/` のパスツリー、最新リリースタグ、ステータス `In progress` の open issue、open な blocker を持つ open issue、self-evaluation 先頭、promotion candidates、self-evolution observation surface（due / overdue）。素材の正本一覧と section key は [6. Adapter — on-session-start.sh](6.-Adapter#on-session-startsh) を参照する。rules / skills / docs から読む素材（cold-start anchor、Decision-Structure 先頭、rules ツリー、promotion candidates の rules / skills 本文キーワード走査）は、clone の working tree ではなく、adapter 自身のインストール済み sentinel タグに固定した LI_PLUS_REPO clone の `git archive` 抽出から読む（sentinel タグが解決できない場合や抽出に失敗した場合は working tree にフォールバック）。api モードでは同じ読み取りを `{workspace_root}/.liplus-extract/{sentinel タグ}/` から行い、無ければ hook が GitHub の tarball から埋める（Phase 3.2 api モード手順 1 と同形）。api モードでは clone が無いことを bootstrap 前とはみなさない。synthesis は hook ではなく Character_Instance を介して AI が行う
+- `on-session-start.sh` が Cold-start Synthesis 素材の emitter。stdout はセッション開始コンテキストへ注入される（Claude Code SessionStart 契約）。素材は `rules/evolution/cold-start-synthesis.md` の anchor（H1 preamble のみ）、直近の `docs/records/Decision-Structure.md` 先頭、`rules/` のパスツリー、最新リリースタグ、ステータス `In progress` の open issue、open な blocker を持つ open issue、self-evaluation 先頭、promotion candidates、self-evolution observation surface（due / overdue）。素材の一覧と section key は [on-session-start.sh](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/claude/hooks/on-session-start.sh)、出力の約束は [Adapter 要求](requirements-adapter) の R-6 を参照する。rules / skills / docs から読む素材（cold-start anchor、Decision-Structure 先頭、rules ツリー、promotion candidates の rules / skills 本文キーワード走査）は、clone の working tree ではなく、adapter 自身のインストール済み sentinel タグに固定した LI_PLUS_REPO clone の `git archive` 抽出から読む（sentinel タグが解決できない場合や抽出に失敗した場合は working tree にフォールバック）。api モードでは同じ読み取りを `{workspace_root}/.liplus-extract/{sentinel タグ}/` から行い、無ければ hook が GitHub の tarball から埋める（Phase 3.2 api モード手順 1 と同形）。api モードでは clone が無いことを bootstrap 前とはみなさない。synthesis は hook ではなく Character_Instance を介して AI が行う
 - `.sh` ファイルには実行権限を付与
 
 **4c.5. cold-start state ディレクトリの準備（diff-only 出力の永続化）**
@@ -209,7 +209,7 @@ api モードが clone モードと違うのはソースの取得元だけであ
   ローカルスコープの gitignore により、state がバージョン管理されているホストワークスペースに混入しないようにする。トップレベルの `.gitignore` には触れない。state 本体（`last-cold-start-emit.json`）は hook が初回実行時に生成する。
 - このステップは冪等：既存ディレクトリと既存 `.gitignore` はそのまま残す
 
-`on-session-start.sh` の matcher 別挙動（startup の diff-only、resume/clear/compact/fork の rule anchor と diff-only 集合外の surface の再出力、fail-safe full emit）の詳細は [6. Adapter — on-session-start.sh](6.-Adapter#on-session-startsh) を参照する。
+`on-session-start.sh` の matcher 別挙動（startup の diff-only、resume/clear/compact/fork の rule anchor と diff-only 集合外の surface の再出力、fail-safe full emit）の約束は [Adapter 要求](requirements-adapter) の R-6 を参照する。
 
 **4c.6. `.claude/agents/` ファイル生成（sentinel 区画ミラー）**
 
@@ -370,7 +370,7 @@ URL から owner / repository name は parse して抽出する（gh CLI integra
 
 - [B. Configuration](B.-Configuration) — 設定リファレンス
 - [D. Installation](D.-Installation) — Quickstart セットアップ手順
-- [6. Adapter](6.-Adapter) — アダプターレイヤー仕様書
+- [Adapter 要求](requirements-adapter) — アダプターレイヤーの要求仕様
 
 ---
 

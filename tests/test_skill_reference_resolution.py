@@ -19,7 +19,7 @@ green through that too until this second check was added (issue #1792).
 
 Scope is the three instruction surfaces the agent loads and runs. `docs/` is excluded on
 purpose: it is a record surface, and it names skills that were deliberately deleted
-(`skills/operations-on-merge/SKILL.md` in `docs/4.-Operations.md` and
+(`skills/operations-on-merge/SKILL.md` in `docs/records/operations.md` and
 `docs/L.-Hop-Count-Instrument.md`) as history of a past relocation. Asserting over prose
 that legitimately names absent files would require a carve-out per mention, and a check
 with prose carve-outs stops being a check.

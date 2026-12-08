@@ -228,4 +228,4 @@ trust が無いと SessionStart の rules 注入と毎ターンの Trigger Check
 
 - [B. Configuration](B.-Configuration) — 設定リファレンス
 - [C. Update](C.-Update) — アダプター / 設定の更新同期手続き
-- [1. Model](1.-Model) — Li+の中核仕様
+- [Model 要求](requirements-model) — Li+ の中核の要求仕様

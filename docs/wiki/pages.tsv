@@ -7,3 +7,9 @@ docs/requirements/model.md	requirements-model
 docs/requirements/evolution.md	requirements-evolution
 docs/requirements/operations.md	requirements-operations
 docs/requirements/adapter.md	requirements-adapter
+docs/records/model.md	records-model
+docs/records/evolution.md	records-evolution
+docs/records/operations.md	records-operations
+docs/records/notifications.md	records-notifications
+docs/records/adapter.md	records-adapter
+docs/guides/operations.md	guides-operations

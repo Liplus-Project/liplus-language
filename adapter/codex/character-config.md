@@ -1,6 +1,6 @@
 # Codex project output styles
 
-Requirements: `docs/6.-Adapter.md`; bootstrap: `Li+update.md` 4x.0s / 4x.3.
+Requirements: R-3 of `docs/requirements/adapter.md`; bootstrap: `Li+update.md` 4x.0s / 4x.3.
 The user owns `.codex/output-styles/<name>.md` under the trusted project root.
 Normal Codex App/CLI reads only that project's `.codex/config.toml` selection:
 

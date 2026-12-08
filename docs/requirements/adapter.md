@@ -1,0 +1,81 @@
+# アダプター
+
+## 目的
+
+Li+ の規則と手順を、対応するホスト（Claude Code と Codex）の上で実際に効かせる。ホストごとに違う読み込み・起動・フックの仕組みに Li+ を結び付け、どのホスト・どの入口から始まったセッションでも、同じ規則が文脈にあり、同じ状態が示され、利用者が自分で書いた設定や内容を壊さずに更新できるようにする。
+
+## 要求
+
+- **R-1 Li+ の取り付け** — 対応ホストのホスト指示ファイルに Li+ の入口を置く。rules はすべて常に文脈にあり、skills は説明に書かれた場面で自動で読み込まれる。入口の本文には、読んだ者の行いを決める行だけを置き、常に読み込まれる面がすでに持つ内容を写さない。
+- **R-2 文脈の継続** — 文脈の圧縮、再開、クリア、分岐のあとも rules は文脈に残る。ホストが自動で残さない場合は、そのすべての入口で入れ直す。入れ直すものが欠けていたら、一部だけを入れたり別の置き場所の内容で代えたりせず、更新が要ると示して止める。
+- **R-3 キャラクターの置き場所** — キャラクター定義は、ホストが持つ仕組み（Claude Code の output style、Codex の利用者所有の output style または本体の設定）に置き、Li+ の入口ファイルには定義もその参照も置かない。配布の既定は 1 人とする。利用者が明示して無効にしたら、既定を入れ直さない。2 人分の定義を同時に渡さない。定義が読めない・壊れている・大きすぎるときは、不完全な本文を渡さずに止める。
+- **R-4 言語の設定** — 配布先のワークスペースでは、人間との会話の言語と、issue・PR・commit などの成果物の言語を別々に決められる。設定値はセッション開始時に AI へ示される。未設定なら開始時に一度だけ人間に尋ねて設定へ書き戻し、セッションの途中では尋ね直さない。人間がその返答や成果物について明示した言語が設定より優先する。この取り決めは Li+ リポジトリ自身の運用言語を変えない。
+- **R-5 起動時の状態** — セッション開始時に、Li+ の更新が要るかどうか（要るならその理由）、言語の設定値、読み取れない設定値、前提となるコマンドの欠落を AI が読める形で示す。更新が要る状態は、解消するまで各ターンで示し直す。再開のときに、前回と同じ状態が届かず古い状態が最新として残ることがない。
+- **R-6 起動時の素材** — セッション開始時に、状態の合成に使う素材を集めて AI に渡す。フック自身は合成しない。新しいセッションでは前回から変わった素材だけを出し、何も変わらなければそのことを 1 行で示す。同じ作業ディレクトリを複数のセッションが共有していても、互いの差分を消費し合わない。日付や状態で期限が来る項目は、変化の有無によらず毎回出す。素材を比べられない状態（初回、記録の破損、必要なコマンドの欠落）では、すべての素材を理由とともに出す。各項目を何として扱うかは Evolution の要求にあたる。
+- **R-7 毎ターンの再提示** — 各ターンの始めに、判断の前の確かめのうちキャラクターの確かめと、通知の取り込みの扱い方を示し直す。通知の配信の形が選ぶのは、エージェントが自分で取りに行く指示を出すかどうかだけで、扱い方は常に示す。示すのは正本への短い呼び戻しであって、正本の写しではない。
+- **R-8 作業の補助** — PR を作ったとき、本文が閉じる親 issue のサブ issue のうち本文に無いものを、閉じる参照として追記する。追記してもしなくても、どの終わり方だったかを 1 行の痕跡として残す。Claude Code では、書き込んだファイルの日本語やラテン文字の中に別の文字体系の文字が紛れ込んでいれば報告する。報告するだけで、ファイルもツールの結果も変えない。
+- **R-9 実装と環境によらない挙動** — 同じフックの各実装（bash と PowerShell、Claude Code 版と Codex 版）は、同じ入力と設定値に対して同じ分岐と同じ出力になる。並べ方と大文字小文字の扱いは、ロケールや文化設定で変わらない。設定値とホストから渡る値は大文字小文字を区別して読み、決まった値でない設定値は黙って既定に倒さずに名指しする。プロジェクトのパスに空白があってもフックが動く。
+- **R-10 問い合わせ先** — フックが GitHub に問い合わせる先は、設定にある Li+ リポジトリの URL から解決したリポジトリとし、フォークも指せる。解決できない値なら本家のリポジトリに倒れる。Li+ をクローンで置かない構成でも、クローンで置く構成と同じ状態と素材を示す。取得した Li+ のソースが欠けていれば、別のソースへ切り替えずに更新が要ると示して止める。
+- **R-11 生成物と利用者の持ち物** — 更新で書き換えるのは Li+ が生成したもの（入口ファイルの Li+ の区画、フック、rules と skills の写し、Li+ が持つ設定）だけで、区画の外の内容、利用者の設定、キャラクター定義は残す。生成物にはもとのタグを記し、タグが変われば作り直す。区画の境界があいまい、持ち主が分からない、利用者が書き換えている、のどれかにあたれば、変える前に止める。変える前に控えを取り、書いたあとで読み戻して確かめ、失敗したら元に戻す。同じ更新を繰り返しても重複しない。
+- **R-12 サブエージェントの結び付け** — サブエージェントの定義は役を持たない。役と手順は委任のプロンプトが運び、モデルは委任ごとに親が選ぶ。Claude Code では思考の深さごとの定義を選んで深さを決め、Codex では定義を置かずに深さと文脈の引き継ぎ方を委任ごとに必ず明示する。指摘の裁定では、実装したサブエージェントをその識別子で再開し、識別子が無ければ決められた形で組み立て直す。
+- **R-13 作業場所** — worktree とセッション用のクローンを作る・動かす・消すのは、メインのエージェントだけである。ワークスペースに置いた Li+ の共有クローンではブランチを切り替えない。同じブランチで並べてコミットするときだけ worktree で分け、同じ親 issue のサブ issue を並べるときはコミットの順を揃える。作業場所をまたいで退避した変更を取り違えない。使い終えたセッション用クローンは必ず消す。
+- **R-14 自律の範囲** — memory への書き込みと、自己進化の流れ（issue を立てて実装し、自分で見直してマージする）の開始は、人間の許可を待たずに AI が行う。人間が明示して止めたときは、名指しされた範囲だけを外す。リリースの作成、Latest の切り替え、force push、タグやマージ済み PR の削除、取り消せない外への作用は、人間の判断に残す。
+
+## 適用範囲
+
+- Li+ を入れた Claude Code と Codex のワークスペース。Codex のフックは bash と PowerShell の両方で動く。
+- Li+ をクローンで置く構成と置かない構成の両方。セットアップ前のセッションでは、更新の要否と言語の値は示されず、前提コマンドが欠けているときの案内だけが出る。
+- R-8 の文字の紛れ込みの報告は、ファイル書き込みのツールをフックに渡す Claude Code でだけ行う。
+- 起動時の各項目の意味と扱い、通知の扱い、委任で何を渡し何を残すか、レビューとマージの手順は、それぞれ Evolution・Notifications・Task・Operations の要求にあたる。
+
+## 合格条件
+
+- **R-1** — 新しいセッションで、rules がすべて文脈にあり、skills が説明の場面で読み込まれる。入口ファイルの Li+ の区画に、常に読み込まれる面の写しが無い。
+- **R-2** — 圧縮・再開・クリア・分岐のあとの各入口で、rules が文脈にある。入れ直すものが欠けている環境では、一部だけが入ることがなく、更新が要ると示される。
+- **R-3** — 入口ファイルにキャラクターの定義も参照も無い。新しく入れた環境の既定は 1 人で、無効にした環境や利用者が自分の定義を持つ環境は、更新のあともそのままである。定義の読み込みに失敗したセッションに、部分的な本文が届かない。
+  - 失敗時: 読み込みに失敗したら、理由（秘密を含まない）を示して止め、旧来の置き場所へ戻らない。
+- **R-4** — 設定済みのワークスペースでは、すべての入口で 2 つの言語の値がセッションに届く。未設定の値は未設定と示される。開始時に一度尋ねたあと、同じセッションで尋ね直さない。
+- **R-5** — 更新が要るセッションでは、開始時に理由つきで示され、解消するまで各ターンで示される。解消すれば示されなくなる。決まった値でない設定値は値とともに名指しされる。再開を繰り返しても、最新の状態が届く。
+- **R-6** — 何も変わらない 2 回目の開始では、変わらなかったことだけが示される。2 つのセッションがそれぞれ自分の差分を受け取る。期限の来た項目がある回には、変化が無くてもその項目が出て、「新しいものは無い」とは言わない。比べられない回はすべての素材を理由つきで出す。
+- **R-7** — 各ターンの始めに、キャラクターの確かめと通知の扱い方が示される。エージェントが自分で取りに行く配信の形でだけ、取りに行く指示が出る。
+- **R-8** — サブ issue の参照の足りない PR では、足りない参照が追記され、追記したと痕跡に出る。追記に失敗したら、追記したとは出ない。追記しなかった実行も理由つきの痕跡を残す。紛れ込みのあるファイルを書けば報告が出て、ファイルは書き換わらない。
+- **R-9** — 同じ入力に対して、すべての実装が同じ分岐と同じ出力を返す。トルコ語系のロケールや文化を意識する並べ方の下でも結果が割れない。仕様にない大文字小文字の値は、どの実装でも同じ既定側に倒れる。
+  - 失敗時: 実装間で結果が割れれば CI が赤になる。
+- **R-10** — フォークを指す設定では、タグも issue もフォークから読まれる。解決できない値では本家が使われる。クローンを置かない構成で、クローンを置く構成と同じ素材が出る。ソースの取得に失敗したとき、作業ツリーの内容で代えずに止まる。
+- **R-11** — タグの更新を重ねても、区画の外の内容と利用者の設定がバイト単位で変わらず、区画は 1 つに保たれる。持ち主の分からないファイルや書き換えられたファイルがあると、何も変えずに止まる。書き込みに失敗したら、元のバイトに戻っている。
+- **R-12** — Claude Code の定義が深さだけを決め、役もモデルも持たない。Codex には定義が無く、各委任が深さと文脈の引き継ぎ方を明示している。裁定が、実装したサブエージェントの文脈のまま行われる。
+- **R-13** — サブエージェントが worktree やクローンを作っていない。共有クローンのブランチが動いていない。マージ済みまたは取りやめた作業のセッション用クローンが残っていない。
+- **R-14** — memory の書き込みや自己進化の開始の前に、人間への許可の問いが出ていない。人間の判断に残した操作が、明示の了承なしに実行されていない。
+
+## 確認方法
+
+CI は `.github/workflows/liplus-ci.yml`（Liplus Governance CI）で、テストは `python3 -m unittest discover -s tests` で実行する。
+
+- **R-1** — `tests/test_skill_description_limit.py` 「test_every_skill_declares_a_description」、`tests/test_skill_reference_resolution.py` 「test_every_referenced_skill_exists」「test_every_rules_path_reference_resolves」。skills の説明と参照先の存在を検査するもので、ホストが実際に読み込むかは観測しない。
+- **R-2** — `tests/test_codex_installed_rules_hook.py` 「test_both_ports_all_matchers_read_installed_rules_and_omit_character」「test_missing_anchor_requests_installation_without_stale_fallback」「test_missing_recorded_non_anchor_rule_stops_injection_on_all_matchers」。Codex だけを検査し、Claude Code で圧縮のあとに rules が残るかは観測しない。
+- **R-3** — `tests/test_agent_sentinel_contract.py` 「test_no_agent_source_embeds_a_character_instance_literal」、`tests/test_codex_character_migration.py` 「test_fresh_default_is_lay_only」「test_explicit_native_character_and_opt_out_win」「test_updated_adapter_has_no_literal_or_configuration_pointer」、`tests/test_codex_output_style.py` 「test_legacy_default_disable_override_and_no_double_body」「test_default_missing_and_invalid_types_fail_without_inline_fallback」「test_resolve_is_one_line_body_free_and_hook_errors_are_secret_free」。
+- **R-4** — `tests/test_on_session_start_language_contract.py` 「test_resolved_values_reach_the_session_context」「test_unresolved_values_still_emit_the_block」「test_every_session_entry_point_carries_the_values」。一度だけ尋ねて書き戻すことは未。
+- **R-5** — `tests/test_update_status_rearm.py` 「test_needed_records_target_and_sentinel」「test_lagging_sentinel_is_reemitted」「test_sentinel_caught_up_is_silent」、`tests/test_on_session_start_resume_dedup.py` 「test_repeated_resume_output_is_not_byte_identical」、`tests/test_config_value_parity.py` 「test_unknown_value_is_named_on_every_port」。前提コマンドの欠落の案内は未。
+- **R-6** — `tests/test_on_session_start_observation_surface.py` 「test_marker_appears_when_nothing_changed_and_nothing_is_due」「test_surfaced_observation_suppresses_the_marker」、`tests/test_on_session_start_agent_partition.py` 「test_two_agent_keys_each_get_their_own_first_full_emit」「test_second_key_still_observes_a_change_the_first_key_already_read」「test_legacy_single_partition_shape_migrates_without_losing_a_run」、`tests/test_on_session_start_resume_surfaces.py` 「test_every_non_startup_matcher_carries_the_four_surfaces」。
+- **R-7** — `tests/test_on_user_prompt_webhook_rearm.py` 「test_handling_half_is_emitted_in_every_delivery_mode」「test_call_half_is_suppressed_where_something_replaces_it」「test_the_rearm_points_at_the_canonical_instead_of_copying_it」。キャラクターの確かめの再提示は未。
+- **R-8** — `tests/test_post_tool_use_firing_trace.py` 「test_append_emits_appended_trace_and_patches_body」「test_failed_patch_is_not_reported_as_appended」「test_each_no_append_exit_names_its_reason」、`tests/test_post_tool_use_stray_script.py` 「test_observed_file_surface_shapes_are_reported」「test_file_is_not_rewritten」。
+- **R-9** — `tests/test_config_value_parity.py` 「test_known_values_route_to_their_own_branch_on_every_port」「test_mixed_case_value_resolves_nothing_on_every_port」、`tests/test_hook_host_input_case_sensitivity.py` 「test_off_spec_casing_falls_to_startup_on_every_port」、`tests/test_on_session_start_observation_surface.py` 「test_ports_agree_on_order_when_the_ambient_locale_is_culture_aware」「test_ports_agree_on_case_folding_under_a_turkish_locale」、`tests/test_target_tag_sort_key_parity.py` 「test_all_surfaces_agree_on_one_key」。空白を含むパスでの動作は未。
+- **R-10** — `tests/test_on_session_start_target_repo.py` 「test_fork_url_forms_resolve_to_the_fork」「test_unresolvable_values_fall_back_to_upstream」「test_clone_is_looked_up_under_the_repository_name」、`tests/test_on_session_start_api_mode.py` 「test_api_mode_without_clone_emits_the_full_startup_material」、`tests/test_codex_windows_source_loading.py` 「test_failed_git_empty_tar_and_failed_tar_stop_without_working_tree」。
+- **R-11** — `tests/test_adapter_update_contract.py` 「test_sequential_tag_updates_remove_legacy_duplicates_and_preserve_user_suffix」、`tests/test_agent_sentinel_contract.py` 「test_tag_bump_replaces_the_region_and_preserves_everything_outside」、`tests/test_codex_rules_installation.py` 「test_unowned_and_modified_conflicts_stop_before_mutation」「test_failed_rule_save_restores_prior_bytes」、`tests/test_codex_character_migration.py` 「test_write_failure_restores_old_config_and_keeps_old_agents」。
+- **R-12** — `tests/test_implementer_agent_contract.py` 「test_claude_agent_is_named_by_effort_not_role」「test_claude_definition_pins_no_model」「test_claude_definition_carries_no_role_fragment」、`tests/test_codex_subagent_context_contract.py` 「test_adapter_and_docs_encode_the_complete_contract」「test_no_codex_agent_definition_source_exists」。再開による裁定は未。
+- **R-13** — 未。
+- **R-14** — 未。
+
+## 実現
+
+- [adapter/claude/CLAUDE.md](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/claude/CLAUDE.md) / [adapter/codex/AGENTS.md](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/codex/AGENTS.md) — 入口、起動時の手順、言語の取り決め、委任と作業場所、自律の宣言
+- [adapter/claude/hooks-settings.md](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/claude/hooks-settings.md) — Claude Code のフックの登録と配信の形ごとの描き分け
+- [adapter/codex/hooks-config.md](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/codex/hooks-config.md) — Codex のフックの登録
+- [adapter/claude/hooks/on-session-start.sh](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/claude/hooks/on-session-start.sh) / [adapter/codex/hooks/on-session-start.sh](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/codex/hooks/on-session-start.sh) / [on-session-start.ps1](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/codex/hooks/on-session-start.ps1) — 起動時の状態と素材、rules の入れ直し、問い合わせ先の解決
+- [adapter/claude/hooks/on-user-prompt.sh](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/claude/hooks/on-user-prompt.sh) / [adapter/codex/hooks/on-user-prompt.sh](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/codex/hooks/on-user-prompt.sh) / [on-user-prompt.ps1](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/codex/hooks/on-user-prompt.ps1) — 毎ターンの再提示
+- [adapter/claude/hooks/post-tool-use.sh](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/claude/hooks/post-tool-use.sh) / [adapter/codex/hooks/post-tool-use.sh](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/codex/hooks/post-tool-use.sh) / [post-tool-use.ps1](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/codex/hooks/post-tool-use.ps1) — PR 作成時の補完と文字の紛れ込みの報告
+- [adapter/codex/character-config.md](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/codex/character-config.md) / [adapter/codex/character-instructions.toml](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/codex/character-instructions.toml) — Codex のキャラクターの置き場所と既定
+- [adapter/claude/agents/low.md](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/claude/agents/low.md) / [medium.md](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/claude/agents/medium.md) / [high.md](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/claude/agents/high.md) — Claude Code のサブエージェントの定義
+- [skills/task-subagent-spawn/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/task-subagent-spawn/SKILL.md) / [skills/task-subagent-prompt/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/task-subagent-prompt/SKILL.md) — 委任先と深さの選び方、役の文面、再開と組み立て直し、退避の手順
+- [rules/evolution/cold-start-synthesis.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/evolution/cold-start-synthesis.md) — 起動時の素材を使う側
+- [rules/evolution/initiator-autonomy.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/evolution/initiator-autonomy.md) / [rules/evolution/memory-entry-format.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/evolution/memory-entry-format.md) / [rules/evolution/autonomy-block-shape.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/evolution/autonomy-block-shape.md) — 自律の範囲と、明示の禁止の効く範囲

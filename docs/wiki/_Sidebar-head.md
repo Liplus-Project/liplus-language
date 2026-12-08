@@ -12,6 +12,7 @@
 - [5. Notifications](5.-Notifications)
   - [Notifications 要求（新ひな形）](requirements-notifications)
 - [6. Adapter](6.-Adapter)
+  - [Adapter 要求（新ひな形）](requirements-adapter)
 
 **参考文書 (A-M)**
 

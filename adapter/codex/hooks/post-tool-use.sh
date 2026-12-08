@@ -105,7 +105,7 @@ emit_context() {
   local context="$1"
   [ -n "$context" ] || exit 0
   # Indent 2 plus the trailing newline reproduce jq -n's default output byte for
-  # byte, matching the sample in docs/6.-Adapter.md. JSON.stringify emits
+  # byte, matching the sample in docs/records/adapter.md. JSON.stringify emits
   # neither on its own.
   node -e '
     process.stdout.write(JSON.stringify({
@@ -126,8 +126,8 @@ repo_from_origin() {
 # Firing trace (#1710). Once the command has matched `gh pr create`, every exit
 # below emits exactly one line naming how the run ended; calls that never
 # matched stay silent. Emit it only as `hookSpecificOutput.additionalContext`
-# on exit 0, not on plain stdout, stderr or exit 2. docs/6.-Adapter.md
-# post-tool-use.sh holds the per-line table and the channel evidence.
+# on exit 0, not on plain stdout, stderr or exit 2. The lines are the emit_trace
+# calls below; the channel evidence is in docs/records/adapter.md.
 emit_trace() {
   emit_context "post-tool-use: $1"
   exit 0

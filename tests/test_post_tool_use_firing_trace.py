@@ -14,8 +14,8 @@ read before #2060. Where each shape was taken from is stated at
 logging each call, so the append path is observed without a network, and the
 PATCH it sends is read back from the log.
 
-Where the channel choice and each line's wording are fixed: `docs/6.-Adapter.md`
-post-tool-use.sh.
+Where the requirement is fixed: `docs/requirements/adapter.md` R-8. Each line's
+wording is the script's own; the channel choice is recorded in `docs/records/adapter.md`.
 """
 
 from __future__ import annotations
@@ -353,8 +353,8 @@ class FiringTraceTestCase(unittest.TestCase):
         Observed per port with the stubbed `gh`: for a body that mentions #2002
         before `Closes #100` — directly, or inside a word ending in a keyword
         (`Prefixes #2002`) — the sub-issue query goes to #100, never to #2002,
-        and the trace names parent #100. Where the keyword list is fixed:
-        `docs/6.-Adapter.md` post-tool-use.sh.
+        and the trace names parent #100. The keyword list is the script's own
+        (`adapter/claude/hooks/post-tool-use.sh`).
         """
         bodies = (
             ("bare mention", "Follows up #2002.\n\nCloses #100."),

@@ -12,8 +12,9 @@ produce no output.
 The fixtures carry the observed shapes as `\\u` escapes, so this file does not
 itself hold a run the scan reports.
 
-Where the detection condition, the output shape and the skipped cases are
-fixed: `docs/6.-Adapter.md` post-tool-use.sh.
+Where the requirement and the surfaces it leaves uncovered are fixed:
+`docs/requirements/adapter.md` R-8. The detection condition, the output shape and the
+skipped cases are the script's own (`adapter/claude/hooks/post-tool-use.sh`).
 """
 
 from __future__ import annotations

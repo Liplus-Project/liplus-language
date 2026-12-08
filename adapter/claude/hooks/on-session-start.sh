@@ -40,8 +40,7 @@
 #   Multi-session partition (#1811): the state file's "agents" map holds one
 #   independent {sections, last_emit_at} entry per AGENT_KEY value (env var
 #   LI_PLUS_AGENT_KEY, default "default"). See the AGENT_KEY declaration
-#   below and docs/2.-Evolution.md Cold-start Synthesis (hook output
-#   contract).
+#   below and docs/requirements/adapter.md R-6.
 export PATH="$HOME/.local/bin:$PATH"
 PROJECT_ROOT="${CLAUDE_PROJECT_DIR:-.}"
 # LIPLUS_DIR is set below, after the target repository resolution (#2250).
@@ -58,7 +57,7 @@ CONFIG_FILE="$PROJECT_ROOT/Li+config.md"
 # distinctly per person's own launch profile (shell env) only in a
 # workspace where multiple sessions share this directory concurrently, so
 # each person's diff-only baseline stays independent of the other's reads.
-# See docs/2.-Evolution.md Cold-start Synthesis (hook output contract).
+# See docs/requirements/adapter.md R-6.
 AGENT_KEY="${LI_PLUS_AGENT_KEY:-default}"
 
 # ===================================================================
@@ -536,8 +535,7 @@ register_section() {
 # and the H2 sections below it (the surface sections) are what the AI does once a
 # surface appears, not applied at the step 3 moment. A file with no H2 section
 # emits whole: the cut is an economy and losing the anchor is the worse failure.
-# Contract source = docs/2.-Evolution.md Cold-start Synthesis (hook output
-# contract, anchor cut).
+# Contract source = docs/requirements/adapter.md R-6 (anchor cut).
 COLDSTART_LITERAL=""
 if [ -f "$COLDSTART_MD" ]; then
   # Strip frontmatter (lines between first two `---` markers) and H1 line, then
@@ -592,7 +590,7 @@ register_section "open_in_progress_issues" "Open issues at status In progress (m
 # --- open issues blocked by an open issue (dependency ordering surface) ---
 # Contract = rules/evolution/cold-start-synthesis.md Dependency Ordering Surface
 # (which issues surface); the query, scan cap and silent-skip conditions =
-# docs/2.-Evolution.md Cold-start Synthesis (hook output contract).
+# docs/requirements/adapter.md R-6.
 # GraphQL through `gh api`, so no gh CLI dependency flag is needed.
 # Raw JSON is filtered here rather than with --jq so the filter is the hook's
 # own code: only blockers whose state is OPEN count, and a blocker in another

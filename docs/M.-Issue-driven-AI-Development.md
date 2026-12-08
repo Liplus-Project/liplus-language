@@ -140,7 +140,7 @@ gh search issues "<語>" --updated ">リンク先の日付"
 
 固まった判断の一次記録を issue のコメントに一本化したので、判断構造 Wiki への新しい書き込みは #2257 でやめた。#2251 で判断をコメントに残す規則が入ったあと、同じ判断を Wiki と issue の二か所に書く状態になっていたからである。
 
-今ある Wiki のエントリは消さず、issue へ一括で移すこともしない。過去の判断を読む道（`skills/evolution-judgment-learning/SKILL.md`、cold-start が `docs/records/Decision-Structure.md` を読むところ）はそのまま残り、既存のエントリは検索の対象として読まれ続ける。位置づけは [Decision Structure](Decision-Structure) と [2. Evolution](2.-Evolution) にある。
+今ある Wiki のエントリは消さず、issue へ一括で移すこともしない。過去の判断を読む道（`skills/evolution-judgment-learning/SKILL.md`、cold-start が `docs/records/Decision-Structure.md` を読むところ）はそのまま残り、既存のエントリは検索の対象として読まれ続ける。位置づけは [Decision Structure](Decision-Structure) にある。
 
 ---
 
@@ -154,7 +154,7 @@ gh search issues "<語>" --updated ">リンク先の日付"
 - 以前の Milestone：#1475（撤去）、#1427（合わなかった記録）
 - 関連 docs：
   - [Task 要求](requirements-task)（issue 運用と委任の要求）
-  - [4. Operations](4.-Operations)
+  - [Operations 要求](requirements-operations)
   - [E. Li+language](E.-Li+language)（外部記憶）
   - [H. Roles-and-Evaluation](H.-Roles-and-Evaluation)（役割分離）
   - [Decision Structure](Decision-Structure)（既存の判断構造エントリの index）

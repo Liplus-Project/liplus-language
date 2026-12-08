@@ -14,11 +14,11 @@ What is pinned and what is not
 The contract fixes the date conditions (`expires <= today` surfaces,
 `expires < today` is overdue, overdue wins) and that the occurrence count is
 carried. Presentation is left to the adapter by the hook output contract
-(`docs/2.-Evolution.md` Cold-start Synthesis), so the assertions below read the judgment out of the
+(`docs/requirements/adapter.md` R-6), so the assertions below read the judgment out of the
 emission -- which descriptor surfaced, under which label, with which count --
 and do not match the banner text, the bullet prefix, or the order of the lines.
-The `DUE` / `OVERDUE` label words are matched because `docs/6.-Adapter.md`
-specifies them.
+The `DUE` / `OVERDUE` label words are matched because
+`docs/requirements/adapter.md` R-6 specifies them.
 
 The fixture, the hook runner and the workspace layout are reused from
 `test_on_session_start_observation_surface`: the two surfaces run in the same

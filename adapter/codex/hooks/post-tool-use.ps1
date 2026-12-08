@@ -64,8 +64,8 @@ function Repo-From-Origin {
 # Firing trace (#1710). Once the command has matched `gh pr create`, every exit
 # below emits exactly one line naming how the run ended; calls that never
 # matched stay silent. Emit it only as `hookSpecificOutput.additionalContext`
-# on exit 0, not on plain stdout, stderr or exit 2. docs/6.-Adapter.md
-# post-tool-use.sh holds the per-line table and the channel evidence.
+# on exit 0, not on plain stdout, stderr or exit 2. The lines are the Emit-Trace
+# calls below; the channel evidence is in docs/records/adapter.md.
 function Emit-Trace([string]$line) {
   Emit-Context "post-tool-use: $line"
   exit 0

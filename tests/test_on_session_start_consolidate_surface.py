@@ -6,7 +6,7 @@ Target = the three `adapter/*/hooks/on-session-start.*` implementations
 The firing condition is fixed at `rules/evolution/memory-entry-format.md`
 Consolidate Trigger, the surface at `rules/evolution/cold-start-synthesis.md`
 Consolidate Due Surface, and the hook-side reading of the index at
-`docs/6.-Adapter.md` (memory consolidate due surface). This file observes the
+`docs/requirements/adapter.md` R-6 (consolidate due). This file observes the
 three ports on identical fixtures and asserts they reach the same judgment.
 
 What is observed and what is not
@@ -20,9 +20,8 @@ bound (#2182) -- space, tab and non-ASCII characters around the label and the da
 CR other than one at the line end, UTF-16 and UTF-32 encodings, and the years
 0000, 0001 and 9999 -- each checked for the same judgment on every port; and
 whether memory files change across a run.
-The `DUE` label word is matched because `docs/6.-Adapter.md` specifies it. The banner text, the bullet prefix and the
-wording around the date are adapter choices (`docs/2.-Evolution.md` Cold-start
-Synthesis, hook output contract) and are read through the judgment only: which
+The `DUE` label word is matched because `docs/requirements/adapter.md` R-6 specifies it. The banner text, the bullet prefix and the
+wording around the date are adapter choices (same requirement) and are read through the judgment only: which
 state, which last-run date, how many days.
 
 The fixture, the hook runner and the workspace layout are reused from
@@ -227,8 +226,7 @@ class EncodingTest(ConsolidateSurfaceTestCase):
 class RecordLineBoundTest(ConsolidateSurfaceTestCase):
     """Heads on both sides of the record-line bound (#2182).
 
-    The bound is fixed at `docs/6.-Adapter.md` (memory consolidate due
-    surface). Each case writes the heads it lists and observes the judgment
+    The bound is fixed at `docs/requirements/adapter.md` R-6 (consolidate due). Each case writes the heads it lists and observes the judgment
     of the three ports on each. The no-line cases carry a recent date, so a
     port that read the head would stay silent instead.
     """
@@ -348,8 +346,8 @@ class ResolutionTest(ConsolidateSurfaceTestCase):
 
         The higher-precedence candidate of each adapter holds a stale index and
         nothing else; the section surfaces from it. The marker set this
-        observes is specified at `docs/6.-Adapter.md` (`MEMORY_DIR`
-        resolution).
+        observes is the hook's own (`MEMORY_DIR` resolution in
+        `adapter/claude/hooks/on-session-start.sh`).
         """
         for adapter in ADAPTERS:
             with self.subTest(adapter=adapter):
@@ -404,8 +402,8 @@ class ReadOnlyTest(ConsolidateSurfaceTestCase):
 
 
 class DiffOnlyTest(ConsolidateSurfaceTestCase):
-    """Second startup run: the section and the marker, as `docs/6.-Adapter.md`
-    (Diff-only output) specifies them for surfaces outside the diff set."""
+    """Second startup run: the section and the marker, as `docs/requirements/adapter.md` R-6
+    specifies them for surfaces outside the diff set."""
 
     def run_twice(self, adapter: str, index: str) -> str:
         if adapter in ("claude_sh", "codex_sh") and not NODE:

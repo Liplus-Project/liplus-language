@@ -1,6 +1,6 @@
 # 判断構造レイヤー（Decision Structure）
 
-判断構造レイヤーは、要求仕様書（1-6）やユーザー向けドキュメント（A-D）とは異なる第三の用途を持つ。
+判断構造レイヤーは、要求仕様書（`docs/requirements/`）やユーザー向けドキュメント（A-D）とは異なる第三の用途を持つ。
 **実体エントリ（`<topic>.md` 形式の kebab-case ファイル名）は GitHub Wiki に格納される**。本ファイル（`docs/Decision-Structure.md`）はそのエントリの index に専属する。
 
 **新しい書き込みは行わない（#2257）。** 固まった判断の一次記録は issue のコメントである（`rules/task/task.md` の Task Issue Rules）。既存のエントリは消さず、読むだけのものとして残す。エントリの追加・編集・削除はせず、issue へ一括で移すこともしない。
@@ -9,10 +9,10 @@
 
 ## 位置づけ
 
-モデルレイヤー仕様書（1.-Model.md）は外部記憶を次のように定義している：
+`rules/model/language-definition.md` は外部記憶を次のように定義している：
 
-> issue、docs、commit message は判断の履歴と根拠の外部記憶として機能する。
-> 外部記憶が記録するのは判断であり、一次情報ではない。
+> External memory = issue, docs, commit message.
+> External memory records judgment, not primary information.
 
 判断構造レイヤーは、この外部記憶の原則に基づき、セッションをまたぐと消える判断知を #2257 まで蓄積してきた。
 

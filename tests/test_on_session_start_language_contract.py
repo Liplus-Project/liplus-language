@@ -21,8 +21,8 @@ the ordering against the other startup markers are adapter presentation and are
 deliberately not matched — except that the block is located by the two key
 names, which are the `Li+config.md` schema keys and therefore fixed elsewhere.
 
-`unset` is matched literally: `docs/6.-Adapter.md` specifies that spelling for
-an unresolved value, and the AI-side contract in `adapter/*/CLAUDE.md` keys its
+`unset` is matched literally: `docs/requirements/adapter.md` R-4 names an unresolved value
+as unset, and the AI-side contract in `adapter/*/CLAUDE.md` keys its
 "ask human" branch off it.
 """
 

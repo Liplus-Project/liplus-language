@@ -1,4 +1,4 @@
-"""Fixtures for docs/6.-Adapter.md and adapter/codex/character-config.md."""
+"""Fixtures for docs/requirements/adapter.md R-3 and adapter/codex/character-config.md."""
 
 import json
 import os

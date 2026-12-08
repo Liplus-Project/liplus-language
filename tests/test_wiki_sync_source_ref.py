@@ -15,7 +15,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "operations-on-wiki-sync" / "SKILL.md"
-DOCS_MIRROR = ROOT / "docs" / "4.-Operations.md"
 SOURCE_REF = "origin/main"
 
 
@@ -687,8 +686,6 @@ class FetchGateTest(unittest.TestCase):
         self.assertLess(steps.index("git fetch origin"), steps.index('python3 -X utf8 "{wiki_sync_script}"'))
         first = steps.split("  1. ", 1)[1].split("  2. ", 1)[0]
         self.assertIn("STOP", first)
-        mirror = DOCS_MIRROR.read_text(encoding="utf-8").split("#### リリース後の Wiki 同期", 1)[1]
-        self.assertLess(mirror.index("git fetch origin"), mirror.index('python3 -X utf8 "{wiki_sync_script}"'))
 
 
 if __name__ == "__main__":

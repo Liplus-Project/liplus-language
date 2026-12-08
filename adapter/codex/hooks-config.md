@@ -252,7 +252,7 @@ is `.ps1` (Windows native, primary on the verified Codex Windows env) + `.sh`
   diff-only Cold-start Synthesis
   material. State at `{workspace_root}/.codex/state/last-cold-start-emit.json`,
   partitioned by `LI_PLUS_AGENT_KEY` (env var, default `default`) — see
-  `docs/2.-Evolution.md` Cold-start Synthesis (hook output contract).
+  R-6 of `docs/requirements/adapter.md`.
   On `resume` / `clear` / `compact`: rules re-injection + language contract marker
   + cold-start anchor + the surfaces outside the diff-only set.
   Windows clone mode extracts a locally resolved installed sentinel tag through
@@ -264,7 +264,7 @@ is `.ps1` (Windows native, primary on the verified Codex Windows env) + `.sh`
   with a diagnostic and stops; an unresolved tag keeps the existing fallback.
   Temporary archives and extraction directories are removed after use.
   The PowerShell port explicitly reads UTF-8 text for installed rules, anchors,
-  source scans, configuration values, and state. See `docs/6.-Adapter.md`.
+  source scans, configuration values, and state. See R-10 of `docs/requirements/adapter.md`.
   Update status state: at `startup`, a `needed` result writes one line
   `status=needed target=<target tag> adapter=<sentinel tag>` to
   `{workspace_root}/.codex/state/update-status.txt` (BOM-less from the `.ps1`
@@ -280,7 +280,7 @@ is `.ps1` (Windows native, primary on the verified Codex Windows env) + `.sh`
   re-notified per turn).
 - `adapter/codex/hooks/post-tool-use.{ps1,sh}` — sub-issue refs auto-append on
   `gh pr create`, with a one-line `additionalContext` firing trace on every run
-  that matched the command (per-line table in `docs/6.-Adapter.md`).
+  that matched the command (requirement: R-8 of `docs/requirements/adapter.md`).
 
 Each script carries a `# Source: ... ({LI_PLUS_TAG})` comment near the top as the
 tag-tracking anchor. Bootstrap's tag-mismatch check reads this line.

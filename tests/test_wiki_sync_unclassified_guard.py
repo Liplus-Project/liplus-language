@@ -9,7 +9,6 @@ import unittest
 from pathlib import Path
 
 from test_wiki_sync_source_ref import (
-    DOCS_MIRROR,
     SKILL,
     _git,
     _write,
@@ -149,30 +148,20 @@ class UnclassifiedGuardBehaviourTest(unittest.TestCase):
 
 
 class GuardSpecTextTest(unittest.TestCase):
-    """The two literals around the guard, on both surfaces."""
+    """The literals around the guard in the sync steps."""
 
     def setUp(self) -> None:
         self.skill = SKILL.read_text(encoding="utf-8")
         self.steps = self.skill[self.skill.index("## Sync Steps") :]
-        mirror = DOCS_MIRROR.read_text(encoding="utf-8")
-        section = mirror[mirror.index("#### リリース後の Wiki 同期") :]
-        self.mirror = section[: section.index("**Windows 固有")]
 
-    def test_mirrors_document_the_stop(self) -> None:
+    def test_steps_document_the_stop(self) -> None:
         self.assertIn("Unclassified Wiki pages stop the sync", self.steps)
-        self.assertIn("非ゼロ終了", self.mirror)
-        self.assertIn("--diff-filter=AD", self.mirror)
-
+        self.assertIn("--diff-filter=AD", self.steps)
 
     def test_no_op_requires_verification_and_clean_git_status(self) -> None:
         english = self.steps.split("  5. ", 1)[1].split("  6. ", 1)[0]
         self.assertLess(english.index("Pre-sync Verification"), english.index("go to cleanup"))
         self.assertIn("`git -C {tmpdir} status --short --untracked-files=all` succeeds with empty output", english)
-        japanese = self.mirror.split("\n5. ", 1)[1].split("\n6. ", 1)[0]
-        self.assertLess(japanese.index("push 前検証を実施"), japanese.index("手順 9 へ進み"))
-        self.assertIn("git -C {tmpdir} status --short --untracked-files=all", japanese)
-        self.assertIn("承認済みの削除だけが残る場合", japanese)
-        self.assertIn("変更なしを報告する", japanese)
 
 
 if __name__ == "__main__":

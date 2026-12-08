@@ -1,4 +1,4 @@
-"""Real-process fixtures for docs/6.-Adapter.md Windows source/text reads."""
+"""Real-process fixtures for Windows source/text reads (adapter/codex/hooks-config.md, docs/requirements/adapter.md R-10)."""
 
 import base64
 import json

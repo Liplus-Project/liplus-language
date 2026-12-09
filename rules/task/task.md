@@ -92,6 +92,7 @@ enhancement = new feature or request
 spec        = language or system specification affecting Li+ behavior
 docs        = documentation change (no behavior impact)
 tips        = operational know-how memo not tied to a release
+acceptance  = pre-release real-device check record of one release (`rules/operations/main-agent-procedures.md` Pre-publish real-device check)
 
 Marker:
 promotion   = path flag for an issue filed by the promotion-judgment mechanism (separate axis from type).

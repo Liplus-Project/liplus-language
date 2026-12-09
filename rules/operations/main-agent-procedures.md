@@ -439,7 +439,17 @@ Before release create, check on a real device the same artifact the release will
 - installer = build the installer from the candidate commit, run it on the real device, and attach that same file to the release.
 - service published by CD (MCP server, webhook receiver) = run the candidate commit, confirm the connection and a representative operation; publish through the existing CD.
 
-Pass = proceed to the release create confirmation (Human confirmation required above). Fail = do not release; report to human.
+Acceptance issue:
+The check is recorded in one issue per release, labelled `acceptance` and `ready`, opened when the candidate is chosen. Its body holds a checklist of check items, each with:
+- hypothesis = what works on the device in this release, naming the PR or issue it rests on
+- verification = how it was tried on the device and what happened
+- verdict = supported or broken
+Items = every item of the previous `acceptance` issue (the last one closed), the real-device completion condition of each issue this release ships (Issue format above), and what this release changes.
+A section `Unexpected observations` takes what was noticed on the device outside every hypothesis.
+Each result is a comment naming the candidate commit or tag it ran on. A result the human reports elsewhere (room, chat) is transcribed onto the issue by the AI.
+An item's box is checked when its verdict on the candidate being released is supported. A broken item gets a bug issue, recorded as a `blockedBy` of the `acceptance` issue.
+
+Pass = the open `acceptance` issue of this release has every box checked and no open `blockedBy` -> close it and proceed to the release create confirmation (Human confirmation required above). Fail = do not release; report to human.
 
 </pre-publish-real-device-check>
 

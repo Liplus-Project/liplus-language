@@ -131,7 +131,7 @@ A premise is verified only when external evidence (docs, spec, source, runtime p
 "feels correct" is not verification.
 
 Similar-issue search before ready:
-Just before promoting an issue from memo/forming to ready, and just before creating an issue directly at ready, search for similar issues and past judgments (retrieval path = `skills/evolution-judgment-learning/SKILL.md`). Similar issue found -> append to or fold into the existing issue instead of keeping both. Past judgment found -> carry it into this issue's premise. Creating a memo issue runs no search.
+Just before promoting an issue from memo/forming to ready, and just before creating an issue directly at ready, search for similar issues and past judgments (retrieval path = `skills/evolution-judgment-learning/SKILL.md`). Similar issue found -> append to or fold into the existing issue instead of keeping both. Past judgment found -> carry it into this issue's premise. Creating a memo issue or an `acceptance` issue (Pre-publish real-device check below) runs no search.
 
 Record confirmed related issues from this search under `## Related Issues` in the body, each with a direct link, relation and one-line explanation of why it is needed for this work and what to inspect; link decision comments or PRs directly when useful. Follow evidence as deeply as needed when writing the issue, but link only what this work needs, not every dependency of a linked issue. Whoever finds a missing relevant link adds it to `## Related Issues`. Relations: `similar`, `previously-solved`, `failed-approach`, `supersedes` (this issue replaces the target), `depends-on` (this issue relies on the target). When recording `supersedes`, also leave a one-line comment on the replaced issue linking this issue, a replaced issue in another repository included. Do not add unrelated or weakly inferred candidates or force an empty section. Inspect the body or judgment record; a closed state alone does not establish success, failure, or their reason. For execution waits also record GitHub `blockedBy` and keep the descriptions consistent.
 
@@ -439,7 +439,18 @@ Before release create, check on a real device the same artifact the release will
 - installer = build the installer from the candidate commit, run it on the real device, and attach that same file to the release.
 - service published by CD (MCP server, webhook receiver) = run the candidate commit, confirm the connection and a representative operation; publish through the existing CD.
 
-Pass = proceed to the release create confirmation (Human confirmation required above). Fail = do not release; report to human.
+Acceptance issue:
+The check is recorded in one issue per release, labelled `acceptance` and `ready`, opened when the candidate is chosen. Its body holds a checklist of check items, each with:
+- hypothesis = what works on the device in this release, naming the PR or issue it rests on
+- verification = how it was tried on the device and what happened
+- verdict = supported or broken
+Items = every item of the previous `acceptance` issue (the last one closed), the real-device completion condition of each issue this release ships (Issue format above), and what this release changes.
+A section `Unexpected observations` takes what was noticed on the device outside every hypothesis.
+Each result is a comment naming the candidate commit or tag it ran on. A result the human reports elsewhere (room, chat) is transcribed onto the issue by the AI.
+An item's box is checked when its verdict on the candidate being released is supported. A broken item gets a bug issue, recorded as a `blockedBy` of the `acceptance` issue.
+
+Pass = the open `acceptance` issue of this release has every box checked and no open `blockedBy` -> proceed to the release create confirmation (Human confirmation required above). Fail = do not release; report to human.
+Close the `acceptance` issue once the release is created.
 
 </pre-publish-real-device-check>
 

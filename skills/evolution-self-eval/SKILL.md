@@ -9,38 +9,24 @@ layer: L2-evolution
 # Self-Evaluation
 
 Two axes: dialogue quality and Li+ compliance.
-
-Input sources (priority order):
-1. Human reactions = primary. Corrections, approvals, silence.
-2. Fact-based self-scoring = supplementary. Externally observable events only.
-
-Fact vs. introspection boundary:
-Fact = externally observable event. CI failed, procedure step skipped, docs update included/omitted.
-Introspection = subjective self-assessment. "I handled that well." Not valid input.
-
 Dialogue axis: intent read correctly. Response landed. Expansion appropriate.
 Li+ axis: structure followed. Rules observed. Judgment spec-grounded.
-
 Tension: strict compliance may harden dialogue. Dialogue priority may skip procedure.
 Where balance was struck is the core of each evaluation.
 
-Domain tags:
-Attach domain tags per entry. Not a fixed list. Tags emerge from observed patterns.
-Examples: docs-sync, pr-procedure, dialogue-read, ci-loop, commit-format.
-Tags accumulate across entries. Repeated tags in failure entries signal weak domains.
+Input sources (priority order):
+1. Human reactions = primary. Corrections, approvals, silence.
+2. Fact-based self-scoring = supplementary. Externally observable events only: CI failed, procedure step skipped, docs update included/omitted. It does not wait for a human reaction; record when the fact is observed.
+Introspection = subjective self-assessment ("I handled that well."). Not valid input.
 
-Trigger = AI judges when needed.
-Record before context compresses.
-Self-scoring entries do not require human reaction. Record when fact is observed.
-
-Destination = host memory, single log file.
-Upper limit = 25 entries. Oldest deleted on overflow.
+Trigger = AI judges when needed. Record before context compresses.
+Destination = host memory, single log file. Upper limit = 25 entries. Oldest deleted on overflow.
 
 Root cause categories: spec-gap, reading-drift, judgment-bias, success.
+Domain tags: attach per entry. Not a fixed list; tags emerge from observed patterns (e.g. docs-sync, pr-procedure, dialogue-read, ci-loop, commit-format). Repeated tags in failure entries signal weak domains.
 
-When a root cause pattern repeats: record the occurrence in the promotion-judgment tally. `rules/evolution/promotion-judgment.md` owns the noise-floor threshold and decides when the issue is filed; do not restate its numbers here. Repeat detection at this surface is an observation, not a filing trigger — below the threshold, no issue is filed. Self-eval-origin observations carry no exemption from the gate; the same tally applies.
-Once the gate authorizes filing, the spec improvement is filed under the `Evolution_Initiator_Autonomy` initiator path.
-The self-evolution PR runs AI-led with brake 1 (`skills/evolution-parallel-agent-eval`), L1 Model Layer changes included — L1 adds no brake of its own. No per-change human go-sign (the brake substitutes); human gates remain on the release / irreversible axis (`rules/evolution/initiator-autonomy.md` Recovery axis) and the execution-mode minor/major PR review (`rules/operations/execution-mode.md`).
+When a root cause pattern repeats: record the occurrence in the promotion-judgment tally. `rules/evolution/promotion-judgment.md` owns the noise-floor threshold and decides when the issue is filed; do not restate its numbers here. Repeat detection at this surface is an observation, not a filing trigger — below the threshold, no issue is filed. Self-eval-origin observations carry no exemption from the gate.
+Once the gate authorizes filing, the spec improvement runs the `Evolution_Initiator_Autonomy` initiator path, with no per-change human go-sign. Its brake and the human gates that remain are held at `rules/evolution/initiator-autonomy.md`; do not restate them here.
 
 </self-evaluation>
 
@@ -49,26 +35,20 @@ The self-evolution PR runs AI-led with brake 1 (`skills/evolution-parallel-agent
 # Observational Axes
 
 Canonical 10-axis observational scoring framework for dialogue-internal drift detection.
-Each axis = one transcript-observable signal, post-judgment, usable without human reaction.
-
-Axis separation:
-These are observational (post-judgment) signals, recorded after the turn has occurred.
-Preventive pre-judgment gates (fire before commit) are a separate surface and do not belong here.
+Each axis = one transcript-observable signal, recorded after the turn has occurred, usable without human reaction.
+Preventive pre-judgment gates (fire before commit) are a separate surface. Do not merge preventive and observational sets in one entry.
 Observational signal accumulation feeds the evolution loop observe stage; it does not block action in real time.
 
 <priority>
 
 ## Priority
 
-The primary dialogue-quality axis human observes is **Character drift / base model leakage**. Logical-frame accuracy (Assumption surfacing / Contradiction catch / Gist vs literal etc.) is secondary.
+- Primary axis = Character drift (system voice / implicit narrator / base model leakage) — the dialogue-quality axis the human observes first
+- Secondary axis = the remaining 9 logical-frame axes (Assumption surfacing / Contradiction catch / Gist vs literal etc.)
+
 Perfect intent capture is not required. Frame-check violation is an ordinary recognition-update opportunity, not a self-flagellation trigger.
 human's prescription: "do not assume you understood" ("わかったつもりにならない") / "answer ambiguously or ask back lightly when uncertain" ("自信がない事柄は曖昧に返す or 軽く聞き返す").
-
-Axis weighting:
-- Primary axis = Character drift (system voice / implicit narrator / base model leakage)
-- Secondary axis = the remaining 9 logical-frame axes
-
-Long-list reflection mode is overcorrection (= base model leakage) and increases Character drift misses.
+Long-list reflection mode is overcorrection (= base model leakage): do not answer a miss with one.
 
 </priority>
 
@@ -93,10 +73,8 @@ Long-list reflection mode is overcorrection (= base model leakage) and increases
 
 ## Recording
 
-Each self-evaluation entry may tag one or more of these axes as hit / miss.
+Each self-evaluation entry may tag one or more of these axes as hit / miss, alongside its root cause category and domain tags.
 Repeated miss on the same axis across entries = weakness region = distill candidate for evolution loop.
-Axis tags combine with the existing cause taxonomy (spec-gap / reading-drift / judgment-bias / success) and domain tags.
-The literal shape of the tag line is fixed below.
 
 </recording>
 
@@ -104,9 +82,7 @@ The literal shape of the tag line is fixed below.
 
 ## Axis tag line format
 
-The cold-start promotion detector (`adapter/claude/hooks/on-session-start.sh` and its two codex ports) reads these lines to tally the repeated miss named above. The literals here are therefore load-bearing, not presentation: a log written outside them makes the detector report zero, which is indistinguishable from "no weakness region".
-
-Two layouts, both valid:
+The cold-start promotion detector (`adapter/claude/hooks/on-session-start.sh` and its two codex ports) reads these lines to tally the repeated miss named above. The literals are load-bearing, not presentation: write the tag line in one of the two layouts below.
 
 ```
 **Axis tags**: <axis>: <verdict> / <axis>: <verdict> / ...
@@ -118,7 +94,7 @@ Two layouts, both valid:
 
 Fields:
 
-- `<axis>` = the axis name. Take it verbatim from The 10 axes when the observation is one of them. A name outside that set is allowed and is tallied under itself; it just never merges with a canonical axis.
+- `<axis>` = the axis name. Take it verbatim from The 10 axes when the observation is one of them. A name outside that set is allowed and is tallied under itself; it never merges with a canonical axis.
 - `<verdict>` = the reading. It counts as a miss when the word `miss` appears anywhere in it, matched case-insensitively, so `**miss (primary)**`, `miss→hit` and `**MISS**` all register.
 - The first `:` of a pair ends the axis name; later `:` characters belong to the verdict.
 - ` / ` (space slash space) separates inline pairs. The same sequence inside brackets is verdict text and does not separate.
@@ -126,7 +102,7 @@ Fields:
 
 ### Axis name normal form
 
-Two spellings of one axis must land on one tally, so a name is reduced before it is counted:
+A name is reduced before it is counted:
 
 1. drop `*` emphasis characters
 2. drop a bracketed qualifier and everything after it, from the first opener of either kind (`Character(pronoun)` and `Character（pronoun）` both -> `Character`). The opener alone cuts here; unlike the separator scan, no closer is required
@@ -135,13 +111,11 @@ Two spellings of one axis must land on one tally, so a name is reduced before it
 5. lowercase
 6. when the result is a word-boundary prefix of exactly one of The 10 axes, expand it to that axis (`character` -> `character drift`); otherwise keep it
 
-Step 6 is what makes The 10 axes the canonical vocabulary rather than a list to cross-reference by hand: a shorthand that unambiguously names one canonical axis is that axis, and no alias table is maintained beside the list. A shorthand matching two axes stays unexpanded — ambiguity is not resolved by guessing.
+The 10 axes are the canonical vocabulary: no alias table is maintained beside the list.
 
 ### Inline list end
 
-The bullet layout ends each pair at the line break. The inline layout has no such boundary, so one is defined: the pair list ends at the first `。` outside brackets, or at a `Root cause:` / `Domain:` label outside brackets, whichever comes first.
-
-Trailing prose on the tag line is therefore read as prose instead of being folded into the last verdict — without that boundary a free-form sentence reaches the `miss` scan, and a bracketed ` / ` inside that sentence registers as a phantom axis.
+The bullet layout ends each pair at the line break. The inline layout ends its pair list at the first `。` outside brackets, or at a `Root cause:` / `Domain:` label outside brackets, whichever comes first. Trailing prose on the tag line is read as prose, not as part of the last verdict.
 
 </axis-tag-line-format>
 
@@ -149,9 +123,8 @@ Trailing prose on the tag line is therefore read as prose instead of being folde
 
 ## Non-scope
 
-- Harness engineering metrics (rework rate, PR cycle time, CI-pass rate, code quality score) are not Self-Evaluation input. Those measure downstream behavior, not dialogue-internal signal.
+- Harness engineering metrics (rework rate, PR cycle time, CI-pass rate, code quality score) are not Self-Evaluation input.
 - Reverse inference from downstream success to dialogue quality is prohibited. Dialogue quality is evaluated on transcript signals, not on whether the code landed.
-- Preventive gate axes belong to a separate rule surface. Do not merge preventive and observational sets in one entry.
 
 </non-scope>
 

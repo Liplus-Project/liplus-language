@@ -12,8 +12,7 @@ Delegated-subagent stop condition (canonical, split by mode):
   if execution_mode == auto or execution_mode == semi_auto:
     Stop at `PR open + CI green`. The subagent neither runs nor posts the self-review; it reports there and exits.
     This point is reached on each pass below, and the literal above is the whole condition at every one:
-      first pass  - the issue's change is implemented. The parent then runs brake 1 at the position fixed by
-                    `rules/evolution/initiator-autonomy.md` Merge brake.
+      first pass  - the issue's change is implemented. The parent then runs brake 1.
       second pass - the parent has resumed this subagent onto a brake round's evaluator findings on the PR;
                     it has adjudicated them, posted each accept or reject and its reason as a comment on that
                     thread, and pushed what it accepted. Reaching CI green again ends this pass. If nothing was
@@ -21,14 +20,10 @@ Delegated-subagent stop condition (canonical, split by mode):
                     the same. The parent may then open a further round, which ends at this same point; what
                     ends the rounds is `skills/evolution-parallel-agent-eval/SKILL.md` Procedure step 8
                     (Round boundary).
-    Adjudication belongs to the resumed subagent, not to the parent
-    (`rules/evolution/initiator-autonomy.md` Merge brake, Adjudication actor). The parent self-reviews and
-    merges after the last pass.
+    The parent self-reviews and merges after the last pass.
   if execution_mode == trigger:
     Stop at `PR open + auto-merge enabled + CI green + self-review posted + awaiting human review`.
-    Self-review precedes the human gate in every mode and the subagent is its actor in this mode, so it lands
-    before the stop point. Merge fires later via GitHub auto-merge after human approval; the subagent's session
-    ends before that.
-  Other surfaces point here. Do not restate the condition.
+    Merge fires later via GitHub auto-merge after human approval; the subagent's session ends before that.
+  Do not restate the condition.
 
 </pr-review>

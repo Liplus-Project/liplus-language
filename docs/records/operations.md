@@ -256,6 +256,28 @@ PR 作成時の `gh pr merge --auto --squash` 付与は実行モードで振る�
 
 ---
 
+## PR レビューの停止条件の skill を躓きの集合から組み直した（#2088）
+
+出典: `skills/operations-on-pr-review/SKILL.md`（#2088 で本文から外した文）、および各段落に挙げた issue / PR
+
+本文から外したのは、常駐 rule を指す参照 2 つ、停止条件の文言から読める導出 1 つ、非再掲の指示に添えた説明 1 つである。各行の起源の躓きと、残した行との対応は #2088 の対応表コメントにある。
+
+### 常駐 rule を指す参照を外した
+
+first pass の旧文 "The parent then runs brake 1 at the position fixed by `rules/evolution/initiator-autonomy.md` Merge brake." の後半は、#1582 / PR #1583 で brake の位置（CI green の後、merge ゲートの前）を委譲の停止条件につないだときに置いた。きっかけは PR #1581 で、親が自分で実装し、CI を通す前に評価者 3 体を起こした。3 体は同じ作業ツリーで自分でテストを走らせ、うち 1 体の mutation test が別の 1 体の実行に重なって、存在しない flakiness が欠陥の候補として上がった。位置の正本は常時ロードの `rules/evolution/initiator-autonomy.md` Merge brake の Position で、そちらがこの skill を名指している。`skills/operations-on-actor-placement/SKILL.md` Maintenance rule の「`rules/**` にある正本はポインタを取らない」に当たるので外した。本文には「親がそこで brake 1 を走らせる」を残した。サブエージェントが自分で評価に進まないことと、いまどのパスにいるかの見分けがこの文に乗る。
+
+旧文 "Adjudication belongs to the resumed subagent, not to the parent (`rules/evolution/initiator-autonomy.md` Merge brake, Adjudication actor)." は、#1683 / PR #1684 で指摘の裁定を親から再開したサブエージェントへ移したときに置いた（実測で親の 1 ターンの平均コンテキストは 285k、子は 88k〜137k で、重い読み込みを子の面へ移すのが狙いだった）。正本は常時ロードの Adjudication actor で、同じ Maintenance rule によりポインタを取らない。サブエージェントが裁定することは second pass の文言（it has adjudicated them, posted each accept or reject ...）が持ち、親はこの skill を読まない（`rules/operations/main-agent-procedures.md` The bar and its pair）。同じ段の "The parent self-reviews and merges after the last pass." は残した。#1628 で、`semi_auto` で委譲したサブエージェントが停止条件を越えてセルフレビューの投稿と merge まで進んだ（PR #1627）。auto / semi_auto の停止の文言は merge を名指さないので、merge が親のものであることはこの文が持つ。
+
+### trigger の導出文を外した
+
+旧文 "Self-review precedes the human gate in every mode and the subagent is its actor in this mode, so it lands before the stop point." は、停止条件の文言が `self-review posted` を含むので、読み手の行いを変えない導出である。#2203 / PR #2204 で一度外し、brake 1 の指摘 A-1 を受けて戻した。戻した理由は #2203 の範囲（重複した理由説明の削除だけ）の外だったことで、この文が行いを持つという判断ではなかった。セルフレビューが人間のゲートより先に来ることは `rules/operations/main-agent-procedures.md` PR review（Self-review runs first）が、`trigger` でその主体がサブエージェントであることは同じ節の Actor 行と `skills/task-subagent-delegation/SKILL.md` Rules の `trigger` の列挙が持つ。#1582 の穴 2（停止条件がモードで割られずに 2 か所にあり、PR #1533 で `semi_auto` のサブエージェントがセルフレビューを投稿した）には、モードで割った停止条件の文言そのものが答えている。
+
+### 非再掲の指示に添えた説明を外した
+
+旧文 "Other surfaces point here." は、残した "Do not restate the condition." の理由である。#1582 の制約（停止条件のリテラルを 2 か所に持たない。#1541 / PR #1546 の先例）から置かれた。指している面は `rules/evolution/initiator-autonomy.md` Merge brake、`rules/operations/main-agent-procedures.md` の PR review と Merge Execution、`skills/task-subagent-delegation/SKILL.md` Rules、`skills/task-subagent-prompt/SKILL.md`、`skills/task-subagent-state-labels/SKILL.md` である。同じ指示に付いていた "the second copy is what drifts" は #2203 / PR #2204 で外している。
+
+---
+
 ## semi_auto の狙いと二層の防御
 
 出典: 旧 Operations レイヤー仕様書「各モードの運用」

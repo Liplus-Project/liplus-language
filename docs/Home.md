@@ -30,6 +30,7 @@ Li+ v1.0.0 の成立条件は到達済みとみなし、現在の本番はその
 |--------|------|
 | [Model 記録](records-model) | モデルレイヤーの理由と実測の記録 |
 | [Evolution 記録](records-evolution) | 進化レイヤーの理由と実測の記録 |
+| [Task 記録](records-task) | タスクレイヤーの理由と経緯の記録 |
 | [Operations 記録](records-operations) | オペレーションレイヤーの理由と移設の経緯 |
 | [Notifications 記録](records-notifications) | 通知レイヤーの経緯と見通し |
 | [Adapter 記録](records-adapter) | アダプターレイヤーの設計原則と経緯 |

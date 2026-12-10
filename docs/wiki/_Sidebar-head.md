@@ -13,6 +13,7 @@
 
 - [Model 記録](records-model)
 - [Evolution 記録](records-evolution)
+- [Task 記録](records-task)
 - [Operations 記録](records-operations)
 - [Notifications 記録](records-notifications)
 - [Adapter 記録](records-adapter)

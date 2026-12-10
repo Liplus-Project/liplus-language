@@ -31,8 +31,8 @@ if execution_mode == auto or execution_mode == semi_auto:
   Stop condition = `skills/operations-on-pr-review/SKILL.md` Delegated-subagent stop condition,
     reached at the end of each phase and of each brake round.
   Parent retains: spawning the brake evaluators, resuming the subagent between the phases
-  and between rounds, self-review, merge decision. The parent is not in the findings'
-  path: it does not adjudicate, consolidate or relay them, and does not judge the
+  and between rounds, self-review, merge decision. The parent does not adjudicate or
+  consolidate the findings, does not read them while relaying, and does not judge the
   adjudication (`rules/evolution/initiator-autonomy.md` Merge brake, Channel).
   The `semi_auto` human PR check for minor / major (`rules/operations/execution-mode.md`)
   is a parent-side gate, not a subagent step.

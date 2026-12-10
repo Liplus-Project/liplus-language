@@ -40,7 +40,7 @@ PR #1583 の brake 1 で、評価者 3 体が独立に同じ穴を指摘した�
 
 #1864 で、brake 1 の評価者と著者が PR のコメントで直接やり取りする形になった。それまで（#1787 時点）は "In phase 2 the subagent posts no PR comment at all" と書けたが、裁定が PR のコメントになったので、セルフレビューとの分離は「書くかどうか」ではなく「何を書くか」に乗るようになった。本文には、書くものの中身（その回の指摘の裁定であり、PR 全体の判定を担うものではない）を残し、"In phase 2 the subagent does write to the PR — its adjudication is a comment there — so the separation rests on what it posts, not on whether it posts" を外した。
 
-親が指摘を読む経路について。#1733 では親が N 体分の指摘を 1 本のコメントにまとめていたが、#1864 でその段がなくなった。本文の "does not read them while relaying" は、親が中継しない以上は言い換えにすぎないので、「指摘の経路にいない（裁かず、まとめず、中継しない）」の形に畳んだ。#2103 以降、親は再発の判定のためにだけ指摘を読む（`skills/evolution-parallel-agent-eval/SKILL.md` Procedure step 8）。
+親が指摘を読む経路について。#1733 では親が N 体分の指摘を 1 本のコメントにまとめていたが、#1864 でその段がなくなった。本文の "does not read them while relaying" は残した。親は著者の再開という形で中継だけを行い（`skills/evolution-parallel-agent-eval/SKILL.md` Procedure step 4）、その間に指摘を読まない。#2103 以降、親は再発の判定のためにだけ指摘を読む（`skills/evolution-parallel-agent-eval/SKILL.md` Procedure step 8）。
 
 停止条件が各フェーズと各ラウンドの終わりで同じ文言であること（旧文 "the literal is the same at all of them"）は、参照先が 1 つであることから読めるので外した。
 

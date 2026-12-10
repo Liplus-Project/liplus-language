@@ -236,6 +236,26 @@ PR 作成時の `gh pr merge --auto --squash` 付与は実行モードで振る�
 
 ---
 
+## リリース作成の skill を躓きの集合から組み直した（#2088）
+
+出典: `skills/operations-on-release/SKILL.md`（#2088 で本文から外した文）、および各段落に挙げた issue / PR
+
+本文から外したのは、常駐 rule を指す参照 2 つと、コマンドの言い換え 2 つである。各行の起源の躓きと、残した行との対応は #2088 の対応表コメントにある。
+
+### 常駐 rule を指す参照を外した
+
+旧文 "Version type proposal and confirmation follow `rules/operations/release-version-rule.md`." は、#1484 / PR #1486 で version type の判定基準を常時ロードの `rules/operations/release-version-rule.md` へ移したときに、skill に残した案内である。その rule は呼び出しなしで読み込まれ、分類を書く前に rule 自身を逐語で読むことを自分の application-moment trigger で定めている。`skills/operations-on-actor-placement/SKILL.md` Maintenance rule の「`rules/**` にある正本はポインタを取らない」に当たるので外した。
+
+旧文 "The gate literal is canonical in `rules/operations/operations.md` Operations Rules (always-on); do not restate it here." は、#1600 で Wiki 同期の手順を `skills/operations-on-wiki-sync/SKILL.md` に分けたときに置いた。正本は常駐の Operations Rules にあるので、同じ理由でポインタを取らない。「ここに写すな」も、写しを skill に残す誤った修復として同じ Maintenance rule が扱っている（#2211 で `skills/operations-on-pr-review/SKILL.md` の同じ形の段落を外したのと同じ扱い）。上の #2141 の記録は、常駐の Wiki 同期の行を残した理由の 1 つにこの skill からの名指しを挙げているが、もう 1 つの理由（リリースフロー完了の gate であること）は変わらない。本文には、手順の次の段として `skills/operations-on-wiki-sync/SKILL.md` を走らせる行を残した。
+
+### コマンドの言い換えを畳んだ
+
+旧文 "The release is created as Latest, and `--latest=true` is passed explicitly." は、コマンドの `--latest=true` の言い換えである。明示の要求は、edit の行と合わせて「create でも edit でも `--latest` を省かない」の 1 行に畳んだ。省いたときの挙動について、create は [#1093](https://github.com/Liplus-Project/liplus-language/issues/1093) の 2026-04-20 の実験で、フラグを省くと `make_latest=legacy` が送られ、新しい release が Latest になった。edit は上の節のとおり、判断時点で未検証である。
+
+旧文 "Release body = GitHub generated release notes (`--generate-notes`)." の括弧は、コマンドのフラグの言い換えなので外した。body が生成ノートであることと、`--notes ""` で空 body を渡さない禁止は残した。
+
+---
+
 ## semi_auto の狙いと二層の防御
 
 出典: 旧 Operations レイヤー仕様書「各モードの運用」

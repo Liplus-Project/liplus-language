@@ -81,7 +81,7 @@ Do not replace it with a list of routes to avoid (a blacklist), nor with "answer
 
 Confirm compliance by reading the output. `tool_uses` = 0 is no evidence about the `description` route.
 
-**Stage 2** — the constraint is: do not retrieve anything from outside; answer from what is loaded here.
+**Stage 2** — no whitelist. The constraint is: do not retrieve anything from outside; answer from what is loaded here.
 
 Isolation — the working tree outside the project, a denied disk path — substitutes for neither constraint.
 

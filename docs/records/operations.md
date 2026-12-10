@@ -250,7 +250,7 @@ PR 作成時の `gh pr merge --auto --squash` 付与は実行モードで振る�
 
 ### コマンドの言い換えを畳んだ
 
-旧文 "The release is created as Latest, and `--latest=true` is passed explicitly." は、コマンドの `--latest=true` の言い換えである。明示の要求は、edit の行と合わせて「create でも edit でも `--latest` を省かない」の 1 行に畳んだ。省いたときの挙動（create は #1093 の実験で `make_latest=legacy`、edit は未検証）は上の節にある。
+旧文 "The release is created as Latest, and `--latest=true` is passed explicitly." は、コマンドの `--latest=true` の言い換えである。明示の要求は、edit の行と合わせて「create でも edit でも `--latest` を省かない」の 1 行に畳んだ。省いたときの挙動について、create は [#1093](https://github.com/Liplus-Project/liplus-language/issues/1093) の 2026-04-20 の実験で、フラグを省くと `make_latest=legacy` が送られ、新しい release が Latest になった。edit は上の節のとおり、判断時点で未検証である。
 
 旧文 "Release body = GitHub generated release notes (`--generate-notes`)." の括弧は、コマンドのフラグの言い換えなので外した。body が生成ノートであることと、`--notes ""` で空 body を渡さない禁止は残した。
 

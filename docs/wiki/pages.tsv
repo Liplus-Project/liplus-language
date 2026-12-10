@@ -9,6 +9,7 @@ docs/requirements/operations.md	requirements-operations
 docs/requirements/adapter.md	requirements-adapter
 docs/records/model.md	records-model
 docs/records/evolution.md	records-evolution
+docs/records/task.md	records-task
 docs/records/operations.md	records-operations
 docs/records/notifications.md	records-notifications
 docs/records/adapter.md	records-adapter

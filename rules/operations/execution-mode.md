@@ -53,6 +53,9 @@ Per-PR exception (content-based axis):
   (`skills/evolution-l1-update-gating/SKILL.md`) are not merge gates, and the
   waiver discharges neither.
 
+auto mode:
+Self-trigger of issue maturation and implementation start = `rules/operations/main-agent-procedures.md` Branch and label flow, Self-trigger.
+
 human judgment gate (judgment ↔ execution axis split):
 
 human judgment gates apply to: release create, Latest flip, force push, tag delete, merged-PR delete, main-branch destructive change, published-artifact destructive change.

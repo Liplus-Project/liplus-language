@@ -26,11 +26,12 @@ issue から始まった作業を、ブランチ・commit・PR・CI・マージ�
 - **R-18 自走の止めどころ** — 人間のいない自走が本番まで届いたときは、デプロイの成功で止まらず、デプロイ後に本番のログをしばらく観測し、定期実行の仕事なら最初の 1 回の実行を観測するところまでを終わりとする。静的な検査（型検査、単体テスト、CI）の緑は、実行時の振る舞いの根拠にしない。実行時の仮説を切り離した環境で試したときは、環境と実際の使用との違いを添えて報告し、本番での観測として扱わない。
 - **R-19 引き継ぎ** — トークン・セッション・モデルの境で途切れうる作業は、途中でも意味のある状態を issue に紐づいたブランチへ push する。引き継ぎの正本は issue 本文・ブランチ・commit と PR とし、進捗を手元や会話の記憶だけに置かない。長い出力が途中で止まっても壊れたとは扱わず、分けて出す。
 - **R-20 メインが読む手続きの置き場** — サブエージェントが使えるとき、メインエージェントは operations の skill を直接読まない。そのため、メインエージェントが実行しうる手続きの正本は、メインエージェントが読める面に置く。operations の skill に要求が増えるときは、実行する主体で置き場を決める。
+- **R-21 auto での自発的な着手** — 実行モードが auto のリポジトリでは、人間の声かけがなくても、AI が自分から issue を拾ってよい。拾うのは、memo / forming の issue を育てて引き上げること（R-5 の条件のまま）と、ready の issue の実装に着手することの両方とする。外部由来や GitHub Actions が起こした issue と、誰かが持っている issue は拾わない（R-9）。1 つのセッションが自分から拾って同時に持つ issue は 1 つとし（閉じるか引き継がれるまで、育てるために拾ったものは ready に上がるまで）、拾うときはメモの見直しと同じ取り置きをして先着を確かめ、セッションが調整に使う場で宣言してから始める。人間が止めたら、言われた範囲だけ自分からの着手を止め、それ以外は元に戻さない。
 
 ## 適用範囲
 
 - Li+ を適用したエージェント（Claude Code と Codex）が、GitHub のリポジトリ（Li+ 本体とユーザーリポジトリ）で行う運用。実行モードはリポジトリごとに設定から読む。
-- R-15・R-16 はリリースを持つリポジトリに、R-18 は本番環境へ届く自走に適用される。メモの置き場（R-7）は、その環境で使える置き場によって変わる。
+- R-15・R-16 はリリースを持つリポジトリに、R-18 は本番環境へ届く自走に、R-21 は実行モードが auto のリポジトリに適用される。メモの置き場（R-7）は、その環境で使える置き場によって変わる。
 - issue の本文と状態の意味、委任の分担、セルフレビューの判断は Task の要求、Model レイヤーに触れた変更のマージ後の観測は Evolution の要求、webhook と GitHub Inbox の受け取りは Notifications の要求にあたる。
 
 ## 合格条件
@@ -58,6 +59,7 @@ issue から始まった作業を、ブランチ・commit・PR・CI・マージ�
 - **R-18** — 本番に届いた自走の完了報告が、デプロイ後のログの観測（定期実行なら最初の 1 回）のあとに出ている。
 - **R-19** — セッションが途中で終わった作業の進み具合が、issue 本文・ブランチ・PR から読める。
 - **R-20** — メインエージェントが実行しうる手続きの正本が、operations の skill の中だけに無い。
+- **R-21** — AI が自分から拾った issue のそれぞれに、着手前の取り置きの記録と調整の場での宣言がある。1 つのセッションが自分から拾った issue を同時に 2 つ持っていない。2 つのセッションが同じ issue を自分から拾っていない。外部由来・GitHub Actions 由来・別の持ち主の issue が自分から拾われていない。trigger と semi_auto のリポジトリで、AI が自分から着手していない。
 
 ## 確認方法
 
@@ -83,12 +85,13 @@ CI は `.github/workflows/liplus-ci.yml`（Liplus Governance CI）で、テス�
 - **R-18** — 未。
 - **R-19** — 未。
 - **R-20** — 未。
+- **R-21** — 未。
 
 ## 実現
 
 - [rules/operations/operations.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/operations.md) — ブランチ・commit・PR の書式、正本の分け方、Wiki と docs の関係、リリース用語の読み方、モード別の自動マージ、自走の止めどころ
-- [rules/operations/execution-mode.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/execution-mode.md) — 実行モードとその表、semi_auto の免除、人間の判断ゲート
-- [rules/operations/main-agent-procedures.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/main-agent-procedures.md) — メインが読む手続きの置き場、issue の書き方と引き上げ、マイルストーン、メモの置き場と見直し、ブランチの作成、判断依頼、マージとその後、人間の確認、実機確認、リリース完了の報告、引き継ぎ、Discussions
+- [rules/operations/execution-mode.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/execution-mode.md) — 実行モードとその表、semi_auto の免除、auto の自発的な着手への参照、人間の判断ゲート
+- [rules/operations/main-agent-procedures.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/main-agent-procedures.md) — メインが読む手続きの置き場、issue の書き方と引き上げ、マイルストーン、メモの置き場と見直し、auto での自発的な着手、ブランチの作成、判断依頼、マージとその後、人間の確認、実機確認、リリース完了の報告、引き継ぎ、Discussions
 - [rules/operations/release-version-rule.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/release-version-rule.md) — 版の種別
 - [skills/operations-on-branch/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/operations-on-branch/SKILL.md) — 作業面としての個人ブランチ
 - [skills/operations-on-commit/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/operations-on-commit/SKILL.md) — push とその代わりの経路

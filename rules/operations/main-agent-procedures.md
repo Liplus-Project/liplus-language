@@ -141,6 +141,8 @@ Implementer intake = `skills/task-subagent-delegation/SKILL.md` Implementer inta
 
 Memo maturity is a valid resting state until its `review_by` date (Memo review below). A memo issue's promotion to forming/ready is judged here, when the issue itself is the focus — not at the moment the memo was created (Issue format above).
 
+In `auto` mode the agent may make a `memo` / `forming` issue the focus itself, gather the grounds it lacks, and promote it under the conditions above. Which issue it may take = Branch and label flow below, Self-trigger.
+
 </issue-maturity>
 
 <memo-store>
@@ -218,6 +220,13 @@ Actor = the main agent on every half of this flow, with one split: branch creati
 Trigger = human intent to act now detected via dialogue.
 Judgment = read atmosphere, not checklist.
 If unclear = ask with feeling, not mechanically.
+
+Self-trigger (repository mode `auto` only, `rules/operations/execution-mode.md`):
+The agent may also take an issue up with no human prompt: a `memo` / `forming` issue to mature it (Issue maturity above), or a `ready` issue to start implementation at tier NOW.
+- Run the Assignee read below first. An issue it stops is not taken up.
+- A session holds one self-taken issue at a time: until it closes or a handoff record passes it on, and one taken to mature until it reaches `ready`.
+- Claim it as a memo issue is claimed (Memo review above, Claim steps 1-3) and announce it on the surface sessions coordinate on, both before starting.
+- A human instruction to stop suppresses self-triggering for the scope it names only (`rules/evolution/autonomy-block-shape.md` Explicit exclusion scope).
 
 Timing tiers:
 NOW     -> branch create

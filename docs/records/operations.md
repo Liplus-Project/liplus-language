@@ -265,6 +265,18 @@ PR 作成時の `gh pr merge --auto --squash` 付与は実行モードで振る�
 
 ---
 
+## 親ブランチの draft PR を早めに開く理由（#1085、#2088）
+
+出典: #1085、PR #1091、#1178 / PR #1179（`skills/operations-on-sub-issue/SKILL.md` の初出）、#2088 で本文から外した文
+
+`skills/operations-on-sub-issue/SKILL.md` は、親ブランチの最初の commit の直後に親 PR を draft で開き、以後の push の CI をその PR で読むこと、CI の可視性を理由に sub-issue ごとの PR へ分けないことだけを本文に持つ。理由と経緯はここに置く。
+
+- **きっかけ（#1085）**: Liplus-Project/github-webhook-mcp#198（sub-issue 4 本）で、sub-issue ごとに PR（#203〜#206）を立てた。正当化は「sub-issue ごとの PR なら CI が少しずつ見える」だったが、CI の trigger 設定（`.github/workflows/` の `on:`）を一度も読まずに言っていた。実際には commit ごとに CI は走っており、見ていなかっただけだった。最初の PR #203 のマージで、`gh issue develop` が親 issue に結んだブランチ経由で親 #198 も自動で閉じた。
+- **解（PR #1091）**: #919 の元の設計（親ブランチに commit を積み、最後に PR 1 本で main へ入れる）に戻し、sub-issue ごとの PR を禁じた。commit ごとの CI を PR の上で見たいときは、親ブランチの PR を draft で早めに開く。`pull_request` の `synchronize` が以後の push のたびに CI を走らせる。`.github/workflows/liplus-ci.yml` のように `push` でも走るリポジトリでは、draft PR は CI を走らせるためではなく、PR の上で結果を並べて読むためのものになる。
+- **本文から外した文（#2088）**: 「Sub-issue implementations land as commits on the parent branch (one branch per parent issue).」は常時ロードの `rules/operations/operations.md` Operations Rules（`Sub-issues commit on the parent branch.` / `Parent issue = one branch.`）の再掲。「This satisfies per-commit CI visibility without splitting into per-sub-issue PRs.」「The single parent PR + draft early open pattern is the correct CI strategy」は次の行の言い換えと評価語。「per-sub-issue PR splitting for "CI visibility" reasons is misdiagnosis」は、診断の誤りという特徴づけを行い（分けない）の形に書き直した。`pull_request.synchronize` の仕組みは上に移した（draft PR の開き方とコマンドは `skills/operations-on-pr-creation/SKILL.md` の Draft PR early open が持つ）。
+
+---
+
 ## 廃止・改名したラベル
 
 出典: 旧 Operations レイヤー仕様書「廃止・改名されたラベル」

@@ -8,7 +8,7 @@ layer: L4-operations
 
 # CI visibility — single parent PR with draft early open
 
-Sub-issue implementations land as commits on the parent branch (one branch per parent issue). Open a draft PR on the parent branch immediately after the first commit so each subsequent push triggers `pull_request.synchronize` for per-commit CI.
-This satisfies per-commit CI visibility without splitting into per-sub-issue PRs. The single parent PR + draft early open pattern is the correct CI strategy; per-sub-issue PR splitting for "CI visibility" reasons is misdiagnosis.
+Open the parent PR as a draft right after the first commit is pushed to the parent branch, and read each later push's CI on that PR.
+Per-commit CI visibility is not a reason to split into per-sub-issue PRs.
 
 </ci-visibility-single-parent-pr-with-draft-early-open>

@@ -100,6 +100,14 @@ $configFile      = Join-Path $projectRoot 'Li+config.md'
 # docs/requirements/adapter.md R-6.
 $agentKey = if ($env:LI_PLUS_AGENT_KEY) { $env:LI_PLUS_AGENT_KEY } else { 'default' }
 
+# ---------- run mode (#2325) ----------
+# The single argument `date-surfaces` is the first-turn-of-the-day run that
+# on-user-prompt.ps1 starts: only the date-driven surfaces are gathered and
+# emitted, as plain UTF-8 text rather than the JSON envelope (on-user-prompt.ps1
+# wraps its own), the run is recorded, and the hook exits (see the Date-driven
+# surfaces block below). No argument = the SessionStart run.
+$dateSurfacesOnly = ($args.Count -ge 1 -and [string]$args[0] -ceq 'date-surfaces')
+
 # ---------- matcher resolution ----------
 # Codex stdin uses hook_event_name + an optional source/matcher field. We treat
 # the SessionStart "source" (startup|resume|clear|compact) the same as Claude's
@@ -149,6 +157,513 @@ $liplusRepoOwner = $liplusRepo.Split('/')[0]
 $liplusRepoName = $liplusRepo.Split('/')[1]
 # Clone directory (#2250), mirrors the claude port.
 $liplusDir = Join-Path $projectRoot $liplusRepoName
+
+# ===================================================================
+# Date-driven surfaces (shared with on-user-prompt.ps1, #2325)
+# ===================================================================
+# Port of the block of the same name in adapter/claude/hooks/on-session-start.sh,
+# which holds the rationale. Memo expiry, self-evolution observation, promotion
+# tally expiry and memory consolidate due, and the memory directory two of them
+# read, are defined here as functions ahead of every other step, so that one
+# body serves the SessionStart run (every matcher) and the first-turn-of-the-day
+# run on-user-prompt.ps1 starts with the argument `date-surfaces`. The body stays
+# inside this hook file: native hook trust is granted to a hook file's content
+# (adapter/codex/hooks-config.md), and a sourced helper would run outside it.
+
+# A candidate qualifies as $memoryDir only when it holds at least one file that
+# some $memoryDir consumer reads. Directory existence alone is not the criterion:
+# an empty higher-precedence directory would otherwise shadow a populated
+# lower-precedence one and silence every consumer at once.
+# The marker set is the files $memoryDir consumers read: the observation surface,
+# the index MEMORY.md the consolidate due surface reads (#2165), the per-topic
+# entry-file prefixes the promotion detectors scan, plus
+# self-evaluation_log.md so that both resolution paths agree on what counts as a
+# memory directory. That last member never decides a case in practice: the
+# self-eval lookup above scans the same candidate directories, so whenever that
+# file exists the primary path has already claimed the directory before this
+# check runs.
+# The prefixes replace the former flat feedback.md / project.md pair: the host
+# auto-memory layout is one memory per file, so a live memory directory holds
+# feedback_<topic>.md / project_<topic>.md / reference_<topic>.md /
+# user_<topic>.md and neither flat name exists. Matching prefixes rather than any
+# *.md is deliberate — an unrelated file must not let a directory claim the slot.
+# promotion_tally.md is in the set without being one of them. The tally expiry
+# surface resolved through $memoryDir until #2018 and reads its own path now, so a
+# tally sitting here has no consumer. The member stays because #2018 holds the
+# memory-side resolution unchanged: what its removal would move is where a
+# directory holding nothing else resolves, and every consumer of that decision is
+# one of the other files. A directory whose only member is a pre-#2018 tally
+# therefore still claims the slot.
+function Test-MemoryDirPopulated {
+  param([string]$Dir)
+  foreach ($markerFile in @(
+      'self-evaluation_log.md',
+      'self-evolution-observation.md',
+      'MEMORY.md',
+      'promotion_tally.md')) {
+    if (Test-Path -LiteralPath (Join-Path $Dir $markerFile) -PathType Leaf) { return $true }
+  }
+  foreach ($markerPrefix in @('feedback', 'project', 'reference', 'user')) {
+    $hit = Get-ChildItem -LiteralPath $Dir -Filter "$markerPrefix*.md" -File -ErrorAction SilentlyContinue |
+      Select-Object -First 1
+    if ($hit) { return $true }
+  }
+  return $false
+}
+
+# Memory directory resolution: the self-evaluation log lookup and the memory
+# directory every $memoryDir reader uses (the self-eval head and the promotion
+# detectors at session start, the observation and consolidate due surfaces in
+# both runs). Sets $selfEvalFound and $memoryDir. Called dot-sourced
+# (`. Resolve-DateSurfacesMemory`) so the variables land in the caller's
+# scope, as the inline block they were moved from did; the same holds for
+# every function of this block.
+function Resolve-DateSurfacesMemory {
+# self-evaluation log head (workspace-local memory under Codex)
+# Codex has no ~/.claude/projects/<slug>/memory; the workspace-local memory/
+# directory is the available surface. Best-effort.
+$selfEvalFound = ''
+foreach ($cand in @(
+    (Join-Path $projectRoot 'memory/self-evaluation_log.md'),
+    (Join-Path $liplusDir 'memory/self-evaluation_log.md'))) {
+  if (Test-Path -LiteralPath $cand) { $selfEvalFound = $cand; break }
+}
+
+# Probe the directory directly when self-evaluation_log.md is absent: the other
+# $memoryDir readers (promotion detectors, self-evolution observation surface,
+# consolidate due surface) must not be silenced by the absence of an unrelated
+# file.
+$memoryDir = ''
+if ($selfEvalFound) {
+  $memoryDir = Split-Path -Parent $selfEvalFound
+} else {
+  foreach ($memCand in @((Join-Path $projectRoot 'memory'), (Join-Path $liplusDir 'memory'))) {
+    if (Test-MemoryDirPopulated $memCand) { $memoryDir = $memCand; break }
+  }
+}
+}
+
+# Tally path, resolved on its own: the disposition log trim at session start
+# reads it ahead of the gather below.
+function Resolve-DateSurfacesTallyFile {
+# --- promotion tally expiry surface (due / overdue) ---
+# Implements rules/evolution/cold-start-synthesis.md "Promotion Tally Expiry
+# Surface" (#1894). Port of the same block in adapter/claude/hooks/on-session-start.sh:
+#   expires <= today -> "tally expiry reached"
+#   expires <  today -> "tally expiry overdue, threshold judgment not taken"
+#
+# Same treatment as the observation surface (Get-DateSurfaces) and for the same
+# reasons: not passed through Register-Section (date-driven trigger over a
+# content-driven body), overdue reported alone, empty body = silent skip, CompareOrdinal on
+# ISO YYYY-MM-DD.
+#
+# No verdict field is read because the tally format carries none: every outcome
+# the Threshold Rules name removes the cluster, so a cluster still written down
+# is a judgment not yet taken. The occurrence count is carried on the line
+# because it selects the Threshold Rules row that applies.
+# Resolution is independent of $memoryDir (#2018). The tally is one counting
+# surface per host while a memory directory resolves per workspace, and the
+# noise floor is a count: a tally held under $memoryDir gives each workspace a
+# count of its own, none of which reaches the floor, and nothing reports the
+# split. ~/.liplus/ is adapter-neutral on purpose -- under ~/.claude or ~/.codex
+# the other adapter reads the file as foreign and is pulled toward keeping one
+# of its own, which is that split again. Same file the bash ports resolve,
+# which is the point: one host, one tally.
+#
+# $env:HOME before the automatic $HOME: the bash ports read the variable, and a
+# Windows session normally carries none while $HOME holds the profile directory.
+# Reading the variable first is what keeps the three ports on one file in a
+# session that does carry it.
+#
+# No fallback to the pre-#2018 memory path: a path that still resolves is a path
+# still written to, and a tally written there is counted by nobody. The absent
+# file is what tells a caller reaching for the old path.
+#
+# The resolved path is printed on the body below because no rule names it
+# (rules/evolution/promotion-judgment.md Tally leaves the location to the
+# adapter), and it is where the agent writes the occurrences this surface counts.
+$tallyBody = ''
+$tallyFile = ''
+$tallyHome = if ($env:HOME) { $env:HOME } else { $HOME }
+if ($tallyHome) {
+  $tallyCand = Join-Path (Join-Path (Join-Path $tallyHome '.liplus') 'tally') 'promotion_tally.md'
+  if (Test-Path -LiteralPath $tallyCand -PathType Leaf) { $tallyFile = $tallyCand }
+}
+}
+
+# Gather: sets $memoBody, $observationBody, $tallyBody and $consolidateBody.
+# Reads $memoryDir (Resolve-DateSurfacesMemory) and $liplusRepo.
+function Get-DateSurfaces {
+# --- memo expiry surface (outside the diff-only set, every matcher) ---
+# Implements rules/evolution/cold-start-synthesis.md "Memo Expiry Surface"
+# (#2279, #2292). Two stores, each read whenever present and each silent on its
+# own, as in the bash ports. Memo issues: open `memo` issues of the Li+
+# repository whose `review_by: YYYY-MM-DD` body line is today or earlier, or
+# whose body carries no readable such line; `blocked` and status `In progress`
+# are named on the line. The line read as the date is `review_by: ` + a
+# calendar date, optional trailing spaces or tabs, nothing else; lines split at
+# LF only and one CR before the LF is dropped. Placed ahead of the non-startup
+# exit, so resume / clear / compact carry it too. Not a diff-only section: an
+# unreviewed memo keeps a byte-identical body. Silent skip on query failure or
+# when nothing is due.
+$memoBody = ''
+$memoParts = @()
+$memoToday = (Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+$memoRaw = gh api "search/issues?q=repo:$liplusRepo+is:issue+is:open+label:memo&per_page=100" 2>$null
+if ($memoRaw) {
+  try {
+    $memoRes = ($memoRaw -join "`n") | ConvertFrom-Json
+    # Ordered by issue number through [Array]::Sort on integer keys, not
+    # Sort-Object, so no culture enters the ordering (same order as node).
+    $memoItems = [object[]]@(@($memoRes.items) | Where-Object { $null -ne $_ -and (@($_.labels) | Where-Object { $_ -and $_.name -ceq 'memo' }) })
+    $memoKeys = [int[]]@($memoItems | ForEach-Object { [int]$_.number })
+    if ($memoItems.Count -gt 1) { [Array]::Sort($memoKeys, $memoItems) }
+    $memoLines = @()
+    foreach ($i in $memoItems) {
+      $due = ''
+      foreach ($raw in ([string]$i.body -split "`n")) {
+        $line = $raw -replace "`r$", ''
+        if ($line -cmatch '^review_by: ([0-9]{4}-[0-9]{2}-[0-9]{2})[ \t]*$') { $due = $Matches[1]; break }
+      }
+      $parsed = [datetime]::MinValue
+      $validDue = $due -and [datetime]::TryParseExact($due, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$parsed)
+      if (-not $validDue) { $note = '(no readable review_by line)' }
+      elseif ([string]::CompareOrdinal($due, $memoToday) -le 0) { $note = "(review_by $due, DUE)" }
+      else { continue }
+      $names = @(@($i.labels) | ForEach-Object { $_.name })
+      if ($names -ccontains 'blocked') { $note += ' [blocked]' }
+      if ($i.status -and $i.status.name -ceq 'In progress') { $note += ' [In progress]' }
+      $memoLines += "  - #$($i.number) $($i.title) $note"
+    }
+    if ($memoLines.Count -gt 0) {
+      $allCount = @($memoRes.items).Count
+      if ($memoRes.incomplete_results -eq $true -or ($null -ne $memoRes.total_count -and [int]$memoRes.total_count -gt $allCount)) {
+        $memoLines += '  (first 100 memo issues scanned; more exist)'
+      }
+      $memoParts += "$liplusRepo - memo issues at or past review_by, or without one:`n" + ($memoLines -join "`n")
+    }
+  } catch { $memoParts = @() }
+}
+# NTL tickets: active tickets whose `review_by` field is today or earlier, read
+# through the NTL catalogue CLI (`list-tickets --due`, read-only, catalogue
+# fields only), kept in the order the CLI returns. The CLI is `ntlib` on PATH,
+# else the Windows installer's NTL.exe at its default location. An owner on the
+# ticket is its claim, named on the line. A ticket without `review_by` is not
+# read. No CLI, no database, a failing call or nothing due = silent; the memo
+# issue part above is unaffected.
+$ntlCmd = $null
+$ntlArgs = @()
+$ntlib = Get-Command ntlib -CommandType Application, ExternalScript -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($ntlib) { $ntlCmd = $ntlib.Source; $ntlArgs = @('list-tickets') }
+elseif ($env:LOCALAPPDATA) {
+  $ntlExe = Join-Path $env:LOCALAPPDATA 'Programs/Neuron Tickets Library/NTL.exe'
+  if (Test-Path -LiteralPath $ntlExe -PathType Leaf) { $ntlCmd = $ntlExe; $ntlArgs = @('--list-tickets') }
+}
+if ($ntlCmd) {
+  try {
+    $ntlRaw = & $ntlCmd @ntlArgs --due --as-of $memoToday --sort review_by 2>$null
+    if ($ntlRaw) {
+      $ntlRes = ($ntlRaw -join "`n") | ConvertFrom-Json
+      $ntlLines = @()
+      foreach ($t in @($ntlRes.tickets)) {
+        if ($null -eq $t -or -not ($t.ticket_id -is [string]) -or $t.state -cne 'active') { continue }
+        $due = if ($t.review_by -is [string]) { $t.review_by } else { '' }
+        if ($due -cnotmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' -or [string]::CompareOrdinal($due, $memoToday) -gt 0) { continue }
+        $note = "(review_by $due, DUE)"
+        if ($t.owner -is [string] -and $t.owner) { $note += " [claimed by $($t.owner)]" }
+        $ntlLines += "  - $($t.ticket_id) $($t.title) $note"
+      }
+      if ($ntlLines.Count -gt 0) {
+        if ($null -ne $ntlRes.remaining -and [int]$ntlRes.remaining -gt 0) {
+          $ntlLines += "  (first $($ntlLines.Count) due tickets listed; more exist)"
+        }
+        $memoParts += "NTL - memo tickets at or past review_by:`n" + ($ntlLines -join "`n")
+      }
+    }
+  } catch { }
+}
+if ($memoParts.Count -gt 0) {
+  $memoBody = ($memoParts -join "`n") + "`nSurfacing is observation, not auto-action. The review follows`nrules/operations/main-agent-procedures.md Memo review."
+}
+
+# --- self-evolution observation surface (due / overdue) ---
+# Implements rules/evolution/cold-start-synthesis.md "Self-Evolution Observation
+# Surface" (#1537). Port of the same block in adapter/claude/hooks/on-session-start.sh:
+#   next_check <= today AND verdict_state == pending -> "observation due"
+#   expires    <  today AND verdict_state == pending -> "observation overdue,
+#                                                       human judgment needed"
+#
+# Deliberately NOT passed through Register-Section: the trigger is date-driven
+# while the body is content-driven, so an unresolved entry keeps a byte-identical
+# body and a fingerprint comparison would surface it once and then suppress it
+# for the whole period it still needs attention. Empty body = silent skip.
+# An entry past expires is reported as OVERDUE only (overdue carries the
+# escalation; reporting it on both axes is noise). CompareOrdinal on ISO
+# YYYY-MM-DD is order-preserving and culture-independent.
+$observationBody = ''
+$observationFile = ''
+if ($memoryDir) {
+  $obsCand = Join-Path $memoryDir 'self-evolution-observation.md'
+  if (Test-Path -LiteralPath $obsCand) { $observationFile = $obsCand }
+}
+if ($observationFile) {
+  $today = (Get-Date).ToString('yyyy-MM-dd')
+  $entries = @()
+  $cur = $null
+  # -cmatch / -cne (not -match / -ne): PowerShell comparison is case-insensitive
+  # by default, while the awk ports in the two on-session-start.sh hooks are
+  # case-sensitive. Without the c-prefix, `PR:` / `Verdict_State:` / `Pending`
+  # would be accepted here and rejected there — same input, different output.
+  foreach ($l in (Get-Content -Encoding UTF8 -LiteralPath $observationFile -ErrorAction SilentlyContinue)) {
+    if ($l -cmatch '^##\s+observation:\s*(.*)$') {
+      if ($cur) { $entries += $cur }
+      $cur = @{ name = $matches[1].Trim(); pr = ''; expires = ''; next = ''; state = '' }
+      continue
+    }
+    if ($l -cmatch '^##\s') { if ($cur) { $entries += $cur; $cur = $null }; continue }
+    if (-not $cur) { continue }
+    if ($l -cmatch '^\s*pr:\s*(.*)$')            { $cur.pr      = $matches[1].Trim(); continue }
+    if ($l -cmatch '^\s*expires:\s*(.*)$')       { $cur.expires = $matches[1].Trim(); continue }
+    if ($l -cmatch '^\s*next_check:\s*(.*)$')    { $cur.next    = $matches[1].Trim(); continue }
+    if ($l -cmatch '^\s*verdict_state:\s*(.*)$') { $cur.state   = $matches[1].Trim(); continue }
+  }
+  if ($cur) { $entries += $cur }
+
+  $observationList = ''
+  foreach ($e in $entries) {
+    # Empty descriptor = malformed header; the awk ports drop it in flush().
+    if (-not $e.name) { continue }
+    if ($e.state -cne 'pending') { continue }
+    $label = ''
+    if ($e.expires -and ([string]::CompareOrdinal($e.expires, $today) -lt 0)) {
+      $label = "OVERDUE (expires $($e.expires), human judgment needed)"
+    } elseif ($e.next -and ([string]::CompareOrdinal($e.next, $today) -le 0)) {
+      $label = "DUE (next_check $($e.next))"
+    }
+    if ($label) {
+      $suffix = if ($e.pr) { " [PR #$($e.pr)]" } else { '' }
+      $observationList += "  - $($label): $($e.name)$suffix`n"
+    }
+  }
+  if ($observationList) {
+    $observationBody = "memory/self-evolution-observation.md - entries whose check window has opened:`n" +
+      $observationList +
+      "Surfacing is observation, not auto-action. Verdict transition (settle / revert /`n" +
+      "supersede) follows skills/evolution-observation-entry/SKILL.md."
+  }
+}
+
+. Resolve-DateSurfacesTallyFile
+if ($tallyFile) {
+  $today = (Get-Date).ToString('yyyy-MM-dd')
+  $clusters = @()
+  $curC = $null
+  # -cmatch (not -match): same case-sensitivity parity with the awk ports as the
+  # observation block above.
+  foreach ($l in (Get-Content -Encoding UTF8 -LiteralPath $tallyFile -ErrorAction SilentlyContinue)) {
+    if ($l -cmatch '^##\s+cluster:\s*(.*)$') {
+      if ($curC) { $clusters += $curC }
+      $curC = @{ name = $matches[1].Trim(); expires = ''; occ = 0; inOcc = $false }
+      continue
+    }
+    if ($l -cmatch '^##\s') { if ($curC) { $clusters += $curC; $curC = $null }; continue }
+    if (-not $curC) { continue }
+    if ($l -cmatch '^\s*expires:\s*(.*)$')   { $curC.expires = $matches[1].Trim(); $curC.inOcc = $false; continue }
+    # occurrences: opens the counted region; the region closes at the first
+    # line that is neither a "- " bullet nor blank, not at every subsequent
+    # "- " line. occurrences: and notes: both use "- " bullets, so counting
+    # unconditionally double-counts notes: lines into occ.
+    #
+    # The close condition reads the region's own content, not the shape of
+    # whatever is placed next: everything inside occurrences: is a "- " bullet,
+    # so anything else means the region has ended. Closing on a top-level key:
+    # alone left the closing role with the neighbour -- a
+    # "<!-- disposition log -->" section placed directly after a cluster whose
+    # last field is occurrences: is neither a key: line nor a "##" heading, so
+    # its bullets were counted into that cluster (#1958).
+    #
+    # Blank lines do not close: occurrence bullets are separated by blank lines
+    # in practice, and closing there would under-count instead.
+    if ($l -cmatch '^\s*occurrences:\s*$')   { $curC.inOcc = $true; continue }
+    if ($curC.inOcc -and $l -cmatch '^\s*-\s') { $curC.occ++; continue }
+    if ($curC.inOcc -and $l -cmatch '^\s*$') { continue }
+    if ($curC.inOcc)                         { $curC.inOcc = $false }
+    if ($l -cmatch '^\S+:')                  { $curC.inOcc = $false; continue }
+  }
+  if ($curC) { $clusters += $curC }
+
+  $tallyList = ''
+  foreach ($c in $clusters) {
+    # Empty descriptor = malformed header; the awk ports drop it in flush().
+    if (-not $c.name) { continue }
+    $label = ''
+    if ($c.expires -and ([string]::CompareOrdinal($c.expires, $today) -lt 0)) {
+      $label = "OVERDUE (expires $($c.expires), threshold judgment not taken)"
+    } elseif ($c.expires -and ([string]::CompareOrdinal($c.expires, $today) -le 0)) {
+      $label = "DUE (expires $($c.expires))"
+    }
+    if ($label) {
+      $tallyList += "  - $($label): $($c.name) [occurrences: $($c.occ)]`n"
+    }
+  }
+  if ($tallyList) {
+    $tallyBody = "$tallyFile - clusters whose 3d window has closed:`n" +
+      $tallyList +
+      "Surfacing is observation, not auto-action. The threshold judgment (issue`n" +
+      "creation / merge into an existing promotion-marker issue / deletion) follows`n" +
+      "rules/evolution/promotion-judgment.md Threshold Rules."
+  }
+}
+
+# --- memory consolidate due surface ---
+# Implements rules/evolution/cold-start-synthesis.md "Consolidate Due Surface"
+# (#2165). Port of the same block in adapter/claude/hooks/on-session-start.sh;
+# the rationale for staying out of the diff set, for the read-only scope and for
+# the resolution is there. The firing condition is
+# rules/evolution/memory-entry-format.md Consolidate Trigger.
+#
+# Parity with the awk ports: only the head of the index -- its first non-blank
+# line -- is read, and a record line below it is no line. The one head read as
+# a date is the ASCII line `**Last consolidate run:** YYYY-MM-DD` and nothing
+# else (#2182): no space or tab ahead of the label, exactly one space after it,
+# nothing after the date (\z, not $, which would also stop ahead of a final
+# LF); every other head is no line. -cmatch is case-sensitive like awk; a
+# blank line is [ \t] only, not \s, which admits every Unicode space where the
+# awk ports read space and tab only; [0-9] rather than \d, which would admit
+# non-ASCII digits. A date TryParseExact rejects counts as no line, as the awk
+# day_number() rejecting it does, year 0000 included; MEMORY.md absent inside a
+# resolved $memoryDir is no line; a date later than today is not due. The file
+# is read whole and split at LF only, with one CR before the LF dropped, and any
+# other CR kept in the line, because awk ends a line
+# at LF only: Get-Content also ends one at a lone CR, which split the ports on
+# identical input (#2181). The bytes are decoded as UTF-8 only, with a leading
+# UTF-8 BOM dropped by hand as the awk ports do. ReadAllText is not used: it
+# re-detects the encoding from any BOM and decodes a UTF-16 index the awk ports
+# read as bytes (observed on PowerShell 7.6 and 5.1, 2026-10-11, #2181).
+$consolidateDays = 14
+$consolidateBody = ''
+if ($memoryDir -and (Test-Path -LiteralPath $memoryDir -PathType Container)) {
+  $consolidateIndex = Join-Path $memoryDir 'MEMORY.md'
+  $consolidateLast = ''
+  if (Test-Path -LiteralPath $consolidateIndex -PathType Leaf) {
+    $consolidateText = ''
+    try {
+      $consolidateBytes = [System.IO.File]::ReadAllBytes($consolidateIndex)
+      $consolidateOffset = 0
+      if ($consolidateBytes.Length -ge 3 -and $consolidateBytes[0] -eq 0xEF -and
+          $consolidateBytes[1] -eq 0xBB -and $consolidateBytes[2] -eq 0xBF) { $consolidateOffset = 3 }
+      $consolidateText = (New-Object System.Text.UTF8Encoding($false)).GetString(
+        $consolidateBytes, $consolidateOffset, $consolidateBytes.Length - $consolidateOffset)
+    } catch { $consolidateText = '' }
+    foreach ($l in ($consolidateText -csplit "`n")) {
+      $l = $l -creplace "`r$", ''
+      if ($l -cmatch '^[ \t]*$') { continue }
+      if ($l -cmatch '^\*\*Last consolidate run:\*\* ([0-9]{4}-[0-9]{2}-[0-9]{2})\z') {
+        $consolidateLast = $matches[1]
+      }
+      break
+    }
+  }
+  $consolidateParsed = [datetime]::MinValue
+  $consolidateReadable = $consolidateLast -and [datetime]::TryParseExact(
+    $consolidateLast, 'yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture,
+    [System.Globalization.DateTimeStyles]::None, [ref]$consolidateParsed)
+  $consolidateLine = ''
+  if (-not $consolidateReadable) {
+    $consolidateLine = "  - DUE (no readable **Last consolidate run:** line)`n"
+  } else {
+    $consolidateAge = ((Get-Date).Date - $consolidateParsed.Date).Days
+    if ($consolidateAge -ge $consolidateDays) {
+      $consolidateLine = "  - DUE (last run $consolidateLast, $consolidateAge days ago)`n"
+    }
+  }
+  if ($consolidateLine) {
+    $consolidateBody = "$consolidateIndex - memory consolidate is due:`n" +
+      $consolidateLine +
+      "Surfacing is observation, not auto-action. The pass follows`n" +
+      "rules/evolution/memory-entry-format.md Consolidate Trigger."
+  }
+}
+}
+
+# Emit: the four surfaces in this order, each silent on an empty body. Sets
+# $memoEmitted / $observationEmitted / $tallyEmitted / $consolidateEmitted,
+# which the no-new-material marker at session start reads.
+function Write-DateSurfaces {
+$memoEmitted = $false
+if ($memoBody) {
+  Emit-Section 'Memo expiry (due)' $memoBody
+  $memoEmitted = $true
+}
+
+# Emitted before the diff sections so a due/overdue entry is not buried under
+# whatever else changed.
+$observationEmitted = $false
+if ($observationBody) {
+  Emit-Section 'Self-evolution observation (due / overdue)' $observationBody
+  $observationEmitted = $true
+}
+
+# Emitted next to the observation surface, before the diff sections, for the
+# same reason: a closed window must not be buried under whatever else changed.
+$tallyEmitted = $false
+if ($tallyBody) {
+  Emit-Section 'Tally expiry (due / overdue)' $tallyBody
+  $tallyEmitted = $true
+}
+
+# Emitted next to the two surfaces above, before the diff sections, for the same
+# reason: an open consolidate window must not be buried under whatever else
+# changed.
+$consolidateEmitted = $false
+if ($consolidateBody) {
+  Emit-Section 'Memory consolidate (due)' $consolidateBody
+  $consolidateEmitted = $true
+}
+}
+
+# Day record (#2325): $stateDir/date-surfaces-last-run.txt, one line per
+# LI_PLUS_AGENT_KEY, `<key><TAB><local time YYYY-MM-DDTHH:MM>`. Same file
+# shape, same key mapping (tab, CR and LF written as `_`) and same
+# read-merge-write as the bash ports, which hold the rationale. Written as UTF-8
+# without a BOM through System.IO.File, with LF line ends, so the three ports
+# write the same bytes; the time is formatted with the invariant culture so no
+# culture's calendar or digits enter it.
+function Write-DateSurfacesRecord {
+  $recordFile = Join-Path $stateDir 'date-surfaces-last-run.txt'
+  $recordKey = $agentKey -creplace "[`t`r`n]", '_'
+  $recordStamp = (Get-Date).ToString("yyyy-MM-dd'T'HH:mm", [System.Globalization.CultureInfo]::InvariantCulture)
+  $recordTmp = "$recordFile.$PID"
+  try {
+    $recordEnc = New-Object System.Text.UTF8Encoding($false)
+    [void][System.IO.Directory]::CreateDirectory($stateDir)
+    $recordKept = New-Object System.Collections.Generic.List[string]
+    if (Test-Path -LiteralPath $recordFile -PathType Leaf) {
+      foreach ($recordLine in ([System.IO.File]::ReadAllText($recordFile, $recordEnc) -csplit "`n")) {
+        if ($recordLine.Length -eq 0) { continue }
+        if (($recordLine -csplit "`t", 2)[0] -ceq $recordKey) { continue }
+        $recordKept.Add($recordLine)
+      }
+    }
+    $recordKept.Add("$recordKey`t$recordStamp")
+    [System.IO.File]::WriteAllText($recordTmp, (($recordKept -join "`n") + "`n"), $recordEnc)
+    Move-Item -LiteralPath $recordTmp -Destination $recordFile -Force -ErrorAction Stop
+  } catch {
+    if (Test-Path -LiteralPath $recordTmp) { Remove-Item -LiteralPath $recordTmp -Force -ErrorAction SilentlyContinue }
+  }
+}
+
+if ($dateSurfacesOnly) {
+  . Resolve-DateSurfacesMemory
+  . Get-DateSurfaces
+  . Write-DateSurfaces
+  . Write-DateSurfacesRecord
+  # Raw UTF-8 bytes, no BOM: on-user-prompt.ps1 reads this stream as UTF-8.
+  $dateSurfacesBytes = [System.Text.Encoding]::UTF8.GetBytes($script:BUFFER.ToString())
+  $dateSurfacesOut = [System.Console]::OpenStandardOutput()
+  $dateSurfacesOut.Write($dateSurfacesBytes, 0, $dateSurfacesBytes.Length); $dateSurfacesOut.Flush()
+  exit 0
+}
 
 # ---------- guard: liplus source not resolved yet (pre-bootstrap) ----------
 # api mode holds no clone by design, so a missing clone is not "unresolved" there.
@@ -521,295 +1036,20 @@ if (Test-Path -LiteralPath $coldstartMd) {
 }
 Emit-Section 'Cold-start Synthesis (rules/evolution/cold-start-synthesis.md anchor)' $coldstartLiteral
 
-# --- memo expiry surface (outside the diff-only set, every matcher) ---
-# Implements rules/evolution/cold-start-synthesis.md "Memo Expiry Surface"
-# (#2279, #2292). Two stores, each read whenever present and each silent on its
-# own, as in the bash ports. Memo issues: open `memo` issues of the Li+
-# repository whose `review_by: YYYY-MM-DD` body line is today or earlier, or
-# whose body carries no readable such line; `blocked` and status `In progress`
-# are named on the line. The line read as the date is `review_by: ` + a
-# calendar date, optional trailing spaces or tabs, nothing else; lines split at
-# LF only and one CR before the LF is dropped. Placed ahead of the non-startup
-# exit, so resume / clear / compact carry it too. Not a diff-only section: an
-# unreviewed memo keeps a byte-identical body. Silent skip on query failure or
-# when nothing is due.
-$memoBody = ''
-$memoParts = @()
-$memoToday = (Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
-$memoRaw = gh api "search/issues?q=repo:$liplusRepo+is:issue+is:open+label:memo&per_page=100" 2>$null
-if ($memoRaw) {
-  try {
-    $memoRes = ($memoRaw -join "`n") | ConvertFrom-Json
-    # Ordered by issue number through [Array]::Sort on integer keys, not
-    # Sort-Object, so no culture enters the ordering (same order as node).
-    $memoItems = [object[]]@(@($memoRes.items) | Where-Object { $null -ne $_ -and (@($_.labels) | Where-Object { $_ -and $_.name -ceq 'memo' }) })
-    $memoKeys = [int[]]@($memoItems | ForEach-Object { [int]$_.number })
-    if ($memoItems.Count -gt 1) { [Array]::Sort($memoKeys, $memoItems) }
-    $memoLines = @()
-    foreach ($i in $memoItems) {
-      $due = ''
-      foreach ($raw in ([string]$i.body -split "`n")) {
-        $line = $raw -replace "`r$", ''
-        if ($line -cmatch '^review_by: ([0-9]{4}-[0-9]{2}-[0-9]{2})[ \t]*$') { $due = $Matches[1]; break }
-      }
-      $parsed = [datetime]::MinValue
-      $validDue = $due -and [datetime]::TryParseExact($due, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref]$parsed)
-      if (-not $validDue) { $note = '(no readable review_by line)' }
-      elseif ([string]::CompareOrdinal($due, $memoToday) -le 0) { $note = "(review_by $due, DUE)" }
-      else { continue }
-      $names = @(@($i.labels) | ForEach-Object { $_.name })
-      if ($names -ccontains 'blocked') { $note += ' [blocked]' }
-      if ($i.status -and $i.status.name -ceq 'In progress') { $note += ' [In progress]' }
-      $memoLines += "  - #$($i.number) $($i.title) $note"
-    }
-    if ($memoLines.Count -gt 0) {
-      $allCount = @($memoRes.items).Count
-      if ($memoRes.incomplete_results -eq $true -or ($null -ne $memoRes.total_count -and [int]$memoRes.total_count -gt $allCount)) {
-        $memoLines += '  (first 100 memo issues scanned; more exist)'
-      }
-      $memoParts += "$liplusRepo - memo issues at or past review_by, or without one:`n" + ($memoLines -join "`n")
-    }
-  } catch { $memoParts = @() }
-}
-# NTL tickets: active tickets whose `review_by` field is today or earlier, read
-# through the NTL catalogue CLI (`list-tickets --due`, read-only, catalogue
-# fields only), kept in the order the CLI returns. The CLI is `ntlib` on PATH,
-# else the Windows installer's NTL.exe at its default location. An owner on the
-# ticket is its claim, named on the line. A ticket without `review_by` is not
-# read. No CLI, no database, a failing call or nothing due = silent; the memo
-# issue part above is unaffected.
-$ntlCmd = $null
-$ntlArgs = @()
-$ntlib = Get-Command ntlib -CommandType Application, ExternalScript -ErrorAction SilentlyContinue | Select-Object -First 1
-if ($ntlib) { $ntlCmd = $ntlib.Source; $ntlArgs = @('list-tickets') }
-elseif ($env:LOCALAPPDATA) {
-  $ntlExe = Join-Path $env:LOCALAPPDATA 'Programs/Neuron Tickets Library/NTL.exe'
-  if (Test-Path -LiteralPath $ntlExe -PathType Leaf) { $ntlCmd = $ntlExe; $ntlArgs = @('--list-tickets') }
-}
-if ($ntlCmd) {
-  try {
-    $ntlRaw = & $ntlCmd @ntlArgs --due --as-of $memoToday --sort review_by 2>$null
-    if ($ntlRaw) {
-      $ntlRes = ($ntlRaw -join "`n") | ConvertFrom-Json
-      $ntlLines = @()
-      foreach ($t in @($ntlRes.tickets)) {
-        if ($null -eq $t -or -not ($t.ticket_id -is [string]) -or $t.state -cne 'active') { continue }
-        $due = if ($t.review_by -is [string]) { $t.review_by } else { '' }
-        if ($due -cnotmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' -or [string]::CompareOrdinal($due, $memoToday) -gt 0) { continue }
-        $note = "(review_by $due, DUE)"
-        if ($t.owner -is [string] -and $t.owner) { $note += " [claimed by $($t.owner)]" }
-        $ntlLines += "  - $($t.ticket_id) $($t.title) $note"
-      }
-      if ($ntlLines.Count -gt 0) {
-        if ($null -ne $ntlRes.remaining -and [int]$ntlRes.remaining -gt 0) {
-          $ntlLines += "  (first $($ntlLines.Count) due tickets listed; more exist)"
-        }
-        $memoParts += "NTL - memo tickets at or past review_by:`n" + ($ntlLines -join "`n")
-      }
-    }
-  } catch { }
-}
-if ($memoParts.Count -gt 0) {
-  $memoBody = ($memoParts -join "`n") + "`nSurfacing is observation, not auto-action. The review follows`nrules/operations/main-agent-procedures.md Memo review."
-}
-$memoEmitted = $false
-if ($memoBody) {
-  Emit-Section 'Memo expiry (due)' $memoBody
-  $memoEmitted = $true
-}
-
 # ===================================================================
-# Surfaces outside the diff-only set (every matcher, #2280)
+# Date-driven surfaces (every matcher, #2279, #2280, #2325)
 # ===================================================================
-# The self-evolution observation, promotion tally expiry, memory consolidate
-# and clone branch fetch surfaces are gathered and emitted here, ahead of the
-# non-startup exit, like the memo surface above: a seat that restarts itself
-# reopens the same conversation and arrives as `resume`. The memory directory
-# resolution two of them read is resolved here for the same reason; the
-# promotion detectors below the exit read the same $memoryDir.
-
-# self-evaluation log head (workspace-local memory under Codex)
-# Codex has no ~/.claude/projects/<slug>/memory; the workspace-local memory/
-# directory is the available surface. Best-effort.
-$selfEvalFound = ''
-foreach ($cand in @(
-    (Join-Path $projectRoot 'memory/self-evaluation_log.md'),
-    (Join-Path $liplusDir 'memory/self-evaluation_log.md'))) {
-  if (Test-Path -LiteralPath $cand) { $selfEvalFound = $cand; break }
-}
-
-# A candidate qualifies as $memoryDir only when it holds at least one file that
-# some $memoryDir consumer reads. Directory existence alone is not the criterion:
-# an empty higher-precedence directory would otherwise shadow a populated
-# lower-precedence one and silence every consumer at once.
-# The marker set is the files $memoryDir consumers read: the observation surface,
-# the index MEMORY.md the consolidate due surface reads (#2165), the per-topic
-# entry-file prefixes the promotion detectors scan, plus
-# self-evaluation_log.md so that both resolution paths agree on what counts as a
-# memory directory. That last member never decides a case in practice: the
-# self-eval lookup above scans the same candidate directories, so whenever that
-# file exists the primary path has already claimed the directory before this
-# check runs.
-# The prefixes replace the former flat feedback.md / project.md pair: the host
-# auto-memory layout is one memory per file, so a live memory directory holds
-# feedback_<topic>.md / project_<topic>.md / reference_<topic>.md /
-# user_<topic>.md and neither flat name exists. Matching prefixes rather than any
-# *.md is deliberate — an unrelated file must not let a directory claim the slot.
-# promotion_tally.md is in the set without being one of them. The tally expiry
-# surface resolved through $memoryDir until #2018 and reads its own path now, so a
-# tally sitting here has no consumer. The member stays because #2018 holds the
-# memory-side resolution unchanged: what its removal would move is where a
-# directory holding nothing else resolves, and every consumer of that decision is
-# one of the other files. A directory whose only member is a pre-#2018 tally
-# therefore still claims the slot.
-function Test-MemoryDirPopulated {
-  param([string]$Dir)
-  foreach ($markerFile in @(
-      'self-evaluation_log.md',
-      'self-evolution-observation.md',
-      'MEMORY.md',
-      'promotion_tally.md')) {
-    if (Test-Path -LiteralPath (Join-Path $Dir $markerFile) -PathType Leaf) { return $true }
-  }
-  foreach ($markerPrefix in @('feedback', 'project', 'reference', 'user')) {
-    $hit = Get-ChildItem -LiteralPath $Dir -Filter "$markerPrefix*.md" -File -ErrorAction SilentlyContinue |
-      Select-Object -First 1
-    if ($hit) { return $true }
-  }
-  return $false
-}
-
-# Probe the directory directly when self-evaluation_log.md is absent: the other
-# $memoryDir readers (promotion detectors, self-evolution observation surface,
-# consolidate due surface) must not be silenced by the absence of an unrelated
-# file.
-$memoryDir = ''
-if ($selfEvalFound) {
-  $memoryDir = Split-Path -Parent $selfEvalFound
-} else {
-  foreach ($memCand in @((Join-Path $projectRoot 'memory'), (Join-Path $liplusDir 'memory'))) {
-    if (Test-MemoryDirPopulated $memCand) { $memoryDir = $memCand; break }
-  }
-}
-
-# --- self-evolution observation surface (due / overdue) ---
-# Implements rules/evolution/cold-start-synthesis.md "Self-Evolution Observation
-# Surface" (#1537). Port of the same block in adapter/claude/hooks/on-session-start.sh:
-#   next_check <= today AND verdict_state == pending -> "observation due"
-#   expires    <  today AND verdict_state == pending -> "observation overdue,
-#                                                       human judgment needed"
-#
-# Deliberately NOT passed through Register-Section: the trigger is date-driven
-# while the body is content-driven, so an unresolved entry keeps a byte-identical
-# body and a fingerprint comparison would surface it once and then suppress it
-# for the whole period it still needs attention. Empty body = silent skip.
-# An entry past expires is reported as OVERDUE only (overdue carries the
-# escalation; reporting it on both axes is noise). CompareOrdinal on ISO
-# YYYY-MM-DD is order-preserving and culture-independent.
-$observationBody = ''
-$observationFile = ''
-if ($memoryDir) {
-  $obsCand = Join-Path $memoryDir 'self-evolution-observation.md'
-  if (Test-Path -LiteralPath $obsCand) { $observationFile = $obsCand }
-}
-if ($observationFile) {
-  $today = (Get-Date).ToString('yyyy-MM-dd')
-  $entries = @()
-  $cur = $null
-  # -cmatch / -cne (not -match / -ne): PowerShell comparison is case-insensitive
-  # by default, while the awk ports in the two on-session-start.sh hooks are
-  # case-sensitive. Without the c-prefix, `PR:` / `Verdict_State:` / `Pending`
-  # would be accepted here and rejected there — same input, different output.
-  foreach ($l in (Get-Content -Encoding UTF8 -LiteralPath $observationFile -ErrorAction SilentlyContinue)) {
-    if ($l -cmatch '^##\s+observation:\s*(.*)$') {
-      if ($cur) { $entries += $cur }
-      $cur = @{ name = $matches[1].Trim(); pr = ''; expires = ''; next = ''; state = '' }
-      continue
-    }
-    if ($l -cmatch '^##\s') { if ($cur) { $entries += $cur; $cur = $null }; continue }
-    if (-not $cur) { continue }
-    if ($l -cmatch '^\s*pr:\s*(.*)$')            { $cur.pr      = $matches[1].Trim(); continue }
-    if ($l -cmatch '^\s*expires:\s*(.*)$')       { $cur.expires = $matches[1].Trim(); continue }
-    if ($l -cmatch '^\s*next_check:\s*(.*)$')    { $cur.next    = $matches[1].Trim(); continue }
-    if ($l -cmatch '^\s*verdict_state:\s*(.*)$') { $cur.state   = $matches[1].Trim(); continue }
-  }
-  if ($cur) { $entries += $cur }
-
-  $observationList = ''
-  foreach ($e in $entries) {
-    # Empty descriptor = malformed header; the awk ports drop it in flush().
-    if (-not $e.name) { continue }
-    if ($e.state -cne 'pending') { continue }
-    $label = ''
-    if ($e.expires -and ([string]::CompareOrdinal($e.expires, $today) -lt 0)) {
-      $label = "OVERDUE (expires $($e.expires), human judgment needed)"
-    } elseif ($e.next -and ([string]::CompareOrdinal($e.next, $today) -le 0)) {
-      $label = "DUE (next_check $($e.next))"
-    }
-    if ($label) {
-      $suffix = if ($e.pr) { " [PR #$($e.pr)]" } else { '' }
-      $observationList += "  - $($label): $($e.name)$suffix`n"
-    }
-  }
-  if ($observationList) {
-    $observationBody = "memory/self-evolution-observation.md - entries whose check window has opened:`n" +
-      $observationList +
-      "Surfacing is observation, not auto-action. Verdict transition (settle / revert /`n" +
-      "supersede) follows skills/evolution-observation-entry/SKILL.md."
-  }
-}
-
-# Emitted before the diff sections so a due/overdue entry is not buried under
-# whatever else changed.
-$observationEmitted = $false
-if ($observationBody) {
-  Emit-Section 'Self-evolution observation (due / overdue)' $observationBody
-  $observationEmitted = $true
-}
-
-# --- promotion tally expiry surface (due / overdue) ---
-# Implements rules/evolution/cold-start-synthesis.md "Promotion Tally Expiry
-# Surface" (#1894). Port of the same block in adapter/claude/hooks/on-session-start.sh:
-#   expires <= today -> "tally expiry reached"
-#   expires <  today -> "tally expiry overdue, threshold judgment not taken"
-#
-# Same treatment as the observation surface above and for the same reasons: not
-# passed through Register-Section (date-driven trigger over a content-driven
-# body), overdue reported alone, empty body = silent skip, CompareOrdinal on
-# ISO YYYY-MM-DD.
-#
-# No verdict field is read because the tally format carries none: every outcome
-# the Threshold Rules name removes the cluster, so a cluster still written down
-# is a judgment not yet taken. The occurrence count is carried on the line
-# because it selects the Threshold Rules row that applies.
-# Resolution is independent of $memoryDir (#2018). The tally is one counting
-# surface per host while a memory directory resolves per workspace, and the
-# noise floor is a count: a tally held under $memoryDir gives each workspace a
-# count of its own, none of which reaches the floor, and nothing reports the
-# split. ~/.liplus/ is adapter-neutral on purpose -- under ~/.claude or ~/.codex
-# the other adapter reads the file as foreign and is pulled toward keeping one
-# of its own, which is that split again. Same file the bash ports resolve,
-# which is the point: one host, one tally.
-#
-# $env:HOME before the automatic $HOME: the bash ports read the variable, and a
-# Windows session normally carries none while $HOME holds the profile directory.
-# Reading the variable first is what keeps the three ports on one file in a
-# session that does carry it.
-#
-# No fallback to the pre-#2018 memory path: a path that still resolves is a path
-# still written to, and a tally written there is counted by nobody. The absent
-# file is what tells a caller reaching for the old path.
-#
-# The resolved path is printed on the body below because no rule names it
-# (rules/evolution/promotion-judgment.md Tally leaves the location to the
-# adapter), and it is where the agent writes the occurrences this surface counts.
-$tallyBody = ''
-$tallyFile = ''
-$tallyHome = if ($env:HOME) { $env:HOME } else { $HOME }
-if ($tallyHome) {
-  $tallyCand = Join-Path (Join-Path (Join-Path $tallyHome '.liplus') 'tally') 'promotion_tally.md'
-  if (Test-Path -LiteralPath $tallyCand -PathType Leaf) { $tallyFile = $tallyCand }
-}
+# Memo expiry, self-evolution observation, promotion tally expiry and memory
+# consolidate due, gathered and emitted here, ahead of the non-startup exit:
+# a seat that restarts itself reopens the same conversation and arrives as
+# `resume`. The memory directory two of them read is resolved here for the same
+# reason; the promotion detectors below the exit read the same $memoryDir.
+# Every matcher records the run as this day's (#2325), so the first turn after
+# it does not repeat it. The functions are shared with the
+# first-turn-of-the-day run (Date-driven surfaces block above); the trim stays
+# here: rules/evolution/promotion-judgment.md Tally places it in this hook.
+. Resolve-DateSurfacesMemory
+. Resolve-DateSurfacesTallyFile
 
 # --- disposition log retention (#2107) ---
 # Port of the bash block of the same name; the contract and the reasons for
@@ -862,153 +1102,10 @@ if ($tallyFile) {
     if ($trimTmp -and (Test-Path -LiteralPath $trimTmp)) { Remove-Item -LiteralPath $trimTmp -Force -ErrorAction SilentlyContinue }
   }
 }
-if ($tallyFile) {
-  $today = (Get-Date).ToString('yyyy-MM-dd')
-  $clusters = @()
-  $curC = $null
-  # -cmatch (not -match): same case-sensitivity parity with the awk ports as the
-  # observation block above.
-  foreach ($l in (Get-Content -Encoding UTF8 -LiteralPath $tallyFile -ErrorAction SilentlyContinue)) {
-    if ($l -cmatch '^##\s+cluster:\s*(.*)$') {
-      if ($curC) { $clusters += $curC }
-      $curC = @{ name = $matches[1].Trim(); expires = ''; occ = 0; inOcc = $false }
-      continue
-    }
-    if ($l -cmatch '^##\s') { if ($curC) { $clusters += $curC; $curC = $null }; continue }
-    if (-not $curC) { continue }
-    if ($l -cmatch '^\s*expires:\s*(.*)$')   { $curC.expires = $matches[1].Trim(); $curC.inOcc = $false; continue }
-    # occurrences: opens the counted region; the region closes at the first
-    # line that is neither a "- " bullet nor blank, not at every subsequent
-    # "- " line. occurrences: and notes: both use "- " bullets, so counting
-    # unconditionally double-counts notes: lines into occ.
-    #
-    # The close condition reads the region's own content, not the shape of
-    # whatever is placed next: everything inside occurrences: is a "- " bullet,
-    # so anything else means the region has ended. Closing on a top-level key:
-    # alone left the closing role with the neighbour -- a
-    # "<!-- disposition log -->" section placed directly after a cluster whose
-    # last field is occurrences: is neither a key: line nor a "##" heading, so
-    # its bullets were counted into that cluster (#1958).
-    #
-    # Blank lines do not close: occurrence bullets are separated by blank lines
-    # in practice, and closing there would under-count instead.
-    if ($l -cmatch '^\s*occurrences:\s*$')   { $curC.inOcc = $true; continue }
-    if ($curC.inOcc -and $l -cmatch '^\s*-\s') { $curC.occ++; continue }
-    if ($curC.inOcc -and $l -cmatch '^\s*$') { continue }
-    if ($curC.inOcc)                         { $curC.inOcc = $false }
-    if ($l -cmatch '^\S+:')                  { $curC.inOcc = $false; continue }
-  }
-  if ($curC) { $clusters += $curC }
 
-  $tallyList = ''
-  foreach ($c in $clusters) {
-    # Empty descriptor = malformed header; the awk ports drop it in flush().
-    if (-not $c.name) { continue }
-    $label = ''
-    if ($c.expires -and ([string]::CompareOrdinal($c.expires, $today) -lt 0)) {
-      $label = "OVERDUE (expires $($c.expires), threshold judgment not taken)"
-    } elseif ($c.expires -and ([string]::CompareOrdinal($c.expires, $today) -le 0)) {
-      $label = "DUE (expires $($c.expires))"
-    }
-    if ($label) {
-      $tallyList += "  - $($label): $($c.name) [occurrences: $($c.occ)]`n"
-    }
-  }
-  if ($tallyList) {
-    $tallyBody = "$tallyFile - clusters whose 3d window has closed:`n" +
-      $tallyList +
-      "Surfacing is observation, not auto-action. The threshold judgment (issue`n" +
-      "creation / merge into an existing promotion-marker issue / deletion) follows`n" +
-      "rules/evolution/promotion-judgment.md Threshold Rules."
-  }
-}
-
-# Emitted next to the observation surface, before the diff sections, for the
-# same reason: a closed window must not be buried under whatever else changed.
-$tallyEmitted = $false
-if ($tallyBody) {
-  Emit-Section 'Tally expiry (due / overdue)' $tallyBody
-  $tallyEmitted = $true
-}
-
-# --- memory consolidate due surface ---
-# Implements rules/evolution/cold-start-synthesis.md "Consolidate Due Surface"
-# (#2165). Port of the same block in adapter/claude/hooks/on-session-start.sh;
-# the rationale for staying out of the diff set, for the read-only scope and for
-# the resolution is there. The firing condition is
-# rules/evolution/memory-entry-format.md Consolidate Trigger.
-#
-# Parity with the awk ports: only the head of the index -- its first non-blank
-# line -- is read, and a record line below it is no line. The one head read as
-# a date is the ASCII line `**Last consolidate run:** YYYY-MM-DD` and nothing
-# else (#2182): no space or tab ahead of the label, exactly one space after it,
-# nothing after the date (\z, not $, which would also stop ahead of a final
-# LF); every other head is no line. -cmatch is case-sensitive like awk; a
-# blank line is [ \t] only, not \s, which admits every Unicode space where the
-# awk ports read space and tab only; [0-9] rather than \d, which would admit
-# non-ASCII digits. A date TryParseExact rejects counts as no line, as the awk
-# day_number() rejecting it does, year 0000 included; MEMORY.md absent inside a
-# resolved $memoryDir is no line; a date later than today is not due. The file
-# is read whole and split at LF only, with one CR before the LF dropped, and any
-# other CR kept in the line, because awk ends a line
-# at LF only: Get-Content also ends one at a lone CR, which split the ports on
-# identical input (#2181). The bytes are decoded as UTF-8 only, with a leading
-# UTF-8 BOM dropped by hand as the awk ports do. ReadAllText is not used: it
-# re-detects the encoding from any BOM and decodes a UTF-16 index the awk ports
-# read as bytes (observed on PowerShell 7.6 and 5.1, 2026-10-11, #2181).
-$consolidateDays = 14
-$consolidateBody = ''
-if ($memoryDir -and (Test-Path -LiteralPath $memoryDir -PathType Container)) {
-  $consolidateIndex = Join-Path $memoryDir 'MEMORY.md'
-  $consolidateLast = ''
-  if (Test-Path -LiteralPath $consolidateIndex -PathType Leaf) {
-    $consolidateText = ''
-    try {
-      $consolidateBytes = [System.IO.File]::ReadAllBytes($consolidateIndex)
-      $consolidateOffset = 0
-      if ($consolidateBytes.Length -ge 3 -and $consolidateBytes[0] -eq 0xEF -and
-          $consolidateBytes[1] -eq 0xBB -and $consolidateBytes[2] -eq 0xBF) { $consolidateOffset = 3 }
-      $consolidateText = (New-Object System.Text.UTF8Encoding($false)).GetString(
-        $consolidateBytes, $consolidateOffset, $consolidateBytes.Length - $consolidateOffset)
-    } catch { $consolidateText = '' }
-    foreach ($l in ($consolidateText -csplit "`n")) {
-      $l = $l -creplace "`r$", ''
-      if ($l -cmatch '^[ \t]*$') { continue }
-      if ($l -cmatch '^\*\*Last consolidate run:\*\* ([0-9]{4}-[0-9]{2}-[0-9]{2})\z') {
-        $consolidateLast = $matches[1]
-      }
-      break
-    }
-  }
-  $consolidateParsed = [datetime]::MinValue
-  $consolidateReadable = $consolidateLast -and [datetime]::TryParseExact(
-    $consolidateLast, 'yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture,
-    [System.Globalization.DateTimeStyles]::None, [ref]$consolidateParsed)
-  $consolidateLine = ''
-  if (-not $consolidateReadable) {
-    $consolidateLine = "  - DUE (no readable **Last consolidate run:** line)`n"
-  } else {
-    $consolidateAge = ((Get-Date).Date - $consolidateParsed.Date).Days
-    if ($consolidateAge -ge $consolidateDays) {
-      $consolidateLine = "  - DUE (last run $consolidateLast, $consolidateAge days ago)`n"
-    }
-  }
-  if ($consolidateLine) {
-    $consolidateBody = "$consolidateIndex - memory consolidate is due:`n" +
-      $consolidateLine +
-      "Surfacing is observation, not auto-action. The pass follows`n" +
-      "rules/evolution/memory-entry-format.md Consolidate Trigger."
-  }
-}
-
-# Emitted next to the two surfaces above, before the diff sections, for the same
-# reason: an open consolidate window must not be buried under whatever else
-# changed.
-$consolidateEmitted = $false
-if ($consolidateBody) {
-  Emit-Section 'Memory consolidate (due)' $consolidateBody
-  $consolidateEmitted = $true
-}
+. Get-DateSurfaces
+. Write-DateSurfaces
+. Write-DateSurfacesRecord
 
 # --- clone branch fetch surface (outside the diff-only set) ---
 # Implements rules/evolution/cold-start-synthesis.md "Clone Branch Fetch

@@ -38,5 +38,8 @@ LI_PLUS_CHANNEL=release
 ### clone モードの bundled helper がこの設定を読む
 # LI_PLUS_WEBHOOK_STATE_DIR=github-webhook-mcp
 
+### 任意: 期日のある項目を 1 日 1 回出すときの日の区切り（ローカル時刻 HH:MM、未設定なら 07:00）
+# LI_PLUS_DAY_BOUNDARY=07:00
+
 ## Update
 Read and execute LI_PLUS_REPO/Li+update.md

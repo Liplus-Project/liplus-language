@@ -138,11 +138,18 @@ Target: `{workspace_root}/.claude/settings.json`
 Real files, copied verbatim into `{workspace_root}/.claude/hooks/` on bootstrap
 (with `{LI_PLUS_TAG}` placeholder replaced by the resolved target tag):
 
-- `adapter/claude/hooks/on-user-prompt.sh` — per-turn Li+ update status re-emit (re-emits the `LI_PLUS_UPDATE_STATUS=needed` marker with its `sentinel-tag(...)` reason while `{workspace_root}/.claude/state/update-status.txt` records a non-empty target tag, the `.claude/CLAUDE.md` sentinel tag differs from it, and the sentinel still equals the one recorded beside it; local reads only, silent otherwise and when the file is absent) + Trigger Check Gate re-arm + webhook re-arm (the call half is `poll`-only; the handling half is emitted in every delivery mode — see the mcp_tool entry behavior section below). Character_Instance is loaded via output-styles, not per-turn re-notify
+- `adapter/claude/hooks/on-user-prompt.sh` — per-turn Li+ update status re-emit (re-emits the `LI_PLUS_UPDATE_STATUS=needed` marker with its `sentinel-tag(...)` reason while `{workspace_root}/.claude/state/update-status.txt` records a non-empty target tag, the `.claude/CLAUDE.md` sentinel tag differs from it, and the sentinel still equals the one recorded beside it; local reads only, silent otherwise and when the file is absent) + the four date-driven surfaces (memo expiry, self-evolution observation, promotion tally expiry, memory consolidate due) at the first turn of a day this seat (`LI_PLUS_AGENT_KEY`) has not run them in, the day beginning at `LI_PLUS_DAY_BOUNDARY` in `Li+config.md` (local `HH:MM`, default `07:00`), judged from `{workspace_root}/.claude/state/date-surfaces-last-run.txt` and run by invoking `on-session-start.sh date-surfaces` (no line for the seat, file absent included = run here; see R-6 of `docs/requirements/adapter.md`) + Trigger Check Gate re-arm + webhook re-arm (the call half is `poll`-only; the handling half is emitted in every delivery mode — see the mcp_tool entry behavior section below). Character_Instance is loaded via output-styles, not per-turn re-notify
 - `adapter/claude/hooks/on-session-start.sh` — Cold-start Synthesis material emitter (matcher-aware: `startup` runs diff-only against `{workspace_root}/.claude/state/last-cold-start-emit.json`; `resume` / `clear` / `compact` / `fork` re-anchor the cold-start rule anchor and emit the surfaces outside the diff-only set — see R-6 of `docs/requirements/adapter.md` for the emission states)
 
   `LI_PLUS_AGENT_KEY` (env var, default `default`): partitions the diff-only
   state file per key — see R-6 of `docs/requirements/adapter.md`.
+
+  Date-driven surfaces record: every matcher records its run of the four
+  date-driven surfaces as this seat's day, one
+  `<key><TAB><local YYYY-MM-DDTHH:MM>` line per `LI_PLUS_AGENT_KEY` in
+  `{workspace_root}/.claude/state/date-surfaces-last-run.txt`. Invoked with the
+  single argument `date-surfaces` (by `on-user-prompt.sh`), the hook runs those
+  four surfaces only, records the run and exits.
 
   Update status state: on every matcher that reaches the update-status
   verification, a `needed` result writes one line

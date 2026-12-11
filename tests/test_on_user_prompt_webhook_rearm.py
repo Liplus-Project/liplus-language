@@ -46,6 +46,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 from test_on_session_start_observation_surface import (
@@ -125,6 +126,16 @@ class Fixture:
             (self.workspace / "Li+config.md").write_text(
                 self._config_text(state), encoding="utf-8"
             )
+        # A day record for the `default` seat stamped now, in both adapters'
+        # state directories: with it the per-turn hooks do not start the
+        # date-driven surfaces run (docs/requirements/adapter.md R-6), which
+        # reads HOME and calls `gh`, neither of which this fixture isolates.
+        # That run is covered by test_on_user_prompt_date_surfaces.py.
+        stamp = datetime.now().strftime("%Y-%m-%dT%H:%M")
+        for state_dir in (".claude/state", ".codex/state"):
+            record = self.workspace / state_dir / "date-surfaces-last-run.txt"
+            record.parent.mkdir(parents=True, exist_ok=True)
+            record.write_bytes(f"default\t{stamp}\n".encode("utf-8"))
 
     @staticmethod
     def _config_text(mode: str | None) -> str:
@@ -147,6 +158,9 @@ class Fixture:
         env = dict(os.environ)
         env.pop("CLAUDE_PROJECT_DIR", None)
         env.pop("CODEX_PROJECT_DIR", None)
+        # Dropped so the run resolves to the `default` seat the day record
+        # above is written for, whatever session launched the suite.
+        env.pop("LI_PLUS_AGENT_KEY", None)
         if adapter == "claude_sh":
             env["CLAUDE_PROJECT_DIR"] = posix_path(self.workspace)
         elif adapter == "codex_sh":

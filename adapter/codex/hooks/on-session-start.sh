@@ -98,6 +98,15 @@ CONFIG_FILE="$PROJECT_ROOT/Li+config.md"
 # (including why Codex/Claude session identifiers were rejected for this)
 # and docs/requirements/adapter.md R-6.
 AGENT_KEY="${LI_PLUS_AGENT_KEY:-default}"
+
+# Run mode (#2325). The single argument `date-surfaces` is the
+# first-turn-of-the-day run that on-user-prompt.sh starts: only the date-driven
+# surfaces are gathered and emitted, as plain text rather than the JSON
+# envelope (on-user-prompt.sh wraps its own), the run is recorded, and the hook
+# exits (see the Date-driven surfaces block below). No argument = the
+# SessionStart run.
+DATE_SURFACES_ONLY=0
+[ "${1:-}" = "date-surfaces" ] && DATE_SURFACES_ONLY=1
 # RULES_ROOT / COLDSTART_MD / DECISION_STRUCTURE are set below, after the
 # ref-pinned source extraction (#1982) — they read against SOURCE_ROOT, not
 # LIPLUS_DIR, so their assignment has to follow that block.
@@ -165,6 +174,556 @@ LI_PLUS_REPO_OWNER="${LI_PLUS_REPO_SLUG%%/*}"
 LI_PLUS_REPO_NAME="${LI_PLUS_REPO_SLUG#*/}"
 # Clone directory (#2250), mirrors the claude port.
 LIPLUS_DIR="$PROJECT_ROOT/$LI_PLUS_REPO_NAME"
+
+# ===================================================================
+# Date-driven surfaces (shared with on-user-prompt.sh, #2325)
+# ===================================================================
+# Port of the block of the same name in adapter/claude/hooks/on-session-start.sh,
+# which holds the rationale. Memo expiry, self-evolution observation, promotion
+# tally expiry and memory consolidate due, and the memory directory two of them
+# read, are defined here as functions ahead of every other step, so that one
+# body serves the SessionStart run (every matcher) and the first-turn-of-the-day
+# run on-user-prompt.sh starts with the argument `date-surfaces`. The body stays
+# inside this hook file: native hook trust is granted to a hook file's content
+# (adapter/codex/hooks-config.md), and a sourced helper would run outside it.
+
+# A candidate qualifies as MEMORY_DIR only when it holds at least one file that
+# some MEMORY_DIR consumer reads. Directory existence alone is not the criterion:
+# an empty higher-precedence directory would otherwise shadow a populated
+# lower-precedence one and silence every consumer at once.
+# The marker set is the files MEMORY_DIR consumers read: the observation surface,
+# the index MEMORY.md the consolidate due surface reads (#2165), the per-topic
+# entry-file prefixes the promotion detectors scan, plus
+# self-evaluation_log.md so that both resolution paths agree on what counts as a
+# memory directory. That last member never decides a case in practice: the
+# self-eval lookup above scans the same candidate directories, so whenever that
+# file exists the primary path has already claimed the directory before this
+# check runs.
+# The prefixes replace the former flat feedback.md / project.md pair: the host
+# auto-memory layout is one memory per file, so a live memory directory holds
+# feedback_<topic>.md / project_<topic>.md / reference_<topic>.md /
+# user_<topic>.md and neither flat name exists. Matching prefixes rather than any
+# *.md is deliberate — an unrelated file must not let a directory claim the slot.
+# promotion_tally.md is in the set without being one of them. The tally expiry
+# surface resolved through MEMORY_DIR until #2018 and reads its own path now, so a
+# tally sitting here has no consumer. The member stays because #2018 holds the
+# memory-side resolution unchanged: what its removal would move is where a
+# directory holding nothing else resolves, and every consumer of that decision is
+# one of the other files. A directory whose only member is a pre-#2018 tally
+# therefore still claims the slot.
+memory_dir_populated() {
+  for markerfile in \
+    self-evaluation_log.md \
+    self-evolution-observation.md \
+    MEMORY.md \
+    promotion_tally.md; do
+    [ -f "$1/$markerfile" ] && return 0
+  done
+  for markerglob in "$1"/feedback*.md "$1"/project*.md "$1"/reference*.md "$1"/user*.md; do
+    [ -f "$markerglob" ] && return 0
+  done
+  return 1
+}
+
+# Memory directory resolution: the self-evaluation log lookup and the memory
+# directory every MEMORY_DIR reader uses (the self-eval head and the promotion
+# detectors at session start, the observation and consolidate due surfaces in
+# both runs). Sets SELFEVAL_FOUND and MEMORY_DIR.
+date_surfaces_resolve_memory() {
+# Self-eval head: Codex has no ~/.claude/projects memory; use workspace-local memory/.
+SELFEVAL_FOUND=""
+for candidate in "$PROJECT_ROOT/memory/self-evaluation_log.md" "$LIPLUS_DIR/memory/self-evaluation_log.md"; do
+  [ -f "$candidate" ] && { SELFEVAL_FOUND="$candidate"; break; }
+done
+
+# Probe the directory directly when self-evaluation_log.md is absent: the other
+# MEMORY_DIR readers (promotion detectors, self-evolution observation surface,
+# consolidate due surface) must not be silenced by the absence of an unrelated
+# file.
+MEMORY_DIR=""
+if [ -n "$SELFEVAL_FOUND" ]; then
+  MEMORY_DIR=$(dirname "$SELFEVAL_FOUND")
+else
+  for memcandidate in "$PROJECT_ROOT/memory" "$LIPLUS_DIR/memory"; do
+    memory_dir_populated "$memcandidate" && { MEMORY_DIR="$memcandidate"; break; }
+  done
+fi
+}
+
+# Tally path, resolved on its own: the disposition log trim at session start
+# reads it ahead of the gather below.
+date_surfaces_tally_file() {
+# --- promotion tally expiry surface (due / overdue) ---
+# Implements rules/evolution/cold-start-synthesis.md "Promotion Tally Expiry
+# Surface" (#1894). Port of the same block in adapter/claude/hooks/on-session-start.sh:
+#   expires <= today -> "tally expiry reached"
+#   expires <  today -> "tally expiry overdue, threshold judgment not taken"
+#
+# Same treatment as the observation surface (date_surfaces_gather) and for the
+# same reasons: NOT registered via register_section (date-driven trigger over a
+# content-driven body, so a fingerprint would surface a cluster once and then
+# suppress it for the whole period it still needs a judgment), overdue reported
+# alone (one item on two axes is noise), empty body = silent skip, lexicographic
+# ISO date comparison.
+#
+# No verdict field is read because the tally format carries none: every outcome
+# the Threshold Rules name removes the cluster, so a cluster still written down
+# is a judgment not yet taken. The occurrence count is carried on the line
+# because it selects the Threshold Rules row that applies.
+# Resolution is independent of MEMORY_DIR (#2018). The tally is one counting
+# surface per host while a memory directory resolves per workspace, and the
+# noise floor is a count: a tally held under MEMORY_DIR gives each workspace a
+# count of its own, none of which reaches the floor, and nothing reports the
+# split. $HOME/.liplus/ is adapter-neutral on purpose -- under ~/.claude or
+# ~/.codex the other adapter reads the file as foreign and is pulled toward
+# keeping one of its own, which is that split again. Same path as the claude
+# port resolves, which is the point: one host, one tally.
+#
+# No fallback to the pre-#2018 $MEMORY_DIR/promotion_tally.md: a path that still
+# resolves is a path still written to, and a tally written there is counted by
+# nobody. The absent file is what tells a caller reaching for the old path.
+#
+# The resolved path is printed on the body below because no rule names it
+# (rules/evolution/promotion-judgment.md Tally leaves the location to the
+# adapter), and it is where the agent writes the occurrences this surface
+# counts.
+TALLY_BODY=""
+TALLY_FILE=""
+if [ -n "$HOME" ] && [ -f "$HOME/.liplus/tally/promotion_tally.md" ]; then
+  TALLY_FILE="$HOME/.liplus/tally/promotion_tally.md"
+fi
+}
+
+# Gather: sets MEMO_BODY, OBSERVATION_BODY, TALLY_BODY and CONSOLIDATE_BODY.
+# Reads MEMORY_DIR (date_surfaces_resolve_memory) and LI_PLUS_REPO_SLUG.
+date_surfaces_gather() {
+# --- memo expiry surface ---
+# Implements rules/evolution/cold-start-synthesis.md "Memo Expiry Surface"
+# (#2279, #2292). Two stores are read, each whenever it is present, and each
+# skips silently on its own (#2292): memo issues, and NTL tickets.
+#
+# Memo issues: open issues of the Li+ repository labelled `memo` surface when the
+# `review_by: YYYY-MM-DD` line of their body is today or earlier, or when the
+# body carries no readable such line. `blocked` and status `In progress` are
+# named on the line, since the date alone does not close those.
+#
+# Read through the REST search API: one call returns body, labels and status.
+# The filter is the hook's own code (node), shared in shape with the codex
+# ports. The line read as the date is `review_by: ` + a calendar date
+# (year 0001-9999), optional trailing spaces or tabs, nothing else; one CR
+# before the LF is dropped. Any other shape reads as no line.
+#
+# Gathered and emitted here, past the anchor and ahead of the non-startup
+# exit, rather than in the diff-only gather below that exit.
+# Not registered via register_section, like the other date-driven surfaces:
+# an unreviewed memo keeps a byte-identical body, and a fingerprint would
+# surface it once and suppress it after. Emitted before the non-startup exit,
+# so resume / clear / compact / fork carry it too: a restarted session that
+# reopens the same conversation arrives as `resume`.
+# Silent skip: node absent, or neither store has a memo due or without a date.
+MEMO_BODY=""
+MEMO_PARTS=""
+if command -v node >/dev/null 2>&1; then
+  MEMO_TODAY=$(date +%Y-%m-%d 2>/dev/null || echo "")
+  MEMO_RAW=$(gh api "search/issues?q=repo:$LI_PLUS_REPO_SLUG+is:issue+is:open+label:memo&per_page=100" 2>/dev/null)
+  if [ -n "$MEMO_TODAY" ] && [ -n "$MEMO_RAW" ]; then
+    MEMO_LIST=$(printf '%s' "$MEMO_RAW" | MEMO_TODAY="$MEMO_TODAY" node -e '
+      let s = "";
+      process.stdin.setEncoding("utf8");
+      process.stdin.on("data", d => s += d).on("end", () => {
+        try {
+          const today = String(process.env.MEMO_TODAY || "");
+          const valid = (v) => {
+            const m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(v);
+            if (!m) return false;
+            const y = +m[1], mo = +m[2], d = +m[3];
+            if (y < 1 || mo < 1 || mo > 12 || d < 1) return false;
+            let dim = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
+            if (mo === 2 && y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) dim = 29;
+            return d <= dim;
+          };
+          if (!valid(today)) return;
+          const res = JSON.parse(s);
+          const items = (res.items || []).filter(i => i && (i.labels || []).some(l => l && l.name === "memo"));
+          items.sort((a, b) => a.number - b.number);
+          const out = [];
+          for (const i of items) {
+            let due = "";
+            for (const raw of String(i.body || "").split("\n")) {
+              const m = /^review_by: ([0-9]{4}-[0-9]{2}-[0-9]{2})[ \t]*$/.exec(raw.replace(/\r$/, ""));
+              if (m) { due = m[1]; break; }
+            }
+            let note;
+            if (!valid(due)) note = "(no readable review_by line)";
+            else if (due <= today) note = "(review_by " + due + ", DUE)";
+            else continue;
+            const names = (i.labels || []).map(l => l && l.name);
+            if (names.includes("blocked")) note += " [blocked]";
+            if (i.status && i.status.name === "In progress") note += " [In progress]";
+            out.push("  - #" + i.number + " " + i.title + " " + note);
+          }
+          if (res.incomplete_results === true || (typeof res.total_count === "number" && res.total_count > (res.items || []).length)) {
+            out.push("  (first 100 memo issues scanned; more exist)");
+          }
+          if (out.length && out.some(l => l.startsWith("  - "))) process.stdout.write(out.join("\n"));
+        } catch (e) {}
+      });
+    ' 2>/dev/null)
+    if [ -n "$MEMO_LIST" ]; then
+      MEMO_PARTS="${LI_PLUS_REPO_SLUG} - memo issues at or past review_by, or without one:
+${MEMO_LIST}"
+    fi
+  fi
+  # NTL tickets: active tickets whose `review_by` field is today or earlier,
+  # read through the NTL catalogue CLI (`list-tickets --due`, read-only,
+  # catalogue fields only). The CLI is `ntlib` on PATH, else the Windows
+  # installer's NTL.exe at its default location. An owner on the ticket is
+  # its claim, named on the line. A ticket without `review_by` is not read:
+  # the library holds more than memos. No CLI, no database, a failing call or
+  # nothing due = silent; the memo issue part above is unaffected.
+  NTL_LIST_CMD=()
+  if command -v ntlib >/dev/null 2>&1; then
+    NTL_LIST_CMD=(ntlib list-tickets)
+  elif [ -n "${LOCALAPPDATA:-}" ] && [ -f "$LOCALAPPDATA/Programs/Neuron Tickets Library/NTL.exe" ]; then
+    NTL_LIST_CMD=("$LOCALAPPDATA/Programs/Neuron Tickets Library/NTL.exe" --list-tickets)
+  fi
+  if [ -n "$MEMO_TODAY" ] && [ "${#NTL_LIST_CMD[@]}" -gt 0 ]; then
+    NTL_RAW=$("${NTL_LIST_CMD[@]}" --due --as-of "$MEMO_TODAY" --sort review_by 2>/dev/null)
+    if [ -n "$NTL_RAW" ]; then
+      NTL_LIST=$(printf '%s' "$NTL_RAW" | MEMO_TODAY="$MEMO_TODAY" node -e '
+        let s = "";
+        process.stdin.setEncoding("utf8");
+        process.stdin.on("data", d => s += d).on("end", () => {
+          try {
+            const today = String(process.env.MEMO_TODAY || "");
+            const res = JSON.parse(s);
+            const out = [];
+            for (const t of (Array.isArray(res.tickets) ? res.tickets : [])) {
+              if (!t || typeof t.ticket_id !== "string" || t.state !== "active") continue;
+              const due = typeof t.review_by === "string" ? t.review_by : "";
+              if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(due) || due > today) continue;
+              let note = "(review_by " + due + ", DUE)";
+              if (typeof t.owner === "string" && t.owner) note += " [claimed by " + t.owner + "]";
+              out.push("  - " + t.ticket_id + " " + String(t.title || "") + " " + note);
+            }
+            if (out.length && typeof res.remaining === "number" && res.remaining > 0) {
+              out.push("  (first " + (out.length) + " due tickets listed; more exist)");
+            }
+            if (out.length) process.stdout.write(out.join("\n"));
+          } catch (e) {}
+        });
+      ' 2>/dev/null)
+      if [ -n "$NTL_LIST" ]; then
+        MEMO_PARTS="${MEMO_PARTS:+${MEMO_PARTS}
+}NTL - memo tickets at or past review_by:
+${NTL_LIST}"
+      fi
+    fi
+  fi
+  if [ -n "$MEMO_PARTS" ]; then
+    MEMO_BODY="${MEMO_PARTS}
+Surfacing is observation, not auto-action. The review follows
+rules/operations/main-agent-procedures.md Memo review."
+  fi
+fi
+
+# --- self-evolution observation surface (due / overdue) ---
+# Implements rules/evolution/cold-start-synthesis.md "Self-Evolution Observation
+# Surface" (#1537). Port of the same block in adapter/claude/hooks/on-session-start.sh:
+#   next_check <= today AND verdict_state == pending -> "observation due"
+#   expires    <  today AND verdict_state == pending -> "observation overdue,
+#                                                       human judgment needed"
+#
+# Deliberately NOT registered via register_section: the trigger is date-driven
+# while the body is content-driven, so an unresolved entry keeps a byte-identical
+# body and a fingerprint comparison would surface it once and then suppress it
+# for the whole period it still needs attention. Empty body = silent skip.
+# An entry past expires is reported as OVERDUE only (overdue carries the
+# escalation; reporting it on both axes is noise). Date comparison is
+# lexicographic on ISO YYYY-MM-DD, which is order-preserving.
+OBSERVATION_BODY=""
+OBSERVATION_FILE=""
+if [ -n "$MEMORY_DIR" ] && [ -f "$MEMORY_DIR/self-evolution-observation.md" ]; then
+  OBSERVATION_FILE="$MEMORY_DIR/self-evolution-observation.md"
+fi
+if [ -n "$OBSERVATION_FILE" ]; then
+  TODAY=$(date +%Y-%m-%d 2>/dev/null || echo "")
+  if [ -n "$TODAY" ]; then
+    OBSERVATION_LIST=$(awk -v today="$TODAY" '
+      function flush(   label) {
+        if (name == "") return
+        if (state == "pending") {
+          label = ""
+          if (expires != "" && expires < today) {
+            label = "OVERDUE (expires " expires ", human judgment needed)"
+          } else if (nextcheck != "" && nextcheck <= today) {
+            label = "DUE (next_check " nextcheck ")"
+          }
+          if (label != "") {
+            printf "  - %s: %s%s\n", label, name, (pr == "" ? "" : " [PR #" pr "]")
+          }
+        }
+        name = ""; pr = ""; expires = ""; nextcheck = ""; state = ""
+      }
+      /^##[[:space:]]+observation:/ {
+        flush()
+        v = $0
+        sub(/^##[[:space:]]+observation:[[:space:]]*/, "", v)
+        gsub(/[[:space:]]+$/, "", v)
+        name = v
+        next
+      }
+      name != "" && /^[[:space:]]*pr:[[:space:]]*/ {
+        v = $0; sub(/^[[:space:]]*pr:[[:space:]]*/, "", v); gsub(/[[:space:]]+$/, "", v); pr = v; next
+      }
+      name != "" && /^[[:space:]]*expires:[[:space:]]*/ {
+        v = $0; sub(/^[[:space:]]*expires:[[:space:]]*/, "", v); gsub(/[[:space:]]+$/, "", v); expires = v; next
+      }
+      name != "" && /^[[:space:]]*next_check:[[:space:]]*/ {
+        v = $0; sub(/^[[:space:]]*next_check:[[:space:]]*/, "", v); gsub(/[[:space:]]+$/, "", v); nextcheck = v; next
+      }
+      name != "" && /^[[:space:]]*verdict_state:[[:space:]]*/ {
+        v = $0; sub(/^[[:space:]]*verdict_state:[[:space:]]*/, "", v); gsub(/[[:space:]]+$/, "", v); state = v; next
+      }
+      /^##[[:space:]]/ { flush() }
+      END { flush() }
+    ' "$OBSERVATION_FILE")
+    if [ -n "$OBSERVATION_LIST" ]; then
+      OBSERVATION_BODY="memory/self-evolution-observation.md - entries whose check window has opened:
+${OBSERVATION_LIST}
+Surfacing is observation, not auto-action. Verdict transition (settle / revert /
+supersede) follows skills/evolution-observation-entry/SKILL.md."
+    fi
+  fi
+fi
+
+date_surfaces_tally_file
+if [ -n "$TALLY_FILE" ]; then
+  TODAY=$(date +%Y-%m-%d 2>/dev/null || echo "")
+  if [ -n "$TODAY" ]; then
+    TALLY_LIST=$(awk -v today="$TODAY" '
+      function flush(   label) {
+        if (name == "") return
+        label = ""
+        if (expires != "" && expires < today) {
+          label = "OVERDUE (expires " expires ", threshold judgment not taken)"
+        } else if (expires != "" && expires <= today) {
+          label = "DUE (expires " expires ")"
+        }
+        if (label != "") {
+          printf "  - %s: %s [occurrences: %d]\n", label, name, occ
+        }
+        name = ""; expires = ""; occ = 0; in_occ = 0
+      }
+      /^##[[:space:]]+cluster:/ {
+        flush()
+        v = $0
+        sub(/^##[[:space:]]+cluster:[[:space:]]*/, "", v)
+        gsub(/[[:space:]]+$/, "", v)
+        name = v
+        next
+      }
+      name != "" && /^[[:space:]]*expires:[[:space:]]*/ {
+        v = $0; sub(/^[[:space:]]*expires:[[:space:]]*/, "", v); gsub(/[[:space:]]+$/, "", v); expires = v; in_occ = 0; next
+      }
+      # occurrences: opens the counted region; the region closes at the first
+      # line that is neither a "- " bullet nor blank, not at every subsequent
+      # "- " line. occurrences: and notes: both use "- " bullets, so counting
+      # unconditionally double-counts notes: lines into occ.
+      #
+      # The close condition reads the content of the region itself, not the
+      # shape of whatever is placed next: everything inside occurrences: is a
+      # "- " bullet, so anything else means the region has ended. Closing on a
+      # top-level key: alone left the closing role with the neighbour -- a
+      # "<!-- disposition log -->" section placed directly after a cluster
+      # whose last field is occurrences: is neither a key: line nor a "##"
+      # heading, so its bullets were counted into that cluster (#1958).
+      #
+      # Blank lines do not close: occurrence bullets are separated by blank
+      # lines in practice, and closing there would under-count instead.
+      name != "" && /^[[:space:]]*occurrences:[[:space:]]*$/ { in_occ = 1; next }
+      name != "" && in_occ && /^[[:space:]]*-[[:space:]]/ { occ++; next }
+      name != "" && in_occ && /^[[:space:]]*$/ { next }
+      name != "" && in_occ { in_occ = 0 }
+      name != "" && /^[^[:space:]]+:/ { in_occ = 0; next }
+      /^##[[:space:]]/ { flush() }
+      END { flush() }
+    ' "$TALLY_FILE")
+    if [ -n "$TALLY_LIST" ]; then
+      TALLY_BODY="${TALLY_FILE} - clusters whose 3d window has closed:
+${TALLY_LIST}
+Surfacing is observation, not auto-action. The threshold judgment (issue
+creation / merge into an existing promotion-marker issue / deletion) follows
+rules/evolution/promotion-judgment.md Threshold Rules."
+    fi
+  fi
+fi
+
+# --- memory consolidate due surface ---
+# Implements rules/evolution/cold-start-synthesis.md "Consolidate Due Surface"
+# (#2165). Port of the same block in adapter/claude/hooks/on-session-start.sh.
+# The firing condition is rules/evolution/memory-entry-format.md
+# Consolidate Trigger: 2 weeks since the last consolidate, read off the
+# `**Last consolidate run:** <YYYY-MM-DD>` line at the head of the index
+# MEMORY.md, and no line = never consolidated, which fires.
+#
+# Same class as the observation and tally surfaces, for the same reason: NOT
+# registered via register_section (date-driven trigger over a content-driven
+# body -- an unchanged index keeps a byte-identical body while the window stays
+# open, so a fingerprint would surface it once and then suppress it). Empty
+# body = silent skip.
+#
+# Read-only: the hook writes nothing into memory and runs no pass. The pass and
+# the line that records it are the agent's; the emission stops once that line
+# carries a date fewer than CONSOLIDATE_DAYS days back.
+#
+# Resolution is MEMORY_DIR, the directory the other memory readers above use.
+# Unresolved MEMORY_DIR = silent skip: no memory directory, nothing to
+# consolidate. MEMORY.md absent inside a resolved MEMORY_DIR has no line, so it
+# is due. Only the head of the index is read -- its first non-blank line, the
+# place Consolidate Trigger records the run at: a record line anywhere below it
+# is not the record, and the index reads as having no line. A head that is not
+# the record line, or whose date does not parse, counts as no line: when the
+# last run cannot be read, staying silent is the failure this surface exists to
+# remove. A date later than today is not due.
+#
+# The one head read as a date (#2182) is the ASCII line
+# `**Last consolidate run:** YYYY-MM-DD` and nothing else: no space or tab
+# ahead of the label, exactly one space after it, nothing after the date, a
+# year from 0001 to 9999 and a calendar date. Every other head is no line on
+# all three ports, the PowerShell port included, and emits the no-line DUE.
+# Each looser reading -- Unicode spaces, a lone CR, a UTF-16 BOM, year 0000 --
+# split the ports on identical input in #2181. The bytes are read as UTF-8
+# only: a UTF-8 BOM ahead of the first line is dropped and no other BOM is
+# interpreted. Lines end at LF only, and one CR before the LF is dropped; any
+# other CR stays in the line. BINMODE=1 keeps it there: without it the gawk of
+# Git Bash reads input in text mode and drops a CR ahead of each LF before awk
+# sees the line, so a line ending in two CRs read as a record (observed with
+# GNU Awk 5.3.2 under Git Bash, 2026-10-12, #2182); awks that do not know the
+# variable ignore it. A blank line is space and tab only, never
+# [[:space:]]: that class follows the host locale (observed with GNU Awk 5.3.2
+# under Git Bash, 2026-10-11, #2181: U+3000 matched it with LC_ALL=C.UTF-8 and
+# not with no locale variable set). The day difference is taken on awk day
+# numbers, a copy of the function the disposition log trim uses, so no
+# GNU-only `date -d` is needed. The copy rejects year 0000, which the
+# PowerShell port's DateTime cannot hold (years 1 to 9999).
+CONSOLIDATE_DAYS=14
+CONSOLIDATE_BODY=""
+if [ -n "$MEMORY_DIR" ] && [ -d "$MEMORY_DIR" ]; then
+  CONSOLIDATE_TODAY=$(date +%Y-%m-%d 2>/dev/null || echo "")
+  CONSOLIDATE_INDEX="$MEMORY_DIR/MEMORY.md"
+  if [ -n "$CONSOLIDATE_TODAY" ]; then
+    CONSOLIDATE_SOURCE="$CONSOLIDATE_INDEX"
+    [ -f "$CONSOLIDATE_SOURCE" ] || CONSOLIDATE_SOURCE=/dev/null
+    CONSOLIDATE_LINE=$(awk -v today="$CONSOLIDATE_TODAY" -v keep="$CONSOLIDATE_DAYS" \
+      -v BINMODE=1 -v bom="$(printf '\357\273\277')" '
+      function day_number(s,   y, m, d, dim) {
+        if (s !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) return -1
+        y = substr(s, 1, 4) + 0; m = substr(s, 6, 2) + 0; d = substr(s, 9, 2) + 0
+        if (y < 1 || m < 1 || m > 12 || d < 1) return -1
+        dim = substr("312831303130313130313031", 2 * m - 1, 2) + 0
+        if (m == 2 && (y % 4 == 0 && (y % 100 != 0 || y % 400 == 0))) dim = 29
+        if (d > dim) return -1
+        if (m <= 2) { y -= 1; m += 12 }
+        return 365 * y + int(y / 4) - int(y / 100) + int(y / 400) + int((153 * (m - 3) + 2) / 5) + d
+      }
+      BEGIN { found = 0; head = 0; last = "" }
+      head { next }
+      {
+        line = $0
+        sub(/\r$/, "", line)
+        if (NR == 1 && index(line, bom) == 1) line = substr(line, length(bom) + 1)
+        if (line ~ /^[ \t]*$/) next
+        head = 1
+        if (line ~ /^\*\*Last consolidate run:\*\* [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) {
+          last = substr(line, length(line) - 9)
+          found = 1
+        }
+      }
+      END {
+        now = day_number(today)
+        if (now < 0) exit
+        n = found ? day_number(last) : -1
+        if (n < 0) {
+          print "  - DUE (no readable **Last consolidate run:** line)"
+        } else if (now - n >= keep) {
+          printf "  - DUE (last run %s, %d days ago)\n", last, now - n
+        }
+      }
+    ' "$CONSOLIDATE_SOURCE")
+    if [ -n "$CONSOLIDATE_LINE" ]; then
+      CONSOLIDATE_BODY="${CONSOLIDATE_INDEX} - memory consolidate is due:
+${CONSOLIDATE_LINE}
+Surfacing is observation, not auto-action. The pass follows
+rules/evolution/memory-entry-format.md Consolidate Trigger."
+    fi
+  fi
+fi
+}
+
+# Emit: the four surfaces in this order, each silent on an empty body. Sets
+# MEMO_EMITTED / OBSERVATION_EMITTED / TALLY_EMITTED / CONSOLIDATE_EMITTED,
+# which the no-new-material marker at session start reads.
+date_surfaces_emit() {
+MEMO_EMITTED=0
+if [ -n "$MEMO_BODY" ]; then
+  emit_section "Memo expiry (due)" "$MEMO_BODY"
+  MEMO_EMITTED=1
+fi
+
+# Emitted before the diff sections so a due/overdue entry is not buried under
+# whatever else changed.
+OBSERVATION_EMITTED=0
+if [ -n "$OBSERVATION_BODY" ]; then
+  emit_section "Self-evolution observation (due / overdue)" "$OBSERVATION_BODY"
+  OBSERVATION_EMITTED=1
+fi
+
+# Emitted next to the observation surface, before the diff sections, for the
+# same reason: a closed window must not be buried under whatever else changed.
+TALLY_EMITTED=0
+if [ -n "$TALLY_BODY" ]; then
+  emit_section "Tally expiry (due / overdue)" "$TALLY_BODY"
+  TALLY_EMITTED=1
+fi
+
+# Emitted next to the two surfaces above, before the diff sections, for the same
+# reason: an open consolidate window must not be buried under whatever else
+# changed.
+CONSOLIDATE_EMITTED=0
+if [ -n "$CONSOLIDATE_BODY" ]; then
+  emit_section "Memory consolidate (due)" "$CONSOLIDATE_BODY"
+  CONSOLIDATE_EMITTED=1
+fi
+}
+
+# Day record (#2325): {STATE_DIR}/date-surfaces-last-run.txt, one line per
+# LI_PLUS_AGENT_KEY, `<key><TAB><local time YYYY-MM-DDTHH:MM>`. Same file
+# shape, same key mapping and same read-merge-write as the claude port, which
+# holds the rationale; the PowerShell port writes the same bytes.
+date_surfaces_record() {
+  local record_file="$STATE_DIR/date-surfaces-last-run.txt" record_key record_stamp record_tmp
+  record_key=$(printf '%s' "$AGENT_KEY" | tr '\t\r\n' '___')
+  record_stamp=$(date +%Y-%m-%dT%H:%M 2>/dev/null)
+  [ -n "$record_stamp" ] || return 0
+  mkdir -p "$STATE_DIR" 2>/dev/null || return 0
+  record_tmp="$record_file.$$"
+  {
+    [ -f "$record_file" ] && RECORD_KEY="$record_key" awk -F'\t' 'NF && $1 != ENVIRON["RECORD_KEY"]' "$record_file"
+    printf '%s\t%s\n' "$record_key" "$record_stamp"
+  } > "$record_tmp" 2>/dev/null && mv -f "$record_tmp" "$record_file" 2>/dev/null
+  rm -f "$record_tmp" 2>/dev/null
+  return 0
+}
+
+if [ "$DATE_SURFACES_ONLY" -eq 1 ]; then
+  date_surfaces_resolve_memory
+  date_surfaces_gather
+  date_surfaces_emit
+  date_surfaces_record
+  printf '%s' "$BUFFER"
+  exit 0
+fi
 
 # --- guard: liplus source not resolved yet ---
 # api mode holds no clone by design, so a missing clone is not "unresolved" there.
@@ -410,318 +969,20 @@ if [ -f "$COLDSTART_MD" ]; then
 fi
 emit_section "Cold-start Synthesis (rules/evolution/cold-start-synthesis.md anchor)" "$COLDSTART_LITERAL"
 
-# --- memo expiry surface ---
-# Implements rules/evolution/cold-start-synthesis.md "Memo Expiry Surface"
-# (#2279, #2292). Two stores are read, each whenever it is present, and each
-# skips silently on its own (#2292): memo issues, and NTL tickets.
-#
-# Memo issues: open issues of the Li+ repository labelled `memo` surface when the
-# `review_by: YYYY-MM-DD` line of their body is today or earlier, or when the
-# body carries no readable such line. `blocked` and status `In progress` are
-# named on the line, since the date alone does not close those.
-#
-# Read through the REST search API: one call returns body, labels and status.
-# The filter is the hook's own code (node), shared in shape with the codex
-# ports. The line read as the date is `review_by: ` + a calendar date
-# (year 0001-9999), optional trailing spaces or tabs, nothing else; one CR
-# before the LF is dropped. Any other shape reads as no line.
-#
-# Gathered and emitted here, past the anchor and ahead of the non-startup
-# exit, rather than in the diff-only gather below that exit.
-# Not registered via register_section, like the other date-driven surfaces:
-# an unreviewed memo keeps a byte-identical body, and a fingerprint would
-# surface it once and suppress it after. Emitted before the non-startup exit,
-# so resume / clear / compact / fork carry it too: a restarted session that
-# reopens the same conversation arrives as `resume`.
-# Silent skip: node absent, or neither store has a memo due or without a date.
-MEMO_BODY=""
-MEMO_PARTS=""
-if command -v node >/dev/null 2>&1; then
-  MEMO_TODAY=$(date +%Y-%m-%d 2>/dev/null || echo "")
-  MEMO_RAW=$(gh api "search/issues?q=repo:$LI_PLUS_REPO_SLUG+is:issue+is:open+label:memo&per_page=100" 2>/dev/null)
-  if [ -n "$MEMO_TODAY" ] && [ -n "$MEMO_RAW" ]; then
-    MEMO_LIST=$(printf '%s' "$MEMO_RAW" | MEMO_TODAY="$MEMO_TODAY" node -e '
-      let s = "";
-      process.stdin.setEncoding("utf8");
-      process.stdin.on("data", d => s += d).on("end", () => {
-        try {
-          const today = String(process.env.MEMO_TODAY || "");
-          const valid = (v) => {
-            const m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(v);
-            if (!m) return false;
-            const y = +m[1], mo = +m[2], d = +m[3];
-            if (y < 1 || mo < 1 || mo > 12 || d < 1) return false;
-            let dim = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
-            if (mo === 2 && y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) dim = 29;
-            return d <= dim;
-          };
-          if (!valid(today)) return;
-          const res = JSON.parse(s);
-          const items = (res.items || []).filter(i => i && (i.labels || []).some(l => l && l.name === "memo"));
-          items.sort((a, b) => a.number - b.number);
-          const out = [];
-          for (const i of items) {
-            let due = "";
-            for (const raw of String(i.body || "").split("\n")) {
-              const m = /^review_by: ([0-9]{4}-[0-9]{2}-[0-9]{2})[ \t]*$/.exec(raw.replace(/\r$/, ""));
-              if (m) { due = m[1]; break; }
-            }
-            let note;
-            if (!valid(due)) note = "(no readable review_by line)";
-            else if (due <= today) note = "(review_by " + due + ", DUE)";
-            else continue;
-            const names = (i.labels || []).map(l => l && l.name);
-            if (names.includes("blocked")) note += " [blocked]";
-            if (i.status && i.status.name === "In progress") note += " [In progress]";
-            out.push("  - #" + i.number + " " + i.title + " " + note);
-          }
-          if (res.incomplete_results === true || (typeof res.total_count === "number" && res.total_count > (res.items || []).length)) {
-            out.push("  (first 100 memo issues scanned; more exist)");
-          }
-          if (out.length && out.some(l => l.startsWith("  - "))) process.stdout.write(out.join("\n"));
-        } catch (e) {}
-      });
-    ' 2>/dev/null)
-    if [ -n "$MEMO_LIST" ]; then
-      MEMO_PARTS="${LI_PLUS_REPO_SLUG} - memo issues at or past review_by, or without one:
-${MEMO_LIST}"
-    fi
-  fi
-  # NTL tickets: active tickets whose `review_by` field is today or earlier,
-  # read through the NTL catalogue CLI (`list-tickets --due`, read-only,
-  # catalogue fields only). The CLI is `ntlib` on PATH, else the Windows
-  # installer's NTL.exe at its default location. An owner on the ticket is
-  # its claim, named on the line. A ticket without `review_by` is not read:
-  # the library holds more than memos. No CLI, no database, a failing call or
-  # nothing due = silent; the memo issue part above is unaffected.
-  NTL_LIST_CMD=()
-  if command -v ntlib >/dev/null 2>&1; then
-    NTL_LIST_CMD=(ntlib list-tickets)
-  elif [ -n "${LOCALAPPDATA:-}" ] && [ -f "$LOCALAPPDATA/Programs/Neuron Tickets Library/NTL.exe" ]; then
-    NTL_LIST_CMD=("$LOCALAPPDATA/Programs/Neuron Tickets Library/NTL.exe" --list-tickets)
-  fi
-  if [ -n "$MEMO_TODAY" ] && [ "${#NTL_LIST_CMD[@]}" -gt 0 ]; then
-    NTL_RAW=$("${NTL_LIST_CMD[@]}" --due --as-of "$MEMO_TODAY" --sort review_by 2>/dev/null)
-    if [ -n "$NTL_RAW" ]; then
-      NTL_LIST=$(printf '%s' "$NTL_RAW" | MEMO_TODAY="$MEMO_TODAY" node -e '
-        let s = "";
-        process.stdin.setEncoding("utf8");
-        process.stdin.on("data", d => s += d).on("end", () => {
-          try {
-            const today = String(process.env.MEMO_TODAY || "");
-            const res = JSON.parse(s);
-            const out = [];
-            for (const t of (Array.isArray(res.tickets) ? res.tickets : [])) {
-              if (!t || typeof t.ticket_id !== "string" || t.state !== "active") continue;
-              const due = typeof t.review_by === "string" ? t.review_by : "";
-              if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(due) || due > today) continue;
-              let note = "(review_by " + due + ", DUE)";
-              if (typeof t.owner === "string" && t.owner) note += " [claimed by " + t.owner + "]";
-              out.push("  - " + t.ticket_id + " " + String(t.title || "") + " " + note);
-            }
-            if (out.length && typeof res.remaining === "number" && res.remaining > 0) {
-              out.push("  (first " + (out.length) + " due tickets listed; more exist)");
-            }
-            if (out.length) process.stdout.write(out.join("\n"));
-          } catch (e) {}
-        });
-      ' 2>/dev/null)
-      if [ -n "$NTL_LIST" ]; then
-        MEMO_PARTS="${MEMO_PARTS:+${MEMO_PARTS}
-}NTL - memo tickets at or past review_by:
-${NTL_LIST}"
-      fi
-    fi
-  fi
-  if [ -n "$MEMO_PARTS" ]; then
-    MEMO_BODY="${MEMO_PARTS}
-Surfacing is observation, not auto-action. The review follows
-rules/operations/main-agent-procedures.md Memo review."
-  fi
-fi
-
-MEMO_EMITTED=0
-if [ -n "$MEMO_BODY" ]; then
-  emit_section "Memo expiry (due)" "$MEMO_BODY"
-  MEMO_EMITTED=1
-fi
-
 # ===================================================================
-# Surfaces outside the diff-only set (every matcher, #2280)
+# Date-driven surfaces (every matcher, #2279, #2280, #2325)
 # ===================================================================
-# The self-evolution observation, promotion tally expiry, memory consolidate
-# and clone branch fetch surfaces are gathered and emitted here, ahead of the
-# non-startup exit, like the memo surface above: a seat that restarts itself
-# reopens the same conversation and arrives as `resume`. The memory directory
-# resolution two of them read is resolved here for the same reason; the
-# promotion detectors below the exit read the same MEMORY_DIR.
-
-# Self-eval head: Codex has no ~/.claude/projects memory; use workspace-local memory/.
-SELFEVAL_FOUND=""
-for candidate in "$PROJECT_ROOT/memory/self-evaluation_log.md" "$LIPLUS_DIR/memory/self-evaluation_log.md"; do
-  [ -f "$candidate" ] && { SELFEVAL_FOUND="$candidate"; break; }
-done
-
-# A candidate qualifies as MEMORY_DIR only when it holds at least one file that
-# some MEMORY_DIR consumer reads. Directory existence alone is not the criterion:
-# an empty higher-precedence directory would otherwise shadow a populated
-# lower-precedence one and silence every consumer at once.
-# The marker set is the files MEMORY_DIR consumers read: the observation surface,
-# the index MEMORY.md the consolidate due surface reads (#2165), the per-topic
-# entry-file prefixes the promotion detectors scan, plus
-# self-evaluation_log.md so that both resolution paths agree on what counts as a
-# memory directory. That last member never decides a case in practice: the
-# self-eval lookup above scans the same candidate directories, so whenever that
-# file exists the primary path has already claimed the directory before this
-# check runs.
-# The prefixes replace the former flat feedback.md / project.md pair: the host
-# auto-memory layout is one memory per file, so a live memory directory holds
-# feedback_<topic>.md / project_<topic>.md / reference_<topic>.md /
-# user_<topic>.md and neither flat name exists. Matching prefixes rather than any
-# *.md is deliberate — an unrelated file must not let a directory claim the slot.
-# promotion_tally.md is in the set without being one of them. The tally expiry
-# surface resolved through MEMORY_DIR until #2018 and reads its own path now, so a
-# tally sitting here has no consumer. The member stays because #2018 holds the
-# memory-side resolution unchanged: what its removal would move is where a
-# directory holding nothing else resolves, and every consumer of that decision is
-# one of the other files. A directory whose only member is a pre-#2018 tally
-# therefore still claims the slot.
-memory_dir_populated() {
-  for markerfile in \
-    self-evaluation_log.md \
-    self-evolution-observation.md \
-    MEMORY.md \
-    promotion_tally.md; do
-    [ -f "$1/$markerfile" ] && return 0
-  done
-  for markerglob in "$1"/feedback*.md "$1"/project*.md "$1"/reference*.md "$1"/user*.md; do
-    [ -f "$markerglob" ] && return 0
-  done
-  return 1
-}
-
-# Probe the directory directly when self-evaluation_log.md is absent: the other
-# MEMORY_DIR readers (promotion detectors, self-evolution observation surface,
-# consolidate due surface) must not be silenced by the absence of an unrelated
-# file.
-MEMORY_DIR=""
-if [ -n "$SELFEVAL_FOUND" ]; then
-  MEMORY_DIR=$(dirname "$SELFEVAL_FOUND")
-else
-  for memcandidate in "$PROJECT_ROOT/memory" "$LIPLUS_DIR/memory"; do
-    memory_dir_populated "$memcandidate" && { MEMORY_DIR="$memcandidate"; break; }
-  done
-fi
-
-# --- self-evolution observation surface (due / overdue) ---
-# Implements rules/evolution/cold-start-synthesis.md "Self-Evolution Observation
-# Surface" (#1537). Port of the same block in adapter/claude/hooks/on-session-start.sh:
-#   next_check <= today AND verdict_state == pending -> "observation due"
-#   expires    <  today AND verdict_state == pending -> "observation overdue,
-#                                                       human judgment needed"
-#
-# Deliberately NOT registered via register_section: the trigger is date-driven
-# while the body is content-driven, so an unresolved entry keeps a byte-identical
-# body and a fingerprint comparison would surface it once and then suppress it
-# for the whole period it still needs attention. Empty body = silent skip.
-# An entry past expires is reported as OVERDUE only (overdue carries the
-# escalation; reporting it on both axes is noise). Date comparison is
-# lexicographic on ISO YYYY-MM-DD, which is order-preserving.
-OBSERVATION_BODY=""
-OBSERVATION_FILE=""
-if [ -n "$MEMORY_DIR" ] && [ -f "$MEMORY_DIR/self-evolution-observation.md" ]; then
-  OBSERVATION_FILE="$MEMORY_DIR/self-evolution-observation.md"
-fi
-if [ -n "$OBSERVATION_FILE" ]; then
-  TODAY=$(date +%Y-%m-%d 2>/dev/null || echo "")
-  if [ -n "$TODAY" ]; then
-    OBSERVATION_LIST=$(awk -v today="$TODAY" '
-      function flush(   label) {
-        if (name == "") return
-        if (state == "pending") {
-          label = ""
-          if (expires != "" && expires < today) {
-            label = "OVERDUE (expires " expires ", human judgment needed)"
-          } else if (nextcheck != "" && nextcheck <= today) {
-            label = "DUE (next_check " nextcheck ")"
-          }
-          if (label != "") {
-            printf "  - %s: %s%s\n", label, name, (pr == "" ? "" : " [PR #" pr "]")
-          }
-        }
-        name = ""; pr = ""; expires = ""; nextcheck = ""; state = ""
-      }
-      /^##[[:space:]]+observation:/ {
-        flush()
-        v = $0
-        sub(/^##[[:space:]]+observation:[[:space:]]*/, "", v)
-        gsub(/[[:space:]]+$/, "", v)
-        name = v
-        next
-      }
-      name != "" && /^[[:space:]]*pr:[[:space:]]*/ {
-        v = $0; sub(/^[[:space:]]*pr:[[:space:]]*/, "", v); gsub(/[[:space:]]+$/, "", v); pr = v; next
-      }
-      name != "" && /^[[:space:]]*expires:[[:space:]]*/ {
-        v = $0; sub(/^[[:space:]]*expires:[[:space:]]*/, "", v); gsub(/[[:space:]]+$/, "", v); expires = v; next
-      }
-      name != "" && /^[[:space:]]*next_check:[[:space:]]*/ {
-        v = $0; sub(/^[[:space:]]*next_check:[[:space:]]*/, "", v); gsub(/[[:space:]]+$/, "", v); nextcheck = v; next
-      }
-      name != "" && /^[[:space:]]*verdict_state:[[:space:]]*/ {
-        v = $0; sub(/^[[:space:]]*verdict_state:[[:space:]]*/, "", v); gsub(/[[:space:]]+$/, "", v); state = v; next
-      }
-      /^##[[:space:]]/ { flush() }
-      END { flush() }
-    ' "$OBSERVATION_FILE")
-    if [ -n "$OBSERVATION_LIST" ]; then
-      OBSERVATION_BODY="memory/self-evolution-observation.md - entries whose check window has opened:
-${OBSERVATION_LIST}
-Surfacing is observation, not auto-action. Verdict transition (settle / revert /
-supersede) follows skills/evolution-observation-entry/SKILL.md."
-    fi
-  fi
-fi
-
-# --- promotion tally expiry surface (due / overdue) ---
-# Implements rules/evolution/cold-start-synthesis.md "Promotion Tally Expiry
-# Surface" (#1894). Port of the same block in adapter/claude/hooks/on-session-start.sh:
-#   expires <= today -> "tally expiry reached"
-#   expires <  today -> "tally expiry overdue, threshold judgment not taken"
-#
-# Same treatment as the observation surface above and for the same reasons: NOT
-# registered via register_section (date-driven trigger over a content-driven
-# body, so a fingerprint would surface a cluster once and then suppress it for
-# the whole period it still needs a judgment), overdue reported alone (one item
-# on two axes is noise), empty body = silent skip, lexicographic ISO date
-# comparison.
-#
-# No verdict field is read because the tally format carries none: every outcome
-# the Threshold Rules name removes the cluster, so a cluster still written down
-# is a judgment not yet taken. The occurrence count is carried on the line
-# because it selects the Threshold Rules row that applies.
-# Resolution is independent of MEMORY_DIR (#2018). The tally is one counting
-# surface per host while a memory directory resolves per workspace, and the
-# noise floor is a count: a tally held under MEMORY_DIR gives each workspace a
-# count of its own, none of which reaches the floor, and nothing reports the
-# split. $HOME/.liplus/ is adapter-neutral on purpose -- under ~/.claude or
-# ~/.codex the other adapter reads the file as foreign and is pulled toward
-# keeping one of its own, which is that split again. Same path as the claude
-# port resolves, which is the point: one host, one tally.
-#
-# No fallback to the pre-#2018 $MEMORY_DIR/promotion_tally.md: a path that still
-# resolves is a path still written to, and a tally written there is counted by
-# nobody. The absent file is what tells a caller reaching for the old path.
-#
-# The resolved path is printed on the body below because no rule names it
-# (rules/evolution/promotion-judgment.md Tally leaves the location to the
-# adapter), and it is where the agent writes the occurrences this surface
-# counts.
-TALLY_BODY=""
-TALLY_FILE=""
-if [ -n "$HOME" ] && [ -f "$HOME/.liplus/tally/promotion_tally.md" ]; then
-  TALLY_FILE="$HOME/.liplus/tally/promotion_tally.md"
-fi
+# Memo expiry, self-evolution observation, promotion tally expiry and memory
+# consolidate due, gathered and emitted here, ahead of the non-startup exit:
+# a seat that restarts itself reopens the same conversation and arrives as
+# `resume`. The memory directory two of them read is resolved here for the same
+# reason; the promotion detectors below the exit read the same MEMORY_DIR.
+# Every matcher records the run as this day's (#2325), so the first turn after
+# it does not repeat it. The functions are shared with the
+# first-turn-of-the-day run (Date-driven surfaces block above); the trim stays
+# here: rules/evolution/promotion-judgment.md Tally places it in this hook.
+date_surfaces_resolve_memory
+date_surfaces_tally_file
 
 # --- disposition log retention (#2107) ---
 # Implements rules/evolution/promotion-judgment.md Tally, Disposition log
@@ -797,192 +1058,9 @@ if [ -n "$TALLY_FILE" ]; then
   fi
 fi
 
-if [ -n "$TALLY_FILE" ]; then
-  TODAY=$(date +%Y-%m-%d 2>/dev/null || echo "")
-  if [ -n "$TODAY" ]; then
-    TALLY_LIST=$(awk -v today="$TODAY" '
-      function flush(   label) {
-        if (name == "") return
-        label = ""
-        if (expires != "" && expires < today) {
-          label = "OVERDUE (expires " expires ", threshold judgment not taken)"
-        } else if (expires != "" && expires <= today) {
-          label = "DUE (expires " expires ")"
-        }
-        if (label != "") {
-          printf "  - %s: %s [occurrences: %d]\n", label, name, occ
-        }
-        name = ""; expires = ""; occ = 0; in_occ = 0
-      }
-      /^##[[:space:]]+cluster:/ {
-        flush()
-        v = $0
-        sub(/^##[[:space:]]+cluster:[[:space:]]*/, "", v)
-        gsub(/[[:space:]]+$/, "", v)
-        name = v
-        next
-      }
-      name != "" && /^[[:space:]]*expires:[[:space:]]*/ {
-        v = $0; sub(/^[[:space:]]*expires:[[:space:]]*/, "", v); gsub(/[[:space:]]+$/, "", v); expires = v; in_occ = 0; next
-      }
-      # occurrences: opens the counted region; the region closes at the first
-      # line that is neither a "- " bullet nor blank, not at every subsequent
-      # "- " line. occurrences: and notes: both use "- " bullets, so counting
-      # unconditionally double-counts notes: lines into occ.
-      #
-      # The close condition reads the content of the region itself, not the
-      # shape of whatever is placed next: everything inside occurrences: is a
-      # "- " bullet, so anything else means the region has ended. Closing on a
-      # top-level key: alone left the closing role with the neighbour -- a
-      # "<!-- disposition log -->" section placed directly after a cluster
-      # whose last field is occurrences: is neither a key: line nor a "##"
-      # heading, so its bullets were counted into that cluster (#1958).
-      #
-      # Blank lines do not close: occurrence bullets are separated by blank
-      # lines in practice, and closing there would under-count instead.
-      name != "" && /^[[:space:]]*occurrences:[[:space:]]*$/ { in_occ = 1; next }
-      name != "" && in_occ && /^[[:space:]]*-[[:space:]]/ { occ++; next }
-      name != "" && in_occ && /^[[:space:]]*$/ { next }
-      name != "" && in_occ { in_occ = 0 }
-      name != "" && /^[^[:space:]]+:/ { in_occ = 0; next }
-      /^##[[:space:]]/ { flush() }
-      END { flush() }
-    ' "$TALLY_FILE")
-    if [ -n "$TALLY_LIST" ]; then
-      TALLY_BODY="${TALLY_FILE} - clusters whose 3d window has closed:
-${TALLY_LIST}
-Surfacing is observation, not auto-action. The threshold judgment (issue
-creation / merge into an existing promotion-marker issue / deletion) follows
-rules/evolution/promotion-judgment.md Threshold Rules."
-    fi
-  fi
-fi
-
-# --- memory consolidate due surface ---
-# Implements rules/evolution/cold-start-synthesis.md "Consolidate Due Surface"
-# (#2165). Port of the same block in adapter/claude/hooks/on-session-start.sh.
-# The firing condition is rules/evolution/memory-entry-format.md
-# Consolidate Trigger: 2 weeks since the last consolidate, read off the
-# `**Last consolidate run:** <YYYY-MM-DD>` line at the head of the index
-# MEMORY.md, and no line = never consolidated, which fires.
-#
-# Same class as the observation and tally surfaces, for the same reason: NOT
-# registered via register_section (date-driven trigger over a content-driven
-# body -- an unchanged index keeps a byte-identical body while the window stays
-# open, so a fingerprint would surface it once and then suppress it). Empty
-# body = silent skip.
-#
-# Read-only: the hook writes nothing into memory and runs no pass. The pass and
-# the line that records it are the agent's; the emission stops once that line
-# carries a date fewer than CONSOLIDATE_DAYS days back.
-#
-# Resolution is MEMORY_DIR, the directory the other memory readers above use.
-# Unresolved MEMORY_DIR = silent skip: no memory directory, nothing to
-# consolidate. MEMORY.md absent inside a resolved MEMORY_DIR has no line, so it
-# is due. Only the head of the index is read -- its first non-blank line, the
-# place Consolidate Trigger records the run at: a record line anywhere below it
-# is not the record, and the index reads as having no line. A head that is not
-# the record line, or whose date does not parse, counts as no line: when the
-# last run cannot be read, staying silent is the failure this surface exists to
-# remove. A date later than today is not due.
-#
-# The one head read as a date (#2182) is the ASCII line
-# `**Last consolidate run:** YYYY-MM-DD` and nothing else: no space or tab
-# ahead of the label, exactly one space after it, nothing after the date, a
-# year from 0001 to 9999 and a calendar date. Every other head is no line on
-# all three ports, the PowerShell port included, and emits the no-line DUE.
-# Each looser reading -- Unicode spaces, a lone CR, a UTF-16 BOM, year 0000 --
-# split the ports on identical input in #2181. The bytes are read as UTF-8
-# only: a UTF-8 BOM ahead of the first line is dropped and no other BOM is
-# interpreted. Lines end at LF only, and one CR before the LF is dropped; any
-# other CR stays in the line. BINMODE=1 keeps it there: without it the gawk of
-# Git Bash reads input in text mode and drops a CR ahead of each LF before awk
-# sees the line, so a line ending in two CRs read as a record (observed with
-# GNU Awk 5.3.2 under Git Bash, 2026-10-12, #2182); awks that do not know the
-# variable ignore it. A blank line is space and tab only, never
-# [[:space:]]: that class follows the host locale (observed with GNU Awk 5.3.2
-# under Git Bash, 2026-10-11, #2181: U+3000 matched it with LC_ALL=C.UTF-8 and
-# not with no locale variable set). The day difference is taken on awk day
-# numbers, a copy of the function the disposition log trim uses, so no
-# GNU-only `date -d` is needed. The copy rejects year 0000, which the
-# PowerShell port's DateTime cannot hold (years 1 to 9999).
-CONSOLIDATE_DAYS=14
-CONSOLIDATE_BODY=""
-if [ -n "$MEMORY_DIR" ] && [ -d "$MEMORY_DIR" ]; then
-  CONSOLIDATE_TODAY=$(date +%Y-%m-%d 2>/dev/null || echo "")
-  CONSOLIDATE_INDEX="$MEMORY_DIR/MEMORY.md"
-  if [ -n "$CONSOLIDATE_TODAY" ]; then
-    CONSOLIDATE_SOURCE="$CONSOLIDATE_INDEX"
-    [ -f "$CONSOLIDATE_SOURCE" ] || CONSOLIDATE_SOURCE=/dev/null
-    CONSOLIDATE_LINE=$(awk -v today="$CONSOLIDATE_TODAY" -v keep="$CONSOLIDATE_DAYS" \
-      -v BINMODE=1 -v bom="$(printf '\357\273\277')" '
-      function day_number(s,   y, m, d, dim) {
-        if (s !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) return -1
-        y = substr(s, 1, 4) + 0; m = substr(s, 6, 2) + 0; d = substr(s, 9, 2) + 0
-        if (y < 1 || m < 1 || m > 12 || d < 1) return -1
-        dim = substr("312831303130313130313031", 2 * m - 1, 2) + 0
-        if (m == 2 && (y % 4 == 0 && (y % 100 != 0 || y % 400 == 0))) dim = 29
-        if (d > dim) return -1
-        if (m <= 2) { y -= 1; m += 12 }
-        return 365 * y + int(y / 4) - int(y / 100) + int(y / 400) + int((153 * (m - 3) + 2) / 5) + d
-      }
-      BEGIN { found = 0; head = 0; last = "" }
-      head { next }
-      {
-        line = $0
-        sub(/\r$/, "", line)
-        if (NR == 1 && index(line, bom) == 1) line = substr(line, length(bom) + 1)
-        if (line ~ /^[ \t]*$/) next
-        head = 1
-        if (line ~ /^\*\*Last consolidate run:\*\* [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) {
-          last = substr(line, length(line) - 9)
-          found = 1
-        }
-      }
-      END {
-        now = day_number(today)
-        if (now < 0) exit
-        n = found ? day_number(last) : -1
-        if (n < 0) {
-          print "  - DUE (no readable **Last consolidate run:** line)"
-        } else if (now - n >= keep) {
-          printf "  - DUE (last run %s, %d days ago)\n", last, now - n
-        }
-      }
-    ' "$CONSOLIDATE_SOURCE")
-    if [ -n "$CONSOLIDATE_LINE" ]; then
-      CONSOLIDATE_BODY="${CONSOLIDATE_INDEX} - memory consolidate is due:
-${CONSOLIDATE_LINE}
-Surfacing is observation, not auto-action. The pass follows
-rules/evolution/memory-entry-format.md Consolidate Trigger."
-    fi
-  fi
-fi
-
-# Emitted before the diff sections so a due/overdue entry is not buried under
-# whatever else changed.
-OBSERVATION_EMITTED=0
-if [ -n "$OBSERVATION_BODY" ]; then
-  emit_section "Self-evolution observation (due / overdue)" "$OBSERVATION_BODY"
-  OBSERVATION_EMITTED=1
-fi
-
-# Emitted next to the observation surface, before the diff sections, for the
-# same reason: a closed window must not be buried under whatever else changed.
-TALLY_EMITTED=0
-if [ -n "$TALLY_BODY" ]; then
-  emit_section "Tally expiry (due / overdue)" "$TALLY_BODY"
-  TALLY_EMITTED=1
-fi
-
-# Emitted next to the two surfaces above, before the diff sections, for the same
-# reason: an open consolidate window must not be buried under whatever else
-# changed.
-CONSOLIDATE_EMITTED=0
-if [ -n "$CONSOLIDATE_BODY" ]; then
-  emit_section "Memory consolidate (due)" "$CONSOLIDATE_BODY"
-  CONSOLIDATE_EMITTED=1
-fi
+date_surfaces_gather
+date_surfaces_emit
+date_surfaces_record
 
 # --- clone branch fetch surface (outside the diff-only set) ---
 # Implements rules/evolution/cold-start-synthesis.md "Clone Branch Fetch

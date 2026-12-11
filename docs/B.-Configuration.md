@@ -137,6 +137,22 @@ webhook 通知がセッションへ届く方法を指定します。`mcp__github
   - `github-webhook-mcp >= v0.11.3` であること（`get_pending_status` の戻り値を Claude Code UserPromptSubmit hook decision JSON shape にラップする bridge 側の対応が必要。それ以前のバージョンでは hook 戻り値が AI 文脈に注入されない）
 - entry が描画されている（`channel` 以外の）状態で、hook の呼び出し時に MCP サーバーが未接続の場合、その hook は毎ターン non-blocking error として失敗し、prompt はそのまま AI へ届きます（Claude Code hooks docs の "MCP failure" / "Non-blocking error"、https://code.claude.com/docs/en/hooks、2026-11-28 時点。テンプレートは `onFailure` を指定していません）。webhook の内容は運ばれません。エラー文が AI の context に入るかどうかは docs に書かれていません
 
+### LI_PLUS_DAY_BOUNDARY
+
+期日のある項目（memo の `review_by`、観察エントリの `next_check`、promotion tally の期限、memory 整理の期限）を、開いたまま日をまたぐセッションでも 1 日 1 回出すときの、日の区切りの時刻です。ローカル時刻の 24 時間表記 `HH:MM` で指定します。
+
+| 値 | 動作 |
+|----|------|
+| 未設定 | `07:00`。朝 7 時より前の時刻は前の日に数える |
+| `00:00`〜`23:59` の `HH:MM` | その時刻で日が変わる。`00:00` なら暦日どおり |
+
+注意:
+
+- 区切りを越えた最初のターンで、その席がまだ出していなければ on-user-prompt hook が 1 回出します。人の入力でも、自動で来るターンでも数えます
+- セッション開始時（すべての matcher）に出した回もその日の分として数えます。区切りより後に起動した日は、そのあとのターンで重ねて出しません
+- 日は席ごと（環境変数 `LI_PLUS_AGENT_KEY`、既定 `default`）に数えます。記録は `.claude/state/date-surfaces-last-run.txt`（Codex は `.codex/state/`）に席ごとの 1 行で残ります
+- 値は**大小文字と書式をそのまま**読みます。`7:00` や前後に空白の付いた値は `HH:MM` として扱われず、hook は毎ターンの先頭でキー名と実際の値を含む 1 行を出して既定の `07:00` へ倒れます
+
 ### settings.json と settings.local.json の所有境界 (build-2026-04-25 以降)
 
 - `.claude/settings.json` = **Li+ 所有**。bootstrap が `adapter/claude/hooks-settings.md` の literal を render し、内容差分があれば上書きします（compare-and-overwrite。同一なら sensitive-file プロンプトも出ません）

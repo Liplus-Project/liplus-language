@@ -112,4 +112,16 @@ Surfacing is observation, not auto-action. The review and the claim on a memo fo
 
 </memo-expiry-surface>
 
+<first-turn-of-the-day-surfacing>
+
+## First Turn Of The Day Surfacing
+
+The four date-driven surfaces above (Self-Evolution Observation, Promotion Tally Expiry, Consolidate Due, Memo Expiry) are also surfaced at the first turn of each day in a session that stays open. Any turn counts as the first. The day begins at the day boundary (`LI_PLUS_DAY_BOUNDARY` in `Li+config.md`, local time, default `07:00`), not at midnight.
+
+A cold-start surfacing counts as its day's: the first turn after it does not repeat it. The day is counted per seat (`LI_PLUS_AGENT_KEY`); sessions sharing a workspace do not consume each other's day.
+
+What each surface lists, its actor and its firing moment are its own section above; a surfacing at the first turn of the day is that firing moment.
+
+</first-turn-of-the-day-surfacing>
+
 </cold-start-synthesis>

@@ -2,7 +2,8 @@
 # Codex UserPromptSubmit hook (Windows native / PowerShell).
 # Port of adapter/claude/hooks/on-user-prompt.sh.
 #
-# Per-turn Trigger Check Gate re-arm + webhook reminder. The gate re-arm is the
+# Per-turn Trigger Check Gate re-arm + webhook reminder, and the date-driven
+# surfaces on the first turn of a day (#2325). The gate re-arm is the
 # deterministic firing surface for rules/model/trigger-check-gate.md.
 # Character_Instance is loaded via the independent style SessionStart handler
 # or legacy native developer_instructions,
@@ -67,6 +68,91 @@ if (Test-Path -LiteralPath $updateStateFile) {
       [void]$sb.AppendLine('AI must read Li+config.md and execute Li+update.md walkthrough this session.')
       [void]$sb.AppendLine('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
     }
+  }
+}
+
+# --- Date-driven surfaces, first turn of the day (#2325) ---
+# Mirrors the claude port, which holds the rationale: same boundary key and
+# default, same judgment over this seat's line in
+# .codex/state/date-surfaces-last-run.txt (no line = not run here), same
+# unrecognized-value line. A time maps to its day through AddMinutes(-boundary),
+# the date the awk ports reach by subtracting one day before the boundary;
+# ParseExact with the invariant culture rejects what their day_number() rejects.
+# The value is read as written, one CR dropped and nothing trimmed, as in the
+# bash ports.
+# The surfaces are on-session-start.ps1's, run by starting the same PowerShell
+# executable on it with the argument `date-surfaces`. Its output is read as
+# UTF-8 through Process, not `&`, which would decode it with the console's code
+# page on Windows PowerShell 5.1. CODEX_PROJECT_DIR carries the root this hook
+# resolved, since that run receives no payload.
+$dayBoundary = ''
+if (Test-Path -LiteralPath $configFile) {
+  $dbLine = Select-String -Encoding UTF8 -LiteralPath $configFile -CaseSensitive -Pattern '^LI_PLUS_DAY_BOUNDARY=' -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($dbLine) { $dayBoundary = ($dbLine.Line.Substring(21)) -creplace "`r$", '' }
+}
+if (-not $dayBoundary) {
+  $dayBoundary = '07:00'
+} elseif ($dayBoundary -cnotmatch '^([01][0-9]|2[0-3]):[0-5][0-9]\z') {
+  [void]$sb.AppendLine('')
+  [void]$sb.AppendLine('━━━ Li+config: unrecognized value ━━━')
+  [void]$sb.AppendLine("LI_PLUS_DAY_BOUNDARY=$dayBoundary is not a 24-hour HH:MM time (00:00-23:59). Falling back to the default (07:00).")
+  [void]$sb.AppendLine('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
+  $dayBoundary = '07:00'
+}
+$dayStart = [int]$dayBoundary.Substring(0, 2) * 60 + [int]$dayBoundary.Substring(3, 2)
+$dayKey = $(if ($env:LI_PLUS_AGENT_KEY) { $env:LI_PLUS_AGENT_KEY } else { 'default' }) -creplace "[`t`r`n]", '_'
+$dayRecordFile = Join-Path $projectRoot '.codex/state/date-surfaces-last-run.txt'
+$dayDue = $false
+if (Test-Path -LiteralPath $dayRecordFile -PathType Leaf) {
+  try {
+    $dayRecorded = $null
+    $dayText = [System.IO.File]::ReadAllText($dayRecordFile, (New-Object System.Text.UTF8Encoding($false)))
+    foreach ($dayLine in ($dayText -csplit "`n")) {
+      $dayLine = $dayLine -creplace "`r$", ''
+      if ($dayLine.Length -eq 0) { continue }
+      $dayFields = $dayLine -csplit "`t"
+      if ($dayFields[0] -ceq $dayKey) { $dayRecorded = $(if ($dayFields.Count -gt 1) { $dayFields[1] } else { '' }) }
+    }
+    if ($null -ne $dayRecorded) {
+      $dayCulture = [System.Globalization.CultureInfo]::InvariantCulture
+      $dayNow = Get-Date
+      $dayToday = $dayNow.AddMinutes(-$dayStart).Date
+      $dayParsed = [datetime]::MinValue
+      if ($dayRecorded -cnotmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}\z' -or
+          -not [datetime]::TryParseExact($dayRecorded, "yyyy-MM-dd'T'HH:mm", $dayCulture, [System.Globalization.DateTimeStyles]::None, [ref]$dayParsed)) {
+        $dayDue = $true
+      } elseif ($dayParsed.Ticks -lt [long]$dayStart * [TimeSpan]::TicksPerMinute) {
+        # Before the boundary on 0001-01-01: its day precedes every date a
+        # DateTime holds, so it is earlier than today.
+        $dayDue = $true
+      } else {
+        $dayDue = ($dayParsed.AddMinutes(-$dayStart).Date -lt $dayToday)
+      }
+    }
+  } catch { $dayDue = $false }
+}
+if ($dayDue) {
+  $sessionStartHook = Join-Path $PSScriptRoot 'on-session-start.ps1'
+  if (Test-Path -LiteralPath $sessionStartHook -PathType Leaf) {
+    try {
+      $env:CODEX_PROJECT_DIR = $projectRoot
+      $psi = New-Object System.Diagnostics.ProcessStartInfo
+      $psi.FileName = (Get-Process -Id $PID).Path
+      $psi.Arguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $sessionStartHook + '" date-surfaces'
+      $psi.UseShellExecute = $false
+      $psi.RedirectStandardInput = $true
+      $psi.RedirectStandardOutput = $true
+      $psi.StandardOutputEncoding = New-Object System.Text.UTF8Encoding($false)
+      $proc = [System.Diagnostics.Process]::Start($psi)
+      $proc.StandardInput.Close()
+      $dateSurfacesOut = $proc.StandardOutput.ReadToEnd()
+      $proc.WaitForExit()
+      $dateSurfacesOut = $dateSurfacesOut.TrimEnd("`r", "`n")
+      if ($dateSurfacesOut) {
+        [void]$sb.AppendLine('')
+        [void]$sb.AppendLine($dateSurfacesOut)
+      }
+    } catch { }
   }
 }
 

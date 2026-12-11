@@ -44,9 +44,9 @@ fi
 # start run included, so a day whose session start came after the boundary does
 # not run them twice. Each time maps to the day it falls in: its date, one day
 # earlier when it is before the boundary. Run when the recorded time falls in an
-# earlier day than now, or does not parse (the run rewrites it). A seat with no
-# line has not passed a session start since this was installed; session start
-# makes its first run, so no line = not run here. Other seats' lines are never
+# earlier day than now, or does not parse, or this seat has no line (no file
+# included): a session that took this hook mid-session, or lost the file, has no
+# record of today's run. The run writes the line. Other seats' lines are never
 # read, so sessions sharing the workspace do not stop each other.
 #
 # The surfaces are on-session-start.sh's, run by invoking it with the argument
@@ -68,7 +68,8 @@ case "$DAY_BOUNDARY" in
 esac
 DAY_RECORD_KEY=$(printf '%s' "${LI_PLUS_AGENT_KEY:-default}" | tr '\t\r\n' '___')
 DAY_NOW=$(date +%Y-%m-%dT%H:%M 2>/dev/null)
-if RECORD_KEY="$DAY_RECORD_KEY" awk -F'\t' -v now="$DAY_NOW" -v boundary="$DAY_BOUNDARY" '
+DAY_RECORD_FILE="$PROJECT_ROOT/.claude/state/date-surfaces-last-run.txt"
+if [ ! -f "$DAY_RECORD_FILE" ] || RECORD_KEY="$DAY_RECORD_KEY" awk -F'\t' -v now="$DAY_NOW" -v boundary="$DAY_BOUNDARY" '
   function day_number(s,   y, m, d, dim) {
     if (s !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) return -1
     y = substr(s, 1, 4) + 0; m = substr(s, 6, 2) + 0; d = substr(s, 9, 2) + 0
@@ -90,13 +91,13 @@ if RECORD_KEY="$DAY_RECORD_KEY" awk -F'\t' -v now="$DAY_NOW" -v boundary="$DAY_B
   { sub(/\r$/, "") }
   NF && $1 == ENVIRON["RECORD_KEY"] { found = 1; recorded = $2 }
   END {
-    if (!found) exit 1
+    if (!found) exit 0
     today = day_of(now)
     if (today < 0) exit 1
     last = day_of(recorded)
     exit ((last < 0 || last < today) ? 0 : 1)
   }
-' "$PROJECT_ROOT/.claude/state/date-surfaces-last-run.txt" 2>/dev/null; then
+' "$DAY_RECORD_FILE" 2>/dev/null; then
   SESSION_START_HOOK="$(dirname "${BASH_SOURCE[0]}")/on-session-start.sh"
   if [ -f "$SESSION_START_HOOK" ]; then
     DATE_SURFACES_OUT=$(bash "$SESSION_START_HOOK" date-surfaces </dev/null 2>/dev/null)

@@ -298,16 +298,23 @@ class DayRunTest(DateSurfacesTestCase):
                     self.assertEqual(day_of(datetime.strptime(stamp, STAMP), DEFAULT_START), day_of(now, DEFAULT_START))
                     self.assertFalse(ran(ws.run_prompt(adapter, key="seat-x")))
 
-    def test_no_record_is_left_to_session_start(self) -> None:
-        stale = (datetime.now() - timedelta(days=2)).strftime(STAMP)
+    def test_seat_without_a_line_runs_once(self) -> None:
+        now = datetime.now()
+        self.skip_if_near(now, DEFAULT_START)
+        current = (now - timedelta(minutes=1)).strftime(STAMP)
         for adapter in ADAPTERS:
-            with self.subTest(adapter=adapter):
+            with self.subTest(adapter=adapter, record="no file"):
                 ws = self.new_workspace()
-                self.assertFalse(ran(ws.run_prompt(adapter)), "no record file")
-                self.assertFalse(ws.record_file(adapter).exists())
-                ws.write_record(adapter, f"someone-else\t{stale}\n")
-                self.assertFalse(ran(ws.run_prompt(adapter)), "no line for this seat")
-                self.assertEqual(ws.record_lines(adapter), {"someone-else": stale})
+                self.assertTrue(ran(ws.run_prompt(adapter)))
+                self.assertEqual(set(ws.record_lines(adapter)), {"default"})
+                self.assertFalse(ran(ws.run_prompt(adapter)), "second turn of the same day")
+            with self.subTest(adapter=adapter, record="another seat's line only"):
+                ws = self.new_workspace()
+                ws.write_record(adapter, f"someone-else\t{current}\n")
+                self.assertTrue(ran(ws.run_prompt(adapter)))
+                lines = ws.record_lines(adapter)
+                self.assertEqual(lines["someone-else"], current)
+                self.assertEqual(set(lines), {"someone-else", "default"})
 
 
 class BoundaryValueTest(DateSurfacesTestCase):

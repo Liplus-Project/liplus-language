@@ -57,7 +57,7 @@ fi
 # --- Date-driven surfaces, first turn of the day (#2325) ---
 # Mirrors the claude port, which holds the rationale: same boundary key and
 # default, same judgment over this seat's line in
-# .codex/state/date-surfaces-last-run.txt (no line = not run here), same
+# .codex/state/date-surfaces-last-run.txt (no line = run here), same
 # unrecognized-value line. The surfaces are on-session-start.sh's, invoked with
 # the argument `date-surfaces`; it prints them as plain text, appended here
 # inside this hook's own envelope. CODEX_PROJECT_DIR carries the root this hook
@@ -76,7 +76,8 @@ case "$DAY_BOUNDARY" in
 esac
 DAY_RECORD_KEY=$(printf '%s' "${LI_PLUS_AGENT_KEY:-default}" | tr '\t\r\n' '___')
 DAY_NOW=$(date +%Y-%m-%dT%H:%M 2>/dev/null)
-if RECORD_KEY="$DAY_RECORD_KEY" awk -F'\t' -v now="$DAY_NOW" -v boundary="$DAY_BOUNDARY" '
+DAY_RECORD_FILE="$PROJECT_ROOT/.codex/state/date-surfaces-last-run.txt"
+if [ ! -f "$DAY_RECORD_FILE" ] || RECORD_KEY="$DAY_RECORD_KEY" awk -F'\t' -v now="$DAY_NOW" -v boundary="$DAY_BOUNDARY" '
   function day_number(s,   y, m, d, dim) {
     if (s !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) return -1
     y = substr(s, 1, 4) + 0; m = substr(s, 6, 2) + 0; d = substr(s, 9, 2) + 0
@@ -98,13 +99,13 @@ if RECORD_KEY="$DAY_RECORD_KEY" awk -F'\t' -v now="$DAY_NOW" -v boundary="$DAY_B
   { sub(/\r$/, "") }
   NF && $1 == ENVIRON["RECORD_KEY"] { found = 1; recorded = $2 }
   END {
-    if (!found) exit 1
+    if (!found) exit 0
     today = day_of(now)
     if (today < 0) exit 1
     last = day_of(recorded)
     exit ((last < 0 || last < today) ? 0 : 1)
   }
-' "$PROJECT_ROOT/.codex/state/date-surfaces-last-run.txt" 2>/dev/null; then
+' "$DAY_RECORD_FILE" 2>/dev/null; then
   SESSION_START_HOOK="$(dirname "${BASH_SOURCE[0]}")/on-session-start.sh"
   if [ -f "$SESSION_START_HOOK" ]; then
     DATE_SURFACES_OUT=$(CODEX_PROJECT_DIR="$PROJECT_ROOT" bash "$SESSION_START_HOOK" date-surfaces </dev/null 2>/dev/null)

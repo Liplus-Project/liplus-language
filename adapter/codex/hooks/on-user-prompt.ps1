@@ -74,7 +74,7 @@ if (Test-Path -LiteralPath $updateStateFile) {
 # --- Date-driven surfaces, first turn of the day (#2325) ---
 # Mirrors the claude port, which holds the rationale: same boundary key and
 # default, same judgment over this seat's line in
-# .codex/state/date-surfaces-last-run.txt (no line = not run here), same
+# .codex/state/date-surfaces-last-run.txt (no line = run here), same
 # unrecognized-value line. A time maps to its day through AddMinutes(-boundary),
 # the date the awk ports reach by subtracting one day before the boundary;
 # ParseExact with the invariant culture rejects what their day_number() rejects.
@@ -102,7 +102,7 @@ if (-not $dayBoundary) {
 $dayStart = [int]$dayBoundary.Substring(0, 2) * 60 + [int]$dayBoundary.Substring(3, 2)
 $dayKey = $(if ($env:LI_PLUS_AGENT_KEY) { $env:LI_PLUS_AGENT_KEY } else { 'default' }) -creplace "[`t`r`n]", '_'
 $dayRecordFile = Join-Path $projectRoot '.codex/state/date-surfaces-last-run.txt'
-$dayDue = $false
+$dayDue = $true
 if (Test-Path -LiteralPath $dayRecordFile -PathType Leaf) {
   try {
     $dayRecorded = $null
@@ -113,7 +113,9 @@ if (Test-Path -LiteralPath $dayRecordFile -PathType Leaf) {
       $dayFields = $dayLine -csplit "`t"
       if ($dayFields[0] -ceq $dayKey) { $dayRecorded = $(if ($dayFields.Count -gt 1) { $dayFields[1] } else { '' }) }
     }
-    if ($null -ne $dayRecorded) {
+    if ($null -eq $dayRecorded) {
+      $dayDue = $true
+    } else {
       $dayCulture = [System.Globalization.CultureInfo]::InvariantCulture
       $dayNow = Get-Date
       $dayToday = $dayNow.AddMinutes(-$dayStart).Date

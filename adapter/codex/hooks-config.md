@@ -63,9 +63,10 @@ The style handler installer is `scripts/install_codex_output_style.py --source
 `--apply` saves). It preserves other groups/events/product handlers, tracks
 helper/registration ownership, makes byte backups, guards concurrent changes and
 rolls back failed writes. It refuses concurrent TOML/JSON hook placement. When
-rendering the full template, retain unrelated existing handlers rather than
-discarding them with a whole-file overwrite. The existing Li+ rules handler keeps
-its own context limit; the new full-delivery setting is handler-local.
+rendering the full template, retain unrelated existing handlers. On install and
+update, set `additionalContextLimit` to the integer `0` on the Li+ rules command
+itself, including when its previous registration omitted the field. Update that
+entry in place. The style installer alone leaves the rules registration untouched.
 
 - If `{workspace_root}/.codex/hooks.json` does **not exist**: create it from the
   literal JSON below.
@@ -119,6 +120,7 @@ Target: `{workspace_root}/.codex/hooks.json`
             "command": "bash \"{WORKSPACE_ROOT}/.codex/hooks/on-session-start.sh\"",
             "commandWindows": "powershell -NoProfile -ExecutionPolicy Bypass -File \"{WORKSPACE_ROOT}/.codex/hooks/on-session-start.ps1\"",
             "timeout": 60,
+            "additionalContextLimit": 0,
             "statusMessage": "Li+ cold-start + rules injection"
           },
           {
@@ -168,7 +170,7 @@ Target: `{workspace_root}/.codex/hooks.json`
 - The independent output-style command requires Python >=3.11 (`tomllib`). Install
   `scripts/codex_output_style.py` byte-faithfully as `.codex/hooks/codex-output-style.py`.
   Its root argument must match the canonical project root derived from its own
-  installed location. The rules handler keeps its existing context limit and body.
+  installed location.
   The style handler has `additionalContextLimit: 0`; the helper caps its UTF-8 JSON
   output at 128 KiB. Do not register a second persona handler on the same matcher.
   A changed helper body requires native GUI hook trust again. Never bypass trust
@@ -200,6 +202,7 @@ matcher = "startup|resume|clear|compact"
   command = 'bash "{WORKSPACE_ROOT}/.codex/hooks/on-session-start.sh"'
   commandWindows = 'powershell -NoProfile -ExecutionPolicy Bypass -File "{WORKSPACE_ROOT}/.codex/hooks/on-session-start.ps1"'
   timeout = 60
+  additionalContextLimit = 0
   statusMessage = "Li+ cold-start + rules injection"
 
   [[hooks.SessionStart.hooks]]
@@ -303,8 +306,16 @@ tag-tracking anchor. Bootstrap's tag-mismatch check reads this line.
    emit the JSON envelope.
 2. **No always-on rules folder.** Claude auto-loads `.claude/rules/**` (survives
    compaction). Codex has no equivalent, so SessionStart injects the rule bodies.
-   The injection runs on every matcher (startup + resume/clear/compact), `compact`
-   included.
+   The injection runs on every matcher (startup + resume/clear/compact). Use a
+   Codex build supporting [command hook `additionalContextLimit`](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/core/config.schema.json).
+   Set it to `0` on the rules handler to disable the default 2,500-token spill
+   to disk. After confirming native hook trust, verify both startup and resume
+   on a real device. For each entry, compare that run's full rules output with
+   the first model input. Make the first request a case that triggers a rule
+   from the middle of that output, without supplying the rule or the expected
+   answer. Use a different case on resume. Record the rule, case and observed
+   decision in the issue and check the decision against the rule separately
+   from delivery.
 3. **GUI trust gate.** See the One-time GUI trust section above. No Claude analog.
 4. **32 KiB AGENTS.md cap** (`project_doc_max_bytes`). The root AGENTS.md holds
    only the minimal always-present core (identity / startup contract);

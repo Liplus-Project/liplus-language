@@ -309,8 +309,13 @@ tag-tracking anchor. Bootstrap's tag-mismatch check reads this line.
    The injection runs on every matcher (startup + resume/clear/compact). Use a
    Codex build supporting [command hook `additionalContextLimit`](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/core/config.schema.json).
    Set it to `0` on the rules handler to disable the default 2,500-token spill
-   to disk. After confirming native hook trust, check the full rules in model
-   input on startup and resume, including a rule from the middle of the output.
+   to disk. After confirming native hook trust, verify both startup and resume
+   on a real device. For each entry, compare that run's full rules output with
+   the first model input. Make the first request a case that triggers a rule
+   from the middle of that output, without supplying the rule or the expected
+   answer. Use a different case on resume. Record the rule, case and observed
+   decision in the issue and check the decision against the rule separately
+   from delivery.
 3. **GUI trust gate.** See the One-time GUI trust section above. No Claude analog.
 4. **32 KiB AGENTS.md cap** (`project_doc_max_bytes`). The root AGENTS.md holds
    only the minimal always-present core (identity / startup contract);

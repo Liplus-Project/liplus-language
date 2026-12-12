@@ -577,11 +577,13 @@ is expressed via the skill-name prefix convention (e.g. `evolution-judgment-lear
     `.codex/hooks/codex-output-style.py`, byte-faithfully, on first install and
     whenever helper content differs. Never use the native model-instructions
     replacement setting or an `@path` inline include to deliver this artifact.
-- The independent output-style SessionStart handler in hooks-config.md uses
-  `additionalContextLimit: 0` on startup/resume/clear/compact; retain the existing
-  rules handler/context limit and other product/event handlers. The helper bounds
-  full UTF-8 output to 128 KiB. Native GUI trust is required again after its body
-  changes; no bypass or hash editing. Resolve metadata is not proof of hook trust.
+- On install and update, verify the rendered SessionStart rules command and the
+  independent output-style command each have integer `additionalContextLimit: 0`
+  on startup/resume/clear/compact. Update an older Li+ rules entry in place,
+  including when the field is absent. Preserve unrelated handlers. The style
+  installer alone does not update the rules entry. The style helper bounds its
+  UTF-8 output to 128 KiB. Recheck native GUI trust after registration or body
+  changes. Never bypass trust or edit hashes. Resolve metadata is not proof of trust.
 - BYTE-FAITHFUL .ps1 copy (CRITICAL): the `.ps1` files are UTF-8 WITH BOM
   (first three bytes EF BB BF). Windows PowerShell 5.1 — the interpreter the
   `commandWindows` line invokes — misparses BOM-less non-ASCII `.ps1`. Copy the

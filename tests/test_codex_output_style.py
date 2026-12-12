@@ -351,6 +351,15 @@ class InstallationFixture(BaseStyleFixture):
         json_config = json.loads(re.search(r"```json\n(.*?)\n```", document, re.S)[1])
         toml_config = tomllib.loads(re.search(r"```toml\n(.*?)\n```", document, re.S)[1])
         self.assertEqual(json_config, toml_config)
+        for config in (json_config, toml_config):
+            group, = config["hooks"]["SessionStart"]
+            self.assertEqual(group["matcher"], "startup|resume|clear|compact")
+            rules, = (handler for handler in group["hooks"]
+                      if "on-session-start.sh" in handler["command"])
+            self.assertEqual(rules["type"], "command")
+            self.assertIn("on-session-start.ps1", rules["commandWindows"])
+            self.assertIs(type(rules["additionalContextLimit"]), int)
+            self.assertEqual(rules["additionalContextLimit"], 0)
 
 
 if __name__ == "__main__":

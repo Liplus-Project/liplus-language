@@ -98,8 +98,9 @@ python <installed-helper> hook --root <project-root>
 
 Hook mode reads normal SessionStart JSON stdin (cwd, source, hook_event_name).
 Only startup/resume/clear/compact sources are accepted. Its independent handler
-uses `additionalContextLimit: 0` and timeout 30; the existing rules handler limit
-and other event/product handlers remain unchanged. Success returns
+uses `additionalContextLimit: 0` and timeout 30. The style installer leaves other
+handlers untouched. The rules command has its own registration in
+`adapter/codex/hooks-config.md`. Success returns
 `hookSpecificOutput.hookEventName: SessionStart` and `additionalContext` equal to
 the full selected body; disabled/legacy context is empty. Failure returns
 `"continue": false`, a secret-free stopReason and exit 0 without partial context.

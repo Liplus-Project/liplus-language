@@ -32,6 +32,7 @@ Li+ の規則と手順を、対応するホスト（Claude Code と Codex）の�
 
 - **R-1** — 新しいセッションで、rules がすべて文脈にあり、skills が説明の場面で読み込まれる。入口ファイルの Li+ の区画に、常に読み込まれる面の写しが無い。
 - **R-2** — 圧縮・再開・クリア・分岐のあとの各入口で、rules が文脈にある。入れ直すものが欠けている環境では、一部だけが入ることがなく、更新が要ると示される。
+  - R-1・R-2 共通で、初回の判断前に規則の全文がモデル入力に届く。Codex の新規起動と再開では、フックの出力とモデル入力を照合し、中央の規則も省略されず、該当する判断で適用できることを確認する。
 - **R-3** — 入口ファイルにキャラクターの定義も参照も無い。新しく入れた環境の既定は 1 人で、無効にした環境や利用者が自分の定義を持つ環境は、更新のあともそのままである。定義の読み込みに失敗したセッションに、部分的な本文が届かない。
   - 失敗時: 読み込みに失敗したら、理由（秘密を含まない）を示して止め、旧来の置き場所へ戻らない。
 - **R-4** — 設定済みのワークスペースでは、すべての入口で 2 つの言語の値がセッションに届く。未設定の値は未設定と示される。開始時に一度尋ねたあと、同じセッションで尋ね直さない。
@@ -76,6 +77,7 @@ CI は `.github/workflows/liplus-ci.yml`（Liplus Governance CI）で、テス�
 
 - **R-1** — `tests/test_skill_description_limit.py` 「test_every_skill_declares_a_description」、`tests/test_skill_reference_resolution.py` 「test_every_referenced_skill_exists」「test_every_rules_path_reference_resolves」。skills の説明と参照先の存在を検査するもので、ホストが実際に読み込むかは観測しない。
 - **R-2** — `tests/test_codex_installed_rules_hook.py` 「test_both_ports_all_matchers_read_installed_rules_and_omit_character」「test_missing_anchor_requests_installation_without_stale_fallback」「test_missing_recorded_non_anchor_rule_stops_injection_on_all_matchers」。Codex だけを検査し、Claude Code で圧縮のあとに rules が残るかは観測しない。
+  - R-1・R-2 共通で、`tests/test_codex_output_style.py` 「test_json_toml_registration_parity」が両登録形式の規則用コマンドと省略設定を検査する。モデル入力への到達と規則の適用は実機で確認する。
 - **R-3** — `tests/test_agent_sentinel_contract.py` 「test_no_agent_source_embeds_a_character_instance_literal」、`tests/test_codex_character_migration.py` 「test_fresh_default_is_lay_only」「test_explicit_native_character_and_opt_out_win」「test_updated_adapter_has_no_literal_or_configuration_pointer」、`tests/test_codex_output_style.py` 「test_legacy_default_disable_override_and_no_double_body」「test_default_missing_and_invalid_types_fail_without_inline_fallback」「test_resolve_is_one_line_body_free_and_hook_errors_are_secret_free」。
 - **R-4** — `tests/test_on_session_start_language_contract.py` 「test_resolved_values_reach_the_session_context」「test_unresolved_values_still_emit_the_block」「test_every_session_entry_point_carries_the_values」。一度だけ尋ねて書き戻すことは未。
 - **R-5** — `tests/test_update_status_rearm.py` 「test_needed_records_target_and_sentinel」「test_lagging_sentinel_is_reemitted」「test_sentinel_caught_up_is_silent」、`tests/test_on_session_start_resume_dedup.py` 「test_repeated_resume_output_is_not_byte_identical」、`tests/test_config_value_parity.py` 「test_unknown_value_is_named_on_every_port」。前提コマンドの欠落の案内は未。

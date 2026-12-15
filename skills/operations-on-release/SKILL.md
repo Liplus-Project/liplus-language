@@ -8,19 +8,20 @@ layer: L4-operations
 
 # Canonical Release Creation Command (AI)
 
+Release create = start the repository's verified publish workflow, then wait on its run in the foreground:
+
 ```
-gh release create {tag} \
-  --target main \
-  --title {version} \
-  --generate-notes \
-  --latest=true
+gh workflow run {publish workflow} -R {owner}/{repo} -f {input}={value} ...
+gh run watch {run id} -R {owner}/{repo} --exit-status
 ```
 
-Release body = the generated notes. Do not pass an empty body via `--notes ""`.
+Inputs = the ones the workflow declares: the tag, the passing result comment (URL or id), and the title or summary where it asks for one. Li+ language: `{publish workflow}` = `liplus-release.yml`, inputs `tag`, `title` = {version}, `record`. What the workflow must check before it publishes = `rules/operations/main-agent-procedures.md` Pre-publish real-device check; it publishes the release as Latest. Run failed = nothing was published; report the reason to human. Do not run `gh release create` directly, and do not pass `--target main`.
+
+Release body = the generated notes. Do not publish an empty body.
 
 Precondition = the pre-publish real-device check (`rules/operations/main-agent-procedures.md` Pre-publish real-device check) has passed on the artifact this release distributes.
 
-`--latest` is never omitted, on create or on any `gh release edit` (a notes or title edit included): `--latest=true` on the release that is Latest, `--latest=false` on any other.
+`--latest` is never omitted on any `gh release edit` (a notes or title edit included): `--latest=true` on the release that is Latest, `--latest=false` on any other.
 
 </canonical-release-creation-command-ai>
 
@@ -39,7 +40,7 @@ Base the version on the most recent release, prereleases included (`gh release l
 Tag format and release title follow the project's convention: read it from the project's docs/ or CI/CD config before creating the release.
 Default (Li+ language): tag = CD-created build-YYYY-MM-DD.N, title = "{version}" (e.g. "v1.9.0").
 npm package projects: tag = v{semver}, title = "v{semver}".
-Project with a CD workflow that creates tags: use the existing CD-created tag; do not create a new tag.
+Project with a CD workflow that creates tags: use the existing CD-created tag that points at the candidate commit; do not create a new tag.
 Project using npm version: the tag is the one the npm version command creates.
 
 </release-tag-and-title-rule>
@@ -66,7 +67,7 @@ CD check:
 
 ## Release create
 
-Execute the canonical `gh release create` command above with resolved {tag} and {version}.
+Execute the canonical release creation above with resolved {tag}, {version} and the passing result comment.
 
 </release-create>
 

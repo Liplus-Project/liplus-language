@@ -215,7 +215,7 @@ def main(argv: list[str]) -> int:
         else:
             release(run_gh, repo, work_dir, os.environ.get("TAG", ""), os.environ.get("TITLE", ""), os.environ.get("ACCEPTANCE_RECORD", ""))
     except Exception as error:  # noqa: BLE001 - every stop names its reason
-        print(f"release stopped, nothing published: {error}", file=sys.stderr)
+        print(f"release stopped: {error}", file=sys.stderr)
         return 1
     return 0
 

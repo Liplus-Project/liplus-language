@@ -1,0 +1,49 @@
+name: Release - verified publish
+
+# Started by hand (gh workflow run) after the human go-sign on release create.
+# Builds nothing: publishes the CD build tag the acceptance check passed on, with
+# the Li+config.md whose SHA-256 the acceptance result comment records.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: CD-created build tag (build-YYYY-MM-DD.N) the acceptance check ran on
+        required: true
+      title:
+        description: Release title (vMAJOR.MINOR.PATCH)
+        required: true
+      record:
+        description: Acceptance result comment (URL or id)
+        required: true
+
+permissions:
+  contents: write
+  issues: read
+
+concurrency:
+  group: liplus-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Verify and publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          TITLE: ${{ inputs.title }}
+          ACCEPTANCE_RECORD: ${{ inputs.record }}
+        run: python3 scripts/release_verified.py
+
+      - name: Delete the draft a stopped run left
+        if: failure() || cancelled()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/release_verified.py cleanup

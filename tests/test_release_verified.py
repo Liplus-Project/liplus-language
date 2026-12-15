@@ -134,6 +134,11 @@ class ReleaseVerifiedTest(unittest.TestCase):
     def test_a_record_by_a_non_member_publishes_nothing(self):
         self.assert_stops_before_publish(FakeGh(author="NONE"), "not written by a member")
 
+    def test_a_record_by_a_collaborator_publishes(self):
+        gh = FakeGh(author="COLLABORATOR")
+        self.run_release(gh)
+        self.assertEqual(gh.steps(), ["draft", "attach", "publish"])
+
     def test_a_record_line_missing_or_doubled_or_not_passed_publishes_nothing(self):
         for body, reason in (
             ("commit: " + COMMIT + "\nverdict: passed\n", "Li\\+config.md"),

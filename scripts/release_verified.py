@@ -167,8 +167,8 @@ def release(gh: Gh, repo: str, work_dir: Path, tag: str, title: str, record: str
     try:
         url = f"https://uploads.github.com/repos/{repo}/releases/{created['id']}/assets?name={quote(CONFIG)}"
         asset = _json(gh, "api", "--method", "POST", "-H", "Content-Type: application/octet-stream", url, "--input", str(asset_path))
-        if asset.get("digest") and asset["digest"] != f"sha256:{rec['config_sha256']}":
-            fail(f"the attached {CONFIG} has digest {asset['digest']}, expected sha256:{rec['config_sha256']}")
+        if asset.get("digest") != f"sha256:{rec['config_sha256']}":
+            fail(f"the attached {CONFIG} has digest {asset.get('digest')}, expected sha256:{rec['config_sha256']}")
         log(f"attached {CONFIG}")
         published = _json(gh, "api", "--method", "PATCH", f"repos/{repo}/releases/{created['id']}", "-F", "draft=false", "-f", "make_latest=true")
         if published.get("draft") is not False:

@@ -69,7 +69,7 @@ class FakeGh:
             self.drafts["1"] = True
             return out({"id": 1})
         if path.startswith("https://uploads.github.com/"):
-            return out({"digest": self.upload_digest or f"sha256:{CONFIG_SHA}"})
+            return out({} if self.upload_digest == "" else {"digest": self.upload_digest or f"sha256:{CONFIG_SHA}"})
         if path == f"repos/{REPO}/releases/1":
             if "PATCH" in args:
                 self.drafts["1"] = False
@@ -146,6 +146,11 @@ class ReleaseVerifiedTest(unittest.TestCase):
     def test_an_attachment_with_another_digest_deletes_the_draft(self):
         gh = FakeGh(upload_digest="sha256:" + "0" * 64)
         self.assert_stops_before_publish(gh, "digest")
+        self.assertEqual(gh.steps(), ["draft", "attach", "delete"])
+
+    def test_an_attachment_without_a_digest_deletes_the_draft(self):
+        gh = FakeGh(upload_digest="")
+        self.assert_stops_before_publish(gh, "digest None")
         self.assertEqual(gh.steps(), ["draft", "attach", "delete"])
 
 

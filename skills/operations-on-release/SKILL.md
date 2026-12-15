@@ -15,7 +15,7 @@ gh workflow run {publish workflow} -R {owner}/{repo} -f {input}={value} ...
 gh run watch {run id} -R {owner}/{repo} --exit-status
 ```
 
-Inputs = the ones the workflow declares: the tag, the passing result comment (URL or id), and the title or summary where it asks for one. Li+ language: `{publish workflow}` = `liplus-release.yml`, inputs `tag`, `title` = {version}, `record`. What the workflow must check before it publishes = `rules/operations/main-agent-procedures.md` Pre-publish real-device check; it publishes the release as Latest. Run failed = nothing was published; report the reason to human. Do not run `gh release create` directly, and do not pass `--target main`.
+Inputs = the ones the workflow declares, the passing result comment (URL or id) among them. Li+ language: `{publish workflow}` = `liplus-release.yml`, inputs `tag`, `title` = {version}, `record`. What the workflow must check before it publishes = `rules/operations/main-agent-procedures.md` Pre-publish real-device check; it publishes the release as Latest. Run failed = nothing was published; report the reason to human. Do not run `gh release create` directly, and do not pass `--target main`.
 
 Release body = the generated notes. Do not publish an empty body.
 

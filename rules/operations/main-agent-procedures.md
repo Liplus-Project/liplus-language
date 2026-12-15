@@ -448,7 +448,7 @@ Before release create, check on a real device the same artifact the release will
 - built artifact (installer, package, container image) = CI builds it from the candidate commit; run that build on the real device.
 - service published by CD (MCP server, webhook receiver) = run the candidate commit, confirm the connection and a representative operation.
 
-What the release distributes is what was checked, held by the publish path:
+Publish path:
 - Nothing is rebuilt at publish. An artifact is taken from where the check took it (the candidate commit's CI artifact, the file at that commit).
 - The publish path is one workflow the agent starts. It reads the candidate commit and each artifact's identifier from the passing result comment (Acceptance issue below), never from its inputs. It confirms the comment sits on this repository's `acceptance` issue, was written by a member, and is for the current candidate, and matches every identifier against what it is about to publish. One that does not match, is missing or cannot be found -> it publishes nothing and deletes any draft it made.
 - The tag is the candidate commit: created on it at publish, or, where CD created the tag, confirmed to point at it. Never fixed to `main`.

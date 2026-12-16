@@ -1,6 +1,6 @@
 ---
 name: operations-on-release-state
-description: Invoke when a release state flag (prerelease or latest) is about to be set or changed on a GitHub release / a Latest flip on an existing release is being executed after its human go-sign / a prerelease is about to be promoted to stable / several existing releases need their state normalized in bulk / subagent capability is unavailable and the parent is executing operations directly. Provides the release state rule and the Latest flip procedure.
+description: Invoke when a release state flag (prerelease or latest) is about to be changed on an existing GitHub release / a Latest flip on an existing release is being executed after its human go-sign / an existing prerelease is about to be promoted to stable / several existing releases need their state normalized in bulk / subagent capability is unavailable and the parent is executing operations directly. Provides the release state rule and the Latest flip procedure.
 layer: L4-operations
 ---
 
@@ -11,7 +11,7 @@ layer: L4-operations
 Independent axis from version type. Version type criteria (patch / minor / major) live in `rules/operations/release-version-rule.md` (always-on) and are not restated here.
 
 default = latest=true, prerelease=false. A release is created as Latest once the real-device check of the artifact it distributes has passed (`skills/operations-on-release/SKILL.md` Canonical Release Creation Command, `rules/operations/main-agent-procedures.md` Pre-publish real-device check), for any version type.
-prerelease = AI option. Apply only when an explicit test period is wanted, created with `--prerelease --latest=false`. Tag name is final-form; do not append alpha.N / rc.N / -pre suffix. Promotion = strip flag (`gh release edit {tag} --prerelease=false --latest=false`), keep the same tag.
+prerelease = not created. A prerelease that already exists is kept, not deleted. Promotion of one = strip flag (`gh release edit {tag} --prerelease=false --latest=false`), keep the same tag.
 latest on an existing release = human-only. Moving Latest to a release other than the one being created is a Latest flip: `gh release edit {tag} --latest=true`.
 Every `gh release edit` passes `--latest` explicitly (`skills/operations-on-release/SKILL.md` Canonical Release Creation Command).
 

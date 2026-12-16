@@ -11,7 +11,7 @@ layer: L4-operations
 Independent axis from version type. Version type criteria (patch / minor / major) live in `rules/operations/release-version-rule.md` (always-on) and are not restated here.
 
 default = latest=true, prerelease=false. A release is created as Latest once the real-device check of the artifact it distributes has passed (`skills/operations-on-release/SKILL.md` Canonical Release Creation Command, `rules/operations/main-agent-procedures.md` Pre-publish real-device check), for any version type.
-prerelease = not created. A new release comes only from the verified publish workflow, as Latest (`skills/operations-on-release/SKILL.md` Canonical Release Creation Command). A prerelease that already exists is kept, not deleted. Promotion of one = strip flag (`gh release edit {tag} --prerelease=false --latest=false`), keep the same tag; moving Latest to it is a Latest flip (below).
+prerelease = not created. A prerelease that already exists is kept, not deleted. Promotion of one = strip flag (`gh release edit {tag} --prerelease=false --latest=false`), keep the same tag; moving Latest to it is a Latest flip (below).
 latest on an existing release = human-only. Moving Latest to a release other than the one being created is a Latest flip: `gh release edit {tag} --latest=true`.
 Every `gh release edit` passes `--latest` explicitly (`skills/operations-on-release/SKILL.md` Canonical Release Creation Command).
 

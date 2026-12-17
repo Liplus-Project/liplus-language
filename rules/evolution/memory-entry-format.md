@@ -12,7 +12,7 @@ layer: L2-evolution
 
 ## Scope
 
-Agent-native memory (the memory each host provides to the agent) belongs to the seat. What it holds, its format, when it may be written and its upkeep follow the host's own rules. Li+ does not govern them, and assumes no autonomous write to it.
+Agent-native memory (the memory each host provides to the agent) belongs to the seat. What it holds, its format, when it may be written and its upkeep follow the host's own rules. Li+ does not govern them, except that what Destinations below sends elsewhere goes there instead, and assumes no autonomous write to it.
 
 What Li+ keeps is the self-improvement records only:
 - self-evaluation log (cap = 25 entries, oldest-first deletion → `skills/evolution-self-eval/SKILL.md`)
@@ -33,7 +33,8 @@ Before writing something that should outlive the session, decide where it goes:
 - **Li+ canonical rules (`rules/` / `skills/`)** = what every seat needs. A seat's memory entry or seat skill that every seat needs is raised through `rules/evolution/promotion-judgment.md`.
 - **`docs/`** = project-level judgment / specification
 - **issue judgment comment (`rules/task/task.md` Task Issue Rules)** = settled judgment
-- **memo store (`rules/operations/main-agent-procedures.md` Memo store)** = know-how on this machine that works for every seat, and memos
+- **NTL ticket, where NTL is set up** = know-how on this machine that works for every seat. Where NTL is not set up, that know-how stays in the seat's native memory, never a GitHub issue (`rules/operations/main-agent-procedures.md` Memo store).
+- **memo store (`rules/operations/main-agent-procedures.md` Memo store)** = memos
 - **the seat's native memory** = what only this seat needs: its preferences and work notes, under the host's rules
 - **deletion** = withdrawn / obsolete / already promoted into Li+
 

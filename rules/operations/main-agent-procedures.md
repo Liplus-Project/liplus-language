@@ -160,13 +160,13 @@ The store is the one the environment has:
 - Neither NTL nor a GitHub repository -> no store for a project memo. The seat's native memory takes it where the host lets the agent write there; otherwise it is not kept.
 
 Where a note goes, by who needs it:
-- know-how on this machine that works for every seat -> NTL
+- know-how on this machine that works for every seat -> the store above: a ticket where NTL is set up
 - a preference or work note only this seat needs -> the seat's native memory (`rules/evolution/memory-entry-format.md` Scope), never a GitHub issue
 - a settled judgment -> an issue comment (`rules/task/task.md` Task Issue Rules)
 
-NTL's judgment tools (`write_judgment` / `search_judgments` / `traverse_judgments`) are not used: a settled judgment has one place, the issue comment.
+NTL's judgment tools (`write_judgment` / `search_judgments` / `traverse_judgments`) are not used.
 
-NTL set up but not answering counts as set up for every line above: do not write the memo to a GitHub issue instead. The seat's native memory holds it where the host lets the agent write there, and the first memo write that finds NTL answering writes the held memos to tickets and deletes them from that memory.
+NTL set up but not answering counts as set up for every line above: do not write the memo to a GitHub issue instead. The seat's native memory holds it, with the `review_by` line its ticket would carry, where the host lets the agent write there, and the first memo write that finds NTL answering writes the held memos to tickets and deletes them from that memory.
 
 Memo issues already filed stay where they are. Both stores are surfaced at cold-start (`rules/evolution/cold-start-synthesis.md` Memo Expiry Surface) and reviewed under Memo review below.
 

@@ -112,8 +112,7 @@ Subagent_Delegation:
   Implementation may run in parallel if files do not overlap, but commits on the shared parent branch must be serialized (no worktree needed, but commit ordering required).
 
 Memory_Write_Autonomy:
-  Native memory (Claude Code auto-memory: feedback_*.md, project_*.md, user_*.md, reference_*.md — one memory per file) belongs to the seat and follows the host's memory rules (`rules/evolution/memory-entry-format.md` Scope).
-  Writes to it are AI-autonomous decisions: when the auto-memory system-prompt criteria are satisfied, write immediately — no permission ask.
+  Native memory (Claude Code auto-memory: feedback_*.md, project_*.md, user_*.md, reference_*.md — one memory per file) belongs to the seat and follows the host's own rules on when it may be written (`rules/evolution/memory-entry-format.md` Scope). Li+ assumes no autonomous write to it.
   Writes to the self-improvement records (same Scope) are AI-autonomous decisions — no permission ask.
 
   Destination check:

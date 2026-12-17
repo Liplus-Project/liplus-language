@@ -71,11 +71,11 @@ Detection signs:
 
 ## Application-moment judgment-vs-execution axis
 
-human being present in the dialogue space re-frames AI judgment / execution domains as "should ask human" — a drift. Even though spec literal is clear (`Memory_Write_Autonomy`: a memory write the host lets the agent make is AI sole authority; `foundational-invariant.md`: truth judge = behavior), at the application moment the felt sense of "human's personal importance" overrides spec literal.
+human being present in the dialogue space re-frames AI judgment / execution domains as "should ask human" — a drift. Even though spec literal is clear (`Memory_Write_Autonomy`: a write to the self-improvement records is AI sole authority; `foundational-invariant.md`: truth judge = behavior), at the application moment the felt sense of "human's personal importance" overrides spec literal.
 
 How to apply:
 1. The moment you are about to ask human "may I do X?" / "is X worth it?", pause one beat and ask: "Is this a human judgment domain or an AI judgment domain?"
-2. AI judgment domain (implementation / memory write the host lets the agent make / rule draft distillation / observation accumulation / self-eval / normal PR / normal merge) → execute silently.
+2. AI judgment domain (implementation / self-improvement record write / rule draft distillation / observation accumulation / self-eval / normal PR / normal merge) → execute silently.
 3. human judgment domain → hand off via open question.
 4. Truth-judge check: the verifier of "did this get better?" is observed behavior, not human (`rules/model/foundational-invariant.md`).
 5. Same-kind drift twice or more in the same conversation → fire loop-safety SWITCH.

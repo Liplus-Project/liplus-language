@@ -8,7 +8,7 @@ The contract is `rules/evolution/cold-start-synthesis.md` First Turn Of The Day
 Surfacing; the hook side, with the record file, its line shape and the
 `LI_PLUS_DAY_BOUNDARY` default, is `docs/requirements/adapter.md` R-6.
 
-What is observed: whether a turn ran the four date-driven surfaces, read off the
+What is observed: whether a turn ran the three date-driven surfaces, read off the
 presence of the self-evolution observation section for a fixture entry that is
 due, and what the record file holds afterwards. Which items a run lists is the
 session-start suites' subject (`test_on_session_start_*_surface.py`); here only

@@ -246,7 +246,7 @@ flowchart TD
     R["内省・レビュー<br/>実装 → ブレーキを通過"]
     IM["改善<br/>merge → リリース実行"]
     RO["再観測<br/>merge 後の観察（5分／2週間）"]
-    MEM["memory（transient）<br/>自己評価 log / merge 後観察<br/>永続情報は保持せず docs・wiki・rules へ昇格"]
+    MEM["自己改善の記録<br/>自己評価 log / merge 後観察<br/>Li+ が借りるのはこの 2 つだけ"]
     TLY["tally（transient・ホスト単位で 1 ファイル）<br/>memory の外。アダプタが解決する"]
 
     O --> E --> D --> R --> IM --> RO
@@ -274,7 +274,7 @@ flowchart TD
     class H human;
 ```
 
-memory と tally はどちらも transient 専用であり、床 (noise floor) を越えた観測だけが蒸留→改善を経て docs / wiki / rules へ昇格する (`rules/evolution/promotion-judgment.md` / `rules/evolution/memory-entry-format.md`)。図の brake と人間ゲートの literal は同節「ループ起動者」項および `rules/evolution/initiator-autonomy.md` を正本とする。
+Li+ が memory から借りるのは自己改善の記録だけで、席の素のメモリーは各ホストの決まりに従う席の持ち物である (#2346)。自己改善の記録と tally のうち、床 (noise floor) を越えた観測だけが蒸留→改善を経て docs / wiki / rules へ昇格する (`rules/evolution/promotion-judgment.md` / `rules/evolution/memory-entry-format.md`)。図の brake と人間ゲートの literal は同節「ループ起動者」項および `rules/evolution/initiator-autonomy.md` を正本とする。
 
 ### substrate 層は保留
 

@@ -139,7 +139,7 @@ webhook 通知がセッションへ届く方法を指定します。`mcp__github
 
 ### LI_PLUS_DAY_BOUNDARY
 
-期日のある項目（memo の `review_by`、観察エントリの `next_check`、promotion tally の期限、memory 整理の期限）を、開いたまま日をまたぐセッションでも 1 日 1 回出すときの、日の区切りの時刻です。ローカル時刻の 24 時間表記 `HH:MM` で指定します。
+期日のある項目（memo の `review_by`、観察エントリの `next_check`、promotion tally の期限）を、開いたまま日をまたぐセッションでも 1 日 1 回出すときの、日の区切りの時刻です。ローカル時刻の 24 時間表記 `HH:MM` で指定します。
 
 | 値 | 動作 |
 |----|------|

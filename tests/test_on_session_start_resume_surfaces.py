@@ -1,15 +1,16 @@
-"""The four cold-start surfaces outside the diff-only set reach every matcher.
+"""The three cold-start surfaces outside the diff-only set reach every matcher.
 
 Target = the three `adapter/*/hooks/on-session-start.*` implementations
 (claude bash / codex bash / codex PowerShell). Issue #2280.
 
 A seat that restarts itself reopens the same conversation, so its SessionStart
-arrives as `resume`. The self-evolution observation, promotion tally expiry,
-memory consolidate due and clone branch fetch surfaces used to sit past the
+arrives as `resume`. The self-evolution observation, promotion tally expiry
+and clone branch fetch surfaces used to sit past the
 non-startup exit, so a restarted seat received none of them. They now sit ahead
-of that exit, as the memo expiry surface does (#2279).
+of that exit, as the memo expiry surface does (#2279). The memory consolidate
+due surface was among them until #2346 removed it.
 
-What is pinned: on every non-startup matcher each of the four surfaces is
+What is pinned: on every non-startup matcher each of the three surfaces is
 emitted, and its body is the one the `startup` run emits for the same fixture
 (the move changed the position, not the content). The diff-only baseline still
 does not move on a non-startup matcher. Each surface is located by topic, as
@@ -41,7 +42,7 @@ NON_STARTUP = {
 
 # Banner topic word per surface. Each is the word the surface's own test module
 # locates it by.
-TOPICS = ("observation", "tally", "consolidate", "clone")
+TOPICS = ("observation", "tally", "clone")
 
 
 def surface_bodies(hook_output: str) -> dict[str, str]:
@@ -78,8 +79,6 @@ class ResumeSurfacesTest(unittest.TestCase):
                 ]
             ),
         )
-        # Consolidate: no MEMORY.md in the resolved memory directory, so the
-        # no-line arm fires.
         # Tally: one cluster whose 3d window closed two days ago.
         ws.write(
             ws.tally_dir,
@@ -99,14 +98,14 @@ class ResumeSurfacesTest(unittest.TestCase):
         make_clone(ws.liplus, TAG_ONLY)
         return ws
 
-    def test_every_non_startup_matcher_carries_the_four_surfaces(self) -> None:
+    def test_every_non_startup_matcher_carries_the_three_surfaces(self) -> None:
         for adapter in ADAPTERS:
             ws = self.new_workspace()
             startup = surface_bodies(ws.run(adapter))
             self.assertEqual(
                 set(startup),
                 set(TOPICS),
-                f"{adapter} startup run must emit all four surfaces, otherwise "
+                f"{adapter} startup run must emit all three surfaces, otherwise "
                 "the non-startup comparison below is vacuous",
             )
             state = ws.state_file(adapter)

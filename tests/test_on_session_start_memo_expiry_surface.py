@@ -319,7 +319,6 @@ class MemoExpirySurfaceTest(unittest.TestCase):
         for adapter in ADAPTERS:
             with self.subTest(adapter=adapter):
                 ws = self.new_workspace()
-                ws.write_fresh_memory_index()
                 ws.set_response(search_response(MIXED_ITEMS))
                 ws.run(adapter)
                 second = ws.run(adapter)

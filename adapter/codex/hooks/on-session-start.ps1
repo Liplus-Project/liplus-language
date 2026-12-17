@@ -162,9 +162,9 @@ $liplusDir = Join-Path $projectRoot $liplusRepoName
 # Date-driven surfaces (shared with on-user-prompt.ps1, #2325)
 # ===================================================================
 # Port of the block of the same name in adapter/claude/hooks/on-session-start.sh,
-# which holds the rationale. Memo expiry, self-evolution observation, promotion
-# tally expiry and memory consolidate due, and the memory directory two of them
-# read, are defined here as functions ahead of every other step, so that one
+# which holds the rationale. Memo expiry, self-evolution observation and
+# promotion tally expiry, and the memory directory one of them reads, are
+# defined here as functions ahead of every other step, so that one
 # body serves the SessionStart run (every matcher) and the first-turn-of-the-day
 # run on-user-prompt.ps1 starts with the argument `date-surfaces`. The body stays
 # inside this hook file: native hook trust is granted to a hook file's content
@@ -175,7 +175,8 @@ $liplusDir = Join-Path $projectRoot $liplusRepoName
 # an empty higher-precedence directory would otherwise shadow a populated
 # lower-precedence one and silence every consumer at once.
 # The marker set is the files $memoryDir consumers read: the observation surface,
-# the index MEMORY.md the consolidate due surface reads (#2165), the per-topic
+# the index MEMORY.md (read by the consolidate due surface from #2165 until that
+# surface was removed in #2346, and kept so the resolution does not move), the per-topic
 # entry-file prefixes the promotion detectors scan, plus
 # self-evaluation_log.md so that both resolution paths agree on what counts as a
 # memory directory. That last member never decides a case in practice: the
@@ -213,8 +214,8 @@ function Test-MemoryDirPopulated {
 
 # Memory directory resolution: the self-evaluation log lookup and the memory
 # directory every $memoryDir reader uses (the self-eval head and the promotion
-# detectors at session start, the observation and consolidate due surfaces in
-# both runs). Sets $selfEvalFound and $memoryDir. Called dot-sourced
+# detectors at session start, the observation surface in both runs).
+# Sets $selfEvalFound and $memoryDir. Called dot-sourced
 # (`. Resolve-DateSurfacesMemory`) so the variables land in the caller's
 # scope, as the inline block they were moved from did; the same holds for
 # every function of this block.
@@ -230,8 +231,8 @@ foreach ($cand in @(
 }
 
 # Probe the directory directly when self-evaluation_log.md is absent: the other
-# $memoryDir readers (promotion detectors, self-evolution observation surface,
-# consolidate due surface) must not be silenced by the absence of an unrelated
+# $memoryDir readers (promotion detectors, self-evolution observation surface)
+# must not be silenced by the absence of an unrelated
 # file.
 $memoryDir = ''
 if ($selfEvalFound) {
@@ -291,7 +292,7 @@ if ($tallyHome) {
 }
 }
 
-# Gather: sets $memoBody, $observationBody, $tallyBody and $consolidateBody.
+# Gather: sets $memoBody, $observationBody and $tallyBody.
 # Reads $memoryDir (Resolve-DateSurfacesMemory) and $liplusRepo.
 function Get-DateSurfaces {
 # --- memo expiry surface (outside the diff-only set, every matcher) ---
@@ -514,80 +515,10 @@ if ($tallyFile) {
       "rules/evolution/promotion-judgment.md Threshold Rules."
   }
 }
-
-# --- memory consolidate due surface ---
-# Implements rules/evolution/cold-start-synthesis.md "Consolidate Due Surface"
-# (#2165). Port of the same block in adapter/claude/hooks/on-session-start.sh;
-# the rationale for staying out of the diff set, for the read-only scope and for
-# the resolution is there. The firing condition is
-# rules/evolution/memory-entry-format.md Consolidate Trigger.
-#
-# Parity with the awk ports: only the head of the index -- its first non-blank
-# line -- is read, and a record line below it is no line. The one head read as
-# a date is the ASCII line `**Last consolidate run:** YYYY-MM-DD` and nothing
-# else (#2182): no space or tab ahead of the label, exactly one space after it,
-# nothing after the date (\z, not $, which would also stop ahead of a final
-# LF); every other head is no line. -cmatch is case-sensitive like awk; a
-# blank line is [ \t] only, not \s, which admits every Unicode space where the
-# awk ports read space and tab only; [0-9] rather than \d, which would admit
-# non-ASCII digits. A date TryParseExact rejects counts as no line, as the awk
-# day_number() rejecting it does, year 0000 included; MEMORY.md absent inside a
-# resolved $memoryDir is no line; a date later than today is not due. The file
-# is read whole and split at LF only, with one CR before the LF dropped, and any
-# other CR kept in the line, because awk ends a line
-# at LF only: Get-Content also ends one at a lone CR, which split the ports on
-# identical input (#2181). The bytes are decoded as UTF-8 only, with a leading
-# UTF-8 BOM dropped by hand as the awk ports do. ReadAllText is not used: it
-# re-detects the encoding from any BOM and decodes a UTF-16 index the awk ports
-# read as bytes (observed on PowerShell 7.6 and 5.1, 2026-10-11, #2181).
-$consolidateDays = 14
-$consolidateBody = ''
-if ($memoryDir -and (Test-Path -LiteralPath $memoryDir -PathType Container)) {
-  $consolidateIndex = Join-Path $memoryDir 'MEMORY.md'
-  $consolidateLast = ''
-  if (Test-Path -LiteralPath $consolidateIndex -PathType Leaf) {
-    $consolidateText = ''
-    try {
-      $consolidateBytes = [System.IO.File]::ReadAllBytes($consolidateIndex)
-      $consolidateOffset = 0
-      if ($consolidateBytes.Length -ge 3 -and $consolidateBytes[0] -eq 0xEF -and
-          $consolidateBytes[1] -eq 0xBB -and $consolidateBytes[2] -eq 0xBF) { $consolidateOffset = 3 }
-      $consolidateText = (New-Object System.Text.UTF8Encoding($false)).GetString(
-        $consolidateBytes, $consolidateOffset, $consolidateBytes.Length - $consolidateOffset)
-    } catch { $consolidateText = '' }
-    foreach ($l in ($consolidateText -csplit "`n")) {
-      $l = $l -creplace "`r$", ''
-      if ($l -cmatch '^[ \t]*$') { continue }
-      if ($l -cmatch '^\*\*Last consolidate run:\*\* ([0-9]{4}-[0-9]{2}-[0-9]{2})\z') {
-        $consolidateLast = $matches[1]
-      }
-      break
-    }
-  }
-  $consolidateParsed = [datetime]::MinValue
-  $consolidateReadable = $consolidateLast -and [datetime]::TryParseExact(
-    $consolidateLast, 'yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture,
-    [System.Globalization.DateTimeStyles]::None, [ref]$consolidateParsed)
-  $consolidateLine = ''
-  if (-not $consolidateReadable) {
-    $consolidateLine = "  - DUE (no readable **Last consolidate run:** line)`n"
-  } else {
-    $consolidateAge = ((Get-Date).Date - $consolidateParsed.Date).Days
-    if ($consolidateAge -ge $consolidateDays) {
-      $consolidateLine = "  - DUE (last run $consolidateLast, $consolidateAge days ago)`n"
-    }
-  }
-  if ($consolidateLine) {
-    $consolidateBody = "$consolidateIndex - memory consolidate is due:`n" +
-      $consolidateLine +
-      "Surfacing is observation, not auto-action. The pass follows`n" +
-      "rules/evolution/memory-entry-format.md Consolidate Trigger."
-  }
-}
 }
 
-# Emit: the four surfaces in this order, each silent on an empty body. Sets
-# $memoEmitted / $observationEmitted / $tallyEmitted / $consolidateEmitted,
+# Emit: the three surfaces in this order, each silent on an empty body. Sets
+# $memoEmitted / $observationEmitted / $tallyEmitted,
 # which the no-new-material marker at session start reads.
 function Write-DateSurfaces {
 $memoEmitted = $false
@@ -610,15 +541,6 @@ $tallyEmitted = $false
 if ($tallyBody) {
   Emit-Section 'Tally expiry (due / overdue)' $tallyBody
   $tallyEmitted = $true
-}
-
-# Emitted next to the two surfaces above, before the diff sections, for the same
-# reason: an open consolidate window must not be buried under whatever else
-# changed.
-$consolidateEmitted = $false
-if ($consolidateBody) {
-  Emit-Section 'Memory consolidate (due)' $consolidateBody
-  $consolidateEmitted = $true
 }
 }
 
@@ -1039,10 +961,10 @@ Emit-Section 'Cold-start Synthesis (rules/evolution/cold-start-synthesis.md anch
 # ===================================================================
 # Date-driven surfaces (every matcher, #2279, #2280, #2325)
 # ===================================================================
-# Memo expiry, self-evolution observation, promotion tally expiry and memory
-# consolidate due, gathered and emitted here, ahead of the non-startup exit:
-# a seat that restarts itself reopens the same conversation and arrives as
-# `resume`. The memory directory two of them read is resolved here for the same
+# Memo expiry, self-evolution observation and promotion tally expiry, gathered
+# and emitted here, ahead of the non-startup exit: a seat that restarts itself
+# reopens the same conversation and arrives as `resume`. The memory directory
+# one of them reads is resolved here for the same
 # reason; the promotion detectors below the exit read the same $memoryDir.
 # Every matcher records the run as this day's (#2325), so the first turn after
 # it does not repeat it. The functions are shared with the
@@ -1280,8 +1202,8 @@ $surfaceCap = 10
 
 # Memory entry files inside a resolved $memoryDir, under the same one-memory-
 # per-file layout. Excluded are the index, the two transient operational files
-# that have their own dedicated reader, and the tally: MEMORY.md is read by the
-# consolidate due surface, self-evaluation_log.md by the self-eval head, and the observation
+# that have their own dedicated reader, and the tally: MEMORY.md is the host's
+# index, self-evaluation_log.md is read by the self-eval head, and the observation
 # surface reads self-evolution-observation.md. promotion_tally.md stays in
 # this list on other grounds since #2018: the tally resolves outside memory, so a
 # tally left at the pre-#2018 path has no reader here, and scanning it as an entry
@@ -1566,7 +1488,7 @@ if ($memoryDir -and (Test-Path -LiteralPath $memoryDir)) {
     }
   }
   if ($recentCount -ge $thresholdN) {
-    # A consolidate pass rewrites every entry at once, so the cap is a normal
+    # A seat-side cleanup can rewrite every entry at once, so the cap is a normal
     # occurrence rather than an edge case.
     if ($recentCount -gt $surfaceCap) {
       $recentEntries += "  - ... and $($recentCount - $surfaceCap) more`n"
@@ -1757,12 +1679,12 @@ for ($i = 0; $i -lt $sectionKeys.Count; $i++) {
   }
 }
 
-# The five surfaces outside the diff-only set count as material: pairing a
-# just-emitted overdue entry, an expired tally cluster, a due consolidate, a
+# The four surfaces outside the diff-only set count as material: pairing a
+# just-emitted overdue entry, an expired tally cluster, a
 # clone that cannot fetch branches or a due memo with "No new orientation material" would be
 # self-contradictory output.
 $markerEmitted = $false
-if (-not $emittedAny -and -not $observationEmitted -and -not $tallyEmitted -and -not $consolidateEmitted -and -not $cloneRefspecEmitted -and -not $memoEmitted -and -not $failSafeFull) {
+if (-not $emittedAny -and -not $observationEmitted -and -not $tallyEmitted -and -not $cloneRefspecEmitted -and -not $memoEmitted -and -not $failSafeFull) {
   Emit-Section 'Orientation diff' 'No new orientation material since last session. Prior in-context state remains authoritative.'
   $markerEmitted = $true
 }

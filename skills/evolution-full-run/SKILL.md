@@ -1,6 +1,6 @@
 ---
 name: evolution-full-run
-description: Invoke when the human explicitly requests a complete self-evolution sweep by naming it, for example "run evolution-full-run" / a scheduled-task body names evolution-full-run. Runs memory consolidation, a full self-evolution loop and a full refactor, never a release. Not for single-stage evolution work (that is evolution-loop).
+description: Invoke when the human explicitly requests a complete self-evolution sweep by naming it, for example "run evolution-full-run" / a scheduled-task body names evolution-full-run. Runs a full self-evolution loop and a full refactor, never a release. Not for single-stage evolution work (that is evolution-loop).
 layer: L2-evolution
 ---
 
@@ -24,9 +24,8 @@ Thin orchestrator: it sequences existing skills and does not re-host their logic
 
 ## Sequence
 
-1. **Consolidate memory** — run the consolidate pass first, per `rules/evolution/memory-entry-format.md` Consolidate Trigger, whose steps this skill does not re-host. Run it here regardless of that trigger's 2-week firing condition: the sweep is the moment the pass is wanted.
-2. **Full self-evolution loop** — run the complete `skills/evolution-loop` pass over all of Li+ including memory: observe → evaluate → distill → reflect → improve → re-observe. Every resulting Li+ source change flows through the normal issue → PR → CI pipeline; gates are NOT bypassed. Brake 1 (`skills/evolution-parallel-agent-eval`) on every self-evolution PR, L1 Model layer source included — L1 adds no brake of its own.
-3. **Full refactor** — refactor across `rules/` / `skills/` / `docs/` / `memory/` for structural coherence (organize → consolidate → body distillation → delete → verify; verification surface = `skills/evolution-parallel-agent-eval`). Body distillation = reducing a Li+ source body without changing its behavior by relocating reasoning and duplicates out of it; discrimination line and destination = `rules/model/liplus-coding-rule.md` Body States Behavior. Not step 2's `distill` stage. `docs/` is source of truth, wiki is its mirror — wiki sync follows the standard release/operations path, not ad-hoc edits.
+1. **Full self-evolution loop** — run the complete `skills/evolution-loop` pass over all of Li+ including the self-improvement records (`rules/evolution/memory-entry-format.md` Scope): observe → evaluate → distill → reflect → improve → re-observe. Every resulting Li+ source change flows through the normal issue → PR → CI pipeline; gates are NOT bypassed. Brake 1 (`skills/evolution-parallel-agent-eval`) on every self-evolution PR, L1 Model layer source included — L1 adds no brake of its own.
+2. **Full refactor** — refactor across `rules/` / `skills/` / `docs/` for structural coherence (organize → consolidate → body distillation → delete → verify; verification surface = `skills/evolution-parallel-agent-eval`). Body distillation = reducing a Li+ source body without changing its behavior by relocating reasoning and duplicates out of it; discrimination line and destination = `rules/model/liplus-coding-rule.md` Body States Behavior. Not step 1's `distill` stage. `docs/` is source of truth, wiki is its mirror — wiki sync follows the standard release/operations path, not ad-hoc edits.
 
 Autonomous-run stop condition applies when this run reaches production unattended (scheduled): "merge/deploy succeeded" is not the completion signal. Observe the live surface per `rules/operations/operations.md` Autonomous Run Stop Condition, and apply Post-L1-Merge Runtime Observation for any L1 change. Completion = no further load-bearing change pending, all source changes merged through their gates, observation entries written.
 

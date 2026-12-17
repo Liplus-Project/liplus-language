@@ -24,6 +24,8 @@ Evolution レイヤー（`rules/evolution/*.md`、`skills/evolution-*/SKILL.md`�
 
 出典: 旧 Evolution レイヤー仕様書「Cold-start Synthesis」。フックの出力の約束は `docs/requirements/adapter.md` の R-6 へ移した
 
+#2346 で consolidate due surface は外れた。下の consolidate due surface の記述は外す前のものである。
+
 silent skip ではなく marker を出すのは、session boundary が発生した事実を human が観察可能なまま保つため。
 
 observation surface（`memory/self-evolution-observation.md` の due / overdue エントリ）、promotion tally expiry surface（tally の窓が閉じた cluster）、consolidate due surface（期限に達した memory consolidate）、clone branch fetch surface（branch を引けない LI_PLUS_REPO clone）、memo expiry surface（期限に達した、または期限の無い memo issue と、期限に達した NTL チケット）のいずれかが emit された session では marker を出さない。5 面とも section key を持たないため diff-only 比較には載らないが、素材としては marker を抑止する側に数える ── overdue な項目や壊れた clone を提示しながら「新規素材なし」と述べるのは自己矛盾の出力になるため。
@@ -121,6 +123,8 @@ skill 本文（`skills/evolution-rule-effect-measurement/SKILL.md`）は #1604 �
 
 ## memory の範囲と常駐基準の理由
 
+#2346 で、memory を transient に絞る範囲と常駐基準は外れた。Li+ が持つのは自己改善の記録だけになり、素のメモリーは席の持ち物になった。以下は外す前の規定の理由である。
+
 出典: 旧 Evolution レイヤー仕様書「Memory Entry Format」
 
 **スコープ：memory は transient のみ。** memory が扱うのは self-evaluation log・self-evolution observation・reference に限る。cluster tally は transient だがここには入らない ── ホストにつき 1 つの計数面である一方 memory はワークスペースごとに解決するため、memory の外に置く（#2018。`rules/evolution/promotion-judgment.md` の Tally 節）。永続情報は memory に置かない。
@@ -130,6 +134,8 @@ skill 本文（`skills/evolution-rule-effect-measurement/SKILL.md`）は #1604 �
 ---
 
 ## Consolidate トリガーの理由
+
+#2346 で Consolidate トリガーと consolidate due surface は外れた。以下は外す前の規定の理由である。
 
 出典: 旧 Evolution レイヤー仕様書「Memory Entry Format」
 

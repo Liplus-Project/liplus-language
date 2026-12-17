@@ -1,6 +1,9 @@
 """No instruction surface routes a procedure through a skill Li+ does not ship.
 
-Spec source: `rules/evolution/memory-entry-format.md` Consolidate Trigger.
+Spec source: `rules/model/subtractive-structural-beauty.md` Application notes, Spec write
+applies (B): a procedure whose execution by future AI is not guaranteed is replaced by a
+structure that is reliably executed. The memory consolidate pass, whose path once named
+such a skill (#1957), was removed in #2346; the check stands over every instruction surface.
 
 Li+ names its own skills one way: `skills/<name>/SKILL.md`, whose resolution
 `tests/test_skill_reference_resolution.py` already asserts. A namespaced invocation

@@ -179,9 +179,9 @@ LIPLUS_DIR="$PROJECT_ROOT/$LI_PLUS_REPO_NAME"
 # Date-driven surfaces (shared with on-user-prompt.sh, #2325)
 # ===================================================================
 # Port of the block of the same name in adapter/claude/hooks/on-session-start.sh,
-# which holds the rationale. Memo expiry, self-evolution observation, promotion
-# tally expiry and memory consolidate due, and the memory directory two of them
-# read, are defined here as functions ahead of every other step, so that one
+# which holds the rationale. Memo expiry, self-evolution observation and
+# promotion tally expiry, and the memory directory one of them reads, are
+# defined here as functions ahead of every other step, so that one
 # body serves the SessionStart run (every matcher) and the first-turn-of-the-day
 # run on-user-prompt.sh starts with the argument `date-surfaces`. The body stays
 # inside this hook file: native hook trust is granted to a hook file's content
@@ -192,7 +192,8 @@ LIPLUS_DIR="$PROJECT_ROOT/$LI_PLUS_REPO_NAME"
 # an empty higher-precedence directory would otherwise shadow a populated
 # lower-precedence one and silence every consumer at once.
 # The marker set is the files MEMORY_DIR consumers read: the observation surface,
-# the index MEMORY.md the consolidate due surface reads (#2165), the per-topic
+# the index MEMORY.md (read by the consolidate due surface from #2165 until that
+# surface was removed in #2346, and kept so the resolution does not move), the per-topic
 # entry-file prefixes the promotion detectors scan, plus
 # self-evaluation_log.md so that both resolution paths agree on what counts as a
 # memory directory. That last member never decides a case in practice: the
@@ -227,8 +228,8 @@ memory_dir_populated() {
 
 # Memory directory resolution: the self-evaluation log lookup and the memory
 # directory every MEMORY_DIR reader uses (the self-eval head and the promotion
-# detectors at session start, the observation and consolidate due surfaces in
-# both runs). Sets SELFEVAL_FOUND and MEMORY_DIR.
+# detectors at session start, the observation surface in both runs).
+# Sets SELFEVAL_FOUND and MEMORY_DIR.
 date_surfaces_resolve_memory() {
 # Self-eval head: Codex has no ~/.claude/projects memory; use workspace-local memory/.
 SELFEVAL_FOUND=""
@@ -237,8 +238,8 @@ for candidate in "$PROJECT_ROOT/memory/self-evaluation_log.md" "$LIPLUS_DIR/memo
 done
 
 # Probe the directory directly when self-evaluation_log.md is absent: the other
-# MEMORY_DIR readers (promotion detectors, self-evolution observation surface,
-# consolidate due surface) must not be silenced by the absence of an unrelated
+# MEMORY_DIR readers (promotion detectors, self-evolution observation surface)
+# must not be silenced by the absence of an unrelated
 # file.
 MEMORY_DIR=""
 if [ -n "$SELFEVAL_FOUND" ]; then
@@ -294,7 +295,7 @@ if [ -n "$HOME" ] && [ -f "$HOME/.liplus/tally/promotion_tally.md" ]; then
 fi
 }
 
-# Gather: sets MEMO_BODY, OBSERVATION_BODY, TALLY_BODY and CONSOLIDATE_BODY.
+# Gather: sets MEMO_BODY, OBSERVATION_BODY and TALLY_BODY.
 # Reads MEMORY_DIR (date_surfaces_resolve_memory) and LI_PLUS_REPO_SLUG.
 date_surfaces_gather() {
 # --- memo expiry surface ---
@@ -558,111 +559,10 @@ rules/evolution/promotion-judgment.md Threshold Rules."
     fi
   fi
 fi
-
-# --- memory consolidate due surface ---
-# Implements rules/evolution/cold-start-synthesis.md "Consolidate Due Surface"
-# (#2165). Port of the same block in adapter/claude/hooks/on-session-start.sh.
-# The firing condition is rules/evolution/memory-entry-format.md
-# Consolidate Trigger: 2 weeks since the last consolidate, read off the
-# `**Last consolidate run:** <YYYY-MM-DD>` line at the head of the index
-# MEMORY.md, and no line = never consolidated, which fires.
-#
-# Same class as the observation and tally surfaces, for the same reason: NOT
-# registered via register_section (date-driven trigger over a content-driven
-# body -- an unchanged index keeps a byte-identical body while the window stays
-# open, so a fingerprint would surface it once and then suppress it). Empty
-# body = silent skip.
-#
-# Read-only: the hook writes nothing into memory and runs no pass. The pass and
-# the line that records it are the agent's; the emission stops once that line
-# carries a date fewer than CONSOLIDATE_DAYS days back.
-#
-# Resolution is MEMORY_DIR, the directory the other memory readers above use.
-# Unresolved MEMORY_DIR = silent skip: no memory directory, nothing to
-# consolidate. MEMORY.md absent inside a resolved MEMORY_DIR has no line, so it
-# is due. Only the head of the index is read -- its first non-blank line, the
-# place Consolidate Trigger records the run at: a record line anywhere below it
-# is not the record, and the index reads as having no line. A head that is not
-# the record line, or whose date does not parse, counts as no line: when the
-# last run cannot be read, staying silent is the failure this surface exists to
-# remove. A date later than today is not due.
-#
-# The one head read as a date (#2182) is the ASCII line
-# `**Last consolidate run:** YYYY-MM-DD` and nothing else: no space or tab
-# ahead of the label, exactly one space after it, nothing after the date, a
-# year from 0001 to 9999 and a calendar date. Every other head is no line on
-# all three ports, the PowerShell port included, and emits the no-line DUE.
-# Each looser reading -- Unicode spaces, a lone CR, a UTF-16 BOM, year 0000 --
-# split the ports on identical input in #2181. The bytes are read as UTF-8
-# only: a UTF-8 BOM ahead of the first line is dropped and no other BOM is
-# interpreted. Lines end at LF only, and one CR before the LF is dropped; any
-# other CR stays in the line. BINMODE=1 keeps it there: without it the gawk of
-# Git Bash reads input in text mode and drops a CR ahead of each LF before awk
-# sees the line, so a line ending in two CRs read as a record (observed with
-# GNU Awk 5.3.2 under Git Bash, 2026-10-12, #2182); awks that do not know the
-# variable ignore it. A blank line is space and tab only, never
-# [[:space:]]: that class follows the host locale (observed with GNU Awk 5.3.2
-# under Git Bash, 2026-10-11, #2181: U+3000 matched it with LC_ALL=C.UTF-8 and
-# not with no locale variable set). The day difference is taken on awk day
-# numbers, a copy of the function the disposition log trim uses, so no
-# GNU-only `date -d` is needed. The copy rejects year 0000, which the
-# PowerShell port's DateTime cannot hold (years 1 to 9999).
-CONSOLIDATE_DAYS=14
-CONSOLIDATE_BODY=""
-if [ -n "$MEMORY_DIR" ] && [ -d "$MEMORY_DIR" ]; then
-  CONSOLIDATE_TODAY=$(date +%Y-%m-%d 2>/dev/null || echo "")
-  CONSOLIDATE_INDEX="$MEMORY_DIR/MEMORY.md"
-  if [ -n "$CONSOLIDATE_TODAY" ]; then
-    CONSOLIDATE_SOURCE="$CONSOLIDATE_INDEX"
-    [ -f "$CONSOLIDATE_SOURCE" ] || CONSOLIDATE_SOURCE=/dev/null
-    CONSOLIDATE_LINE=$(awk -v today="$CONSOLIDATE_TODAY" -v keep="$CONSOLIDATE_DAYS" \
-      -v BINMODE=1 -v bom="$(printf '\357\273\277')" '
-      function day_number(s,   y, m, d, dim) {
-        if (s !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) return -1
-        y = substr(s, 1, 4) + 0; m = substr(s, 6, 2) + 0; d = substr(s, 9, 2) + 0
-        if (y < 1 || m < 1 || m > 12 || d < 1) return -1
-        dim = substr("312831303130313130313031", 2 * m - 1, 2) + 0
-        if (m == 2 && (y % 4 == 0 && (y % 100 != 0 || y % 400 == 0))) dim = 29
-        if (d > dim) return -1
-        if (m <= 2) { y -= 1; m += 12 }
-        return 365 * y + int(y / 4) - int(y / 100) + int(y / 400) + int((153 * (m - 3) + 2) / 5) + d
-      }
-      BEGIN { found = 0; head = 0; last = "" }
-      head { next }
-      {
-        line = $0
-        sub(/\r$/, "", line)
-        if (NR == 1 && index(line, bom) == 1) line = substr(line, length(bom) + 1)
-        if (line ~ /^[ \t]*$/) next
-        head = 1
-        if (line ~ /^\*\*Last consolidate run:\*\* [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) {
-          last = substr(line, length(line) - 9)
-          found = 1
-        }
-      }
-      END {
-        now = day_number(today)
-        if (now < 0) exit
-        n = found ? day_number(last) : -1
-        if (n < 0) {
-          print "  - DUE (no readable **Last consolidate run:** line)"
-        } else if (now - n >= keep) {
-          printf "  - DUE (last run %s, %d days ago)\n", last, now - n
-        }
-      }
-    ' "$CONSOLIDATE_SOURCE")
-    if [ -n "$CONSOLIDATE_LINE" ]; then
-      CONSOLIDATE_BODY="${CONSOLIDATE_INDEX} - memory consolidate is due:
-${CONSOLIDATE_LINE}
-Surfacing is observation, not auto-action. The pass follows
-rules/evolution/memory-entry-format.md Consolidate Trigger."
-    fi
-  fi
-fi
 }
 
-# Emit: the four surfaces in this order, each silent on an empty body. Sets
-# MEMO_EMITTED / OBSERVATION_EMITTED / TALLY_EMITTED / CONSOLIDATE_EMITTED,
+# Emit: the three surfaces in this order, each silent on an empty body. Sets
+# MEMO_EMITTED / OBSERVATION_EMITTED / TALLY_EMITTED,
 # which the no-new-material marker at session start reads.
 date_surfaces_emit() {
 MEMO_EMITTED=0
@@ -685,15 +585,6 @@ TALLY_EMITTED=0
 if [ -n "$TALLY_BODY" ]; then
   emit_section "Tally expiry (due / overdue)" "$TALLY_BODY"
   TALLY_EMITTED=1
-fi
-
-# Emitted next to the two surfaces above, before the diff sections, for the same
-# reason: an open consolidate window must not be buried under whatever else
-# changed.
-CONSOLIDATE_EMITTED=0
-if [ -n "$CONSOLIDATE_BODY" ]; then
-  emit_section "Memory consolidate (due)" "$CONSOLIDATE_BODY"
-  CONSOLIDATE_EMITTED=1
 fi
 }
 
@@ -972,10 +863,10 @@ emit_section "Cold-start Synthesis (rules/evolution/cold-start-synthesis.md anch
 # ===================================================================
 # Date-driven surfaces (every matcher, #2279, #2280, #2325)
 # ===================================================================
-# Memo expiry, self-evolution observation, promotion tally expiry and memory
-# consolidate due, gathered and emitted here, ahead of the non-startup exit:
-# a seat that restarts itself reopens the same conversation and arrives as
-# `resume`. The memory directory two of them read is resolved here for the same
+# Memo expiry, self-evolution observation and promotion tally expiry, gathered
+# and emitted here, ahead of the non-startup exit: a seat that restarts itself
+# reopens the same conversation and arrives as `resume`. The memory directory
+# one of them reads is resolved here for the same
 # reason; the promotion detectors below the exit read the same MEMORY_DIR.
 # Every matcher records the run as this day's (#2325), so the first turn after
 # it does not repeat it. The functions are shared with the
@@ -1226,8 +1117,8 @@ SURFACE_CAP=10
 
 # Memory entry files inside a resolved MEMORY_DIR, under the same one-memory-
 # per-file layout. Excluded are the index, the two transient operational files
-# that have their own dedicated reader, and the tally: MEMORY.md is read by the
-# consolidate due surface, self-evaluation_log.md by the self-eval head, and the observation
+# that have their own dedicated reader, and the tally: MEMORY.md is the host's
+# index, self-evaluation_log.md is read by the self-eval head, and the observation
 # surface reads self-evolution-observation.md. promotion_tally.md stays in
 # this list on other grounds since #2018: the tally resolves outside memory, so a
 # tally left at the pre-#2018 path has no reader here, and scanning it as an entry
@@ -1495,7 +1386,7 @@ if [ -n "$MEMORY_DIR" ] && [ -d "$MEMORY_DIR" ]; then
     fi
   done < <(memory_entry_files "$MEMORY_DIR")
   if [ "$RECENT_COUNT" -ge "$THRESHOLD_N" ]; then
-    # A consolidate pass rewrites every entry at once, so the cap is a normal
+    # A seat-side cleanup can rewrite every entry at once, so the cap is a normal
     # occurrence rather than an edge case.
     if [ "$RECENT_COUNT" -gt "$SURFACE_CAP" ]; then
       RECENT_ENTRIES="${RECENT_ENTRIES}  - ... and $((RECENT_COUNT - SURFACE_CAP)) more
@@ -1740,11 +1631,11 @@ while [ "$i" -lt "${#SECTION_KEYS[@]}" ]; do
   fi
 done
 
-# The five surfaces outside the diff-only set count as material: pairing a
-# just-emitted overdue entry, an expired tally cluster, a due consolidate, a
+# The four surfaces outside the diff-only set count as material: pairing a
+# just-emitted overdue entry, an expired tally cluster, a
 # clone that cannot fetch branches or a due memo with "No new orientation material" would be
 # self-contradictory output.
-if [ "$EMITTED_ANY" -eq 0 ] && [ "$OBSERVATION_EMITTED" -eq 0 ] && [ "$TALLY_EMITTED" -eq 0 ] && [ "$CONSOLIDATE_EMITTED" -eq 0 ] && [ "$CLONE_REFSPEC_EMITTED" -eq 0 ] && [ "$MEMO_EMITTED" -eq 0 ] && [ "$FAIL_SAFE_FULL_EMIT" -eq 0 ]; then
+if [ "$EMITTED_ANY" -eq 0 ] && [ "$OBSERVATION_EMITTED" -eq 0 ] && [ "$TALLY_EMITTED" -eq 0 ] && [ "$CLONE_REFSPEC_EMITTED" -eq 0 ] && [ "$MEMO_EMITTED" -eq 0 ] && [ "$FAIL_SAFE_FULL_EMIT" -eq 0 ]; then
   emit_section "Orientation diff" "No new orientation material since last session. Prior in-context state remains authoritative."
   MARKER_EMITTED=1
 fi

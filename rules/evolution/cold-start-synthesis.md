@@ -86,18 +86,6 @@ Surfacing is observation, not auto-action. Which issue to start stays the judgme
 
 </dependency-ordering-surface>
 
-<consolidate-due-surface>
-
-## Consolidate Due Surface
-
-The memory consolidate pass is surfaced at cold-start when its firing condition holds -> surface as "consolidate due". The firing condition, and the record line it is read from, are `rules/evolution/memory-entry-format.md` Consolidate Trigger; nothing here restates them.
-
-The surface is re-surfaced every session until the pass writes a record line that no longer meets the condition.
-
-Surfacing is observation, not auto-action. The pass itself follows `rules/evolution/memory-entry-format.md` Consolidate Trigger. Actor = the agent holding the session the surface fires in; firing moment = that surfacing.
-
-</consolidate-due-surface>
-
 <memo-expiry-surface>
 
 ## Memo Expiry Surface
@@ -116,7 +104,7 @@ Surfacing is observation, not auto-action. The review and the claim on a memo fo
 
 ## First Turn Of The Day Surfacing
 
-The four date-driven surfaces above (Self-Evolution Observation, Promotion Tally Expiry, Consolidate Due, Memo Expiry) are also surfaced at the first turn of each day. Any turn counts as the first. The day begins at the day boundary (`LI_PLUS_DAY_BOUNDARY` in `Li+config.md`, local time, default `07:00`).
+The three date-driven surfaces above (Self-Evolution Observation, Promotion Tally Expiry, Memo Expiry) are also surfaced at the first turn of each day. Any turn counts as the first. The day begins at the day boundary (`LI_PLUS_DAY_BOUNDARY` in `Li+config.md`, local time, default `07:00`).
 
 A cold-start surfacing counts as its day's: the first turn after it does not repeat it. The day is counted per seat (`LI_PLUS_AGENT_KEY`); sessions sharing a workspace do not consume each other's day.
 

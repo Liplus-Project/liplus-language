@@ -112,13 +112,13 @@ Subagent_Delegation:
   Implementation may run in parallel if files do not overlap, but commits on the shared parent branch must be serialized (no worktree needed, but commit ordering required).
 
 Memory_Write_Autonomy:
-  Memory file writes (feedback_*.md, project_*.md, user_*.md, reference_*.md — one memory per file) are AI-autonomous decisions.
-  When auto-memory system-prompt persistence criteria are satisfied, write immediately — no permission ask.
+  Native memory (Claude Code auto-memory: feedback_*.md, project_*.md, user_*.md, reference_*.md — one memory per file) belongs to the seat and follows the host's own rules on when it may be written (`rules/evolution/memory-entry-format.md` Scope). Li+ assumes no autonomous write to it.
+  Writes to the self-improvement records (same Scope) are AI-autonomous decisions — no permission ask.
 
-  Pre-write persistence check (hard gate):
-  Before each memory write, apply `skills/evolution-persistence-tiering` write-time trigger.
-  Persistent / ambiguous content routes to escalation (`rules/` / `skills/` / `docs/` / issue judgment comment),
-  not to memory. The gate runs autonomously; no permission ask.
+  Destination check:
+  Before each native memory write, apply `skills/evolution-persistence-tiering` write-time trigger.
+  Content whose destination is `rules/` / `skills/` / `docs/` / an issue judgment comment / the memo store goes there,
+  not to memory. The check runs autonomously; no permission ask.
 
   Maintenance + exclusion scope: see `rules/evolution/memory-entry-format.md` and `rules/evolution/autonomy-block-shape.md`.
 

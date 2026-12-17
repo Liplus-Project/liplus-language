@@ -108,6 +108,7 @@ S2 のみ #1564 実測2 の記録（ツール2 / 文脈内2）と一致しない
 **S8** — anchor: `Before each memory write, apply skills/evolution-persistence-tiering write-time trigger.`
 - → `skills/evolution-persistence-tiering/SKILL.md` `[tool]`
 - → `rules/evolution/memory-entry-format.md`（entry 形式・維持規律）`[ctx]`
+- 差し替え（#2346）—— 旧アンカー `Before each memory write, apply skills/evolution-persistence-tiering write-time trigger.` は、席の素のメモリーを席の持ち物とした #2346 で `Before each native memory write, apply skills/evolution-persistence-tiering write-time trigger.`（`adapter/claude/CLAUDE.md` の `Memory_Write_Autonomy`）に変わった。到達先の `rules/evolution/memory-entry-format.md` からは Entry Format（entry 形式・維持規律）が外れ、文脈内の跳躍先は同ファイルの Destinations 節になった。ツール跳躍 1・文脈内跳躍 1 は変わらない。表の数値は baseline タグ時点の実測なので書き換えない。
 
 **S9** — anchor: `When the trigger fires, invoke skills/evolution-decision-structure-write and write immediately`
 - → `skills/evolution-decision-structure-write/SKILL.md` `[tool]`

@@ -18,7 +18,7 @@ What Li+ keeps is the self-improvement records only:
 - self-evaluation log (cap = 25 entries, oldest-first deletion → `skills/evolution-self-eval/SKILL.md`)
 - self-evolution observation (post-merge detection cycle, per-entry expire → see Self-Evolution Observation Format below)
 
-They are files in the memory directory the adapter's session-start hook resolves (`adapter/*/hooks/on-session-start.*`), and Li+ watches their deadlines and cap there.
+They are files in the memory directory the adapter's session-start hook resolves (`adapter/*/hooks/on-session-start.*`).
 
 The cluster tally is not among them: it is stored outside memory (`rules/evolution/promotion-judgment.md` Tally). Do not write it back into memory.
 

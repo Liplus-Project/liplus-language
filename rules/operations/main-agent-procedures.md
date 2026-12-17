@@ -160,7 +160,7 @@ The store is the one the environment has:
 - Neither NTL nor a GitHub repository -> no store for a project memo. The seat's native memory takes it where the host lets the agent write there; otherwise it is not kept.
 
 Where a note goes, by who needs it:
-- know-how on this machine that works for every seat -> the store above: a ticket where NTL is set up
+- know-how on this machine that works for every seat -> a ticket where NTL is set up; where it is not, the seat's native memory, never a GitHub issue
 - a preference or work note only this seat needs -> the seat's native memory (`rules/evolution/memory-entry-format.md` Scope), never a GitHub issue
 - a settled judgment -> an issue comment (`rules/task/task.md` Task Issue Rules)
 

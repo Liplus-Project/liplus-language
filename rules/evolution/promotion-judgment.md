@@ -15,7 +15,7 @@ layer: L2-evolution
 A drift / pattern observation occurring at any moment of dialogue / task / spec interaction.
 Concretely:
 - repeated same-kind misses in self-evaluation entries (`skills/evolution-self-eval/SKILL.md` root cause categories / observational axes routes here)
-- duplicate detection against existing entries when appending to feedback memory
+- finding an existing same-kind entry when writing to the seat's native memory
 - the felt sense during task execution that "I have seen this same kind of judgment miss / spec gap before"
 - the moment the application-moment gate in `rules/model/trigger-check-gate.md` detects drift
 
@@ -99,7 +99,7 @@ Reconciliation before creation and before sub-threshold deletion: both issue-cre
 The AI holds no exception criteria internally.
 Future-reoccurrence prediction at observation time (retaining "this is important" from one observation) is prohibited.
 Exception retention is permitted only when human explicitly overrides.
-Override storage = a memory file outside the tally (e.g. a `memory/feedback_<topic>.md` entry). Do not write into the tally.
+Override storage = outside the tally, at the destination `rules/evolution/memory-entry-format.md` Destinations gives it. Do not write into the tally.
 
 </exception>
 

@@ -157,11 +157,16 @@ A memo is a note that is not yet an implementation task: an observation, know-ho
 The store is the one the environment has:
 - NTL (Neuron Tickets Library) set up in the environment -> a ticket. Its `review_by` field carries the date a memo issue's `review_by:` line would, set at creation the same way.
 - NTL not set up -> a GitHub issue at maturity `memo` (Issue format above), for a project memo that may be shared.
-- Neither NTL nor a GitHub repository -> no store for a project memo. Host memory takes the project memo that meets its resident criterion (`rules/evolution/memory-entry-format.md` Scope); the rest is not kept.
+- Neither NTL nor a GitHub repository -> no store for a project memo. The seat's native memory takes it where the host lets the agent write there; otherwise it is not kept.
 
-Wherever NTL is not set up, a personal observation never goes to a GitHub issue: host memory takes it as the held-memo entry of `rules/evolution/memory-entry-format.md` Scope.
+Where a note goes, by who needs it:
+- know-how on this machine that works for every seat -> NTL
+- a preference or work note only this seat needs -> the seat's native memory (`rules/evolution/memory-entry-format.md` Scope), never a GitHub issue
+- a settled judgment -> an issue comment (`rules/task/task.md` Task Issue Rules)
 
-NTL set up but not answering counts as set up for every line above: do not write the memo to a GitHub issue instead. Host memory holds it as the held-memo entry of `rules/evolution/memory-entry-format.md` Scope. The first memo write or memory consolidate pass that finds NTL answering writes the held memos to tickets and deletes them from memory.
+NTL's judgment tools (`write_judgment` / `search_judgments` / `traverse_judgments`) are not used: a settled judgment has one place, the issue comment.
+
+NTL set up but not answering counts as set up for every line above: do not write the memo to a GitHub issue instead. The seat's native memory holds it where the host lets the agent write there, and the first memo write that finds NTL answering writes the held memos to tickets and deletes them from that memory.
 
 Memo issues already filed stay where they are. Both stores are surfaced at cold-start (`rules/evolution/cold-start-synthesis.md` Memo Expiry Surface) and reviewed under Memo review below.
 

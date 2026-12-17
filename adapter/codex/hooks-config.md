@@ -258,11 +258,11 @@ is `.ps1` (Windows native, primary on the verified Codex Windows env) + `.sh`
   R-6 of `docs/requirements/adapter.md`.
   On `resume` / `clear` / `compact`: rules re-injection + language contract marker
   + cold-start anchor + the surfaces outside the diff-only set.
-  Every matcher records its run of the four date-driven surfaces as this
+  Every matcher records its run of the three date-driven surfaces as this
   seat's day in `{workspace_root}/.codex/state/date-surfaces-last-run.txt`
   (one `<key><TAB><local YYYY-MM-DDTHH:MM>` line per `LI_PLUS_AGENT_KEY`).
   Invoked with the single argument `date-surfaces` (by `on-user-prompt`), it
-  runs those four surfaces only, records the run, prints them as plain text
+  runs those three surfaces only, records the run, prints them as plain text
   and exits.
   Windows clone mode extracts a locally resolved installed sentinel tag through
   a temporary archive file (`git archive --output` then `tar -xf`), preserving
@@ -282,7 +282,7 @@ is `.ps1` (Windows native, primary on the verified Codex Windows env) + `.sh`
   matchers leave it as it is.
 - `adapter/codex/hooks/on-user-prompt.{ps1,sh}` — per-turn Li+ update status
   re-emit (same condition and lines as the Claude port, reading
-  `.codex/state/update-status.txt` and the `AGENTS.md` sentinel tag) + the four
+  `.codex/state/update-status.txt` and the `AGENTS.md` sentinel tag) + the three
   date-driven surfaces at the first turn of a day this seat has not run them in
   (day boundary `LI_PLUS_DAY_BOUNDARY`, default `07:00`; same judgment as the
   Claude port, run through `on-session-start` with the argument

@@ -31,8 +31,8 @@ if [ -n "$RECORDED_TARGET" ] && [ "$CURRENT_ADAPTER" != "$RECORDED_TARGET" ] && 
 fi
 
 # --- Date-driven surfaces, first turn of the day (#2325) ---
-# The memo expiry, self-evolution observation, promotion tally expiry and memory
-# consolidate due surfaces run at session start on every matcher; a session that
+# The memo expiry, self-evolution observation and promotion tally expiry
+# surfaces run at session start on every matcher; a session that
 # stays open across days with no compact in between would not see them again.
 # This turn runs them when this seat (LI_PLUS_AGENT_KEY, default `default`) has
 # not run them since the current day began. The day begins at

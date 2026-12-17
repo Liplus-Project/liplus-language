@@ -124,4 +124,16 @@ An issue created here does not authorize an L1 Model Layer update: that update s
 
 </relation-to-l1-update-gating>
 
+<seat-skill>
+
+## Seat skill
+
+Actor = the seat. Firing moment = the third time the seat walks the same procedure inside the seat.
+
+At that moment the seat writes the procedure as a skill of its own, on its host's skill surface outside Li+ source. The count is the 3 of Threshold Rules; sameness is judged as Cluster above judges it, and no tally is kept for it.
+
+A seat skill every seat needs is raised to `skills/` through this rule, and the seat skill keeps a link to where it went.
+
+</seat-skill>
+
 </promotion-judgment>

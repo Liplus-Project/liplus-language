@@ -429,20 +429,6 @@ class Workspace:
                 manifest.write_text(json.dumps(record), encoding="utf-8")
         return target
 
-    def write_fresh_memory_index(self) -> Path:
-        """`MEMORY.md` in the shared memory directory, consolidated today.
-
-        For fixtures that need the no-new-material marker reachable: without a
-        current record line the consolidate due surface emits, and the marker
-        is withheld (`rules/evolution/cold-start-synthesis.md` Consolidate Due
-        Surface; `docs/requirements/adapter.md` R-6; #2165).
-        """
-        return self.write(
-            self.shared_memory,
-            "MEMORY.md",
-            f"**Last consolidate run:** {date.today().isoformat()}\n",
-        )
-
     def seed_coldstart_rule(self, token: str, h2_token: str | None = None) -> Path:
         """Minimal `rules/evolution/cold-start-synthesis.md` in the fixture clone.
 
@@ -1021,7 +1007,6 @@ class NoNewMaterialMarkerTest(ObservationSurfaceTestCase):
         # A stable non-empty section: it gives the second run a fingerprint to
         # compare, so "nothing changed" is a real comparison and not vacuous.
         workspace.write(workspace.shared_memory, "self-evaluation_log.md", "# log\n")
-        workspace.write_fresh_memory_index()
         if observation is not None:
             workspace.write(
                 workspace.shared_memory, "self-evolution-observation.md", observation
@@ -1423,7 +1408,7 @@ class PromotionCandidateDetectorTest(ObservationSurfaceTestCase):
     def test_surface_cap_truncates_the_list_and_still_reports_the_total(self) -> None:
         """The cap bounds the list; the declared total keeps it honest.
 
-        A consolidate pass rewrites every entry at once, so hitting the cap is
+        A seat-side cleanup can rewrite every entry at once, so hitting the cap is
         normal operation rather than an edge case, and a truncated list that
         dropped the count would hide how much it left out.
         """

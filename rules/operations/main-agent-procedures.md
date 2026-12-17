@@ -166,7 +166,7 @@ Where a note goes, by who needs it:
 
 NTL's judgment tools (`write_judgment` / `search_judgments` / `traverse_judgments`) are not used.
 
-NTL set up but not answering counts as set up for every line above: do not write the memo to a GitHub issue instead. Where the host lets the agent write and delete in its native memory, the memo is held there with the `review_by` line its ticket would carry, and the first memo write that finds NTL answering writes the held memos to tickets and deletes them from that memory. Elsewhere it is not kept.
+NTL set up but not answering counts as set up for every line above: do not write the memo to a GitHub issue instead. It is not kept by Li+: what the seat keeps of it in its native memory is the seat's, under the host's rules.
 
 Memo issues already filed stay where they are. Both stores are surfaced at cold-start (`rules/evolution/cold-start-synthesis.md` Memo Expiry Surface) and reviewed under Memo review below.
 

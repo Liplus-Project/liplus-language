@@ -33,8 +33,7 @@ Before writing something that should outlive the session, decide where it goes:
 - **Li+ canonical rules (`rules/` / `skills/`)** = what every seat needs. A seat's memory entry or seat skill that every seat needs is raised through `rules/evolution/promotion-judgment.md`.
 - **`docs/`** = project-level judgment / specification
 - **issue judgment comment (`rules/task/task.md` Task Issue Rules)** = settled judgment
-- **NTL ticket, where NTL is set up** = know-how on this machine that works for every seat. Where NTL is not set up, that know-how stays in the seat's native memory, never a GitHub issue (`rules/operations/main-agent-procedures.md` Memo store).
-- **memo store (`rules/operations/main-agent-procedures.md` Memo store)** = memos
+- **memo store (`rules/operations/main-agent-procedures.md` Memo store)** = memos, know-how on this machine that works for every seat included. Where each one goes in a given environment is fixed there.
 - **the seat's native memory** = what only this seat needs: its preferences and work notes, under the host's rules
 - **deletion** = withdrawn / obsolete / already promoted into Li+
 

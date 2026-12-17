@@ -1,6 +1,6 @@
 ---
 name: evolution-persistence-tiering
-description: Invoke when deciding where information that should outlive the session belongs (seat memory, NTL, the memo store, docs, an issue comment, or Li+ source) / a write to the seat's native memory is about to happen. Provides the destination routing and the write-time check.
+description: Invoke when deciding where information that should outlive the session belongs (seat memory, the memo store, docs, an issue comment, or Li+ source) / a write to the seat's native memory is about to happen. Provides the destination routing and the write-time check.
 layer: L2-evolution
 ---
 
@@ -22,8 +22,8 @@ Fires immediately before a write to the seat's native memory. Carries the destin
 Fires on a native memory write only. A write whose storage another rule already fixes — the self-improvement records, the cluster tally (`rules/evolution/promotion-judgment.md` Tally) — does not fire it, and the signals below are not read to classify that write.
 
 Judgment signals:
-- **Not seat memory**: design judgment, requirements, spec-class guidance -> `docs/` or an issue judgment comment; a settled judgment -> an issue judgment comment; semantic duplicate of `rules/` / `skills/` / `docs/` / issue judgment comments / wiki -> link to it instead; know-how on this machine that works for every seat -> an NTL ticket where NTL is set up (`rules/operations/main-agent-procedures.md` Memo store)
-- **Seat memory**: a preference or work note only this seat needs; know-how on this machine that works for every seat, where NTL is not set up
+- **Not seat memory**: design judgment, requirements, spec-class guidance -> `docs/` or an issue judgment comment; a settled judgment -> an issue judgment comment; semantic duplicate of `rules/` / `skills/` / `docs/` / issue judgment comments / wiki -> link to it instead; know-how on this machine that works for every seat -> where `rules/operations/main-agent-procedures.md` Memo store sends it
+- **Seat memory**: a preference or work note only this seat needs, and what Memo store sends here
 - **Ambiguous** between this seat and every seat -> seat memory. Whether every seat needs it is settled by `rules/evolution/promotion-judgment.md`, not at write time.
 
 Routing after judgment:

@@ -137,7 +137,7 @@ Memory_Write_Autonomy:
 
   Destination check:
   Before each native memory write, apply `skills/evolution-persistence-tiering` write-time trigger.
-  Content whose destination is `rules/` / `skills/` / `docs/` / an issue judgment comment / an NTL ticket / the memo store goes there,
+  Content whose destination is `rules/` / `skills/` / `docs/` / an issue judgment comment / the memo store goes there,
   not to memory. The check runs autonomously; no permission ask.
 
   Maintenance + exclusion scope: see `rules/evolution/memory-entry-format.md` and `rules/evolution/autonomy-block-shape.md`.

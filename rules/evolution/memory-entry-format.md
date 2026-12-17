@@ -33,7 +33,7 @@ Before writing something that should outlive the session, decide where it goes:
 - **Li+ canonical rules (`rules/` / `skills/`)** = what every seat needs. A seat's memory entry or seat skill that every seat needs is raised through `rules/evolution/promotion-judgment.md`.
 - **`docs/`** = project-level judgment / specification
 - **issue judgment comment (`rules/task/task.md` Task Issue Rules)** = settled judgment
-- **memo store (`rules/operations/main-agent-procedures.md` Memo store)** = memos, know-how on this machine that works for every seat included
+- **memo store** = memos, know-how on this machine that works for every seat included. Which store that is depends on the environment: `rules/operations/main-agent-procedures.md` Memo store.
 - **the seat's native memory** = what only this seat needs: its preferences and work notes, under the host's rules
 - **deletion** = withdrawn / obsolete / already promoted into Li+
 

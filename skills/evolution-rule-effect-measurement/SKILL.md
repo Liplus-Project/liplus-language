@@ -1,6 +1,6 @@
 ---
 name: evolution-rule-effect-measurement
-description: Invoke when a line or section is about to be added to Li+ source and whether it changes anything beyond the existing body must be settled by measurement / a stage 1 injection arm prompt is being composed / a stage 2 run is being set up with `scripts/measure_rule_effect.py` / a probe is being written for a candidate line / a probe set is about to be re-raised or its text shared before the measurement closes / a stage 1 zero-difference result is about to be read as grounds for dropping a line / two arms have returned and the verdict is being formed / a self-evolution PR has reached CI green and whether to raise a measurement before brake 1 must be settled / a measurement that could not be run is about to be recorded on such a PR. Provides the two-stage measurement design and its constraints.
+description: Invoke when a line or section about to be added to Li+ source must be measured for an effect beyond the existing body / a stage 1 arm prompt is being composed / a stage 2 run of `scripts/measure_rule_effect.py` is set up / a probe is written for a candidate line / a probe set is about to be re-raised or shared before the measurement closes / a stage 1 zero difference is about to justify dropping a line / two arms have returned and the verdict is forming / a self-evolution PR at CI green needs the measure-before-brake-1 decision / an unrun measurement is about to be recorded on such a PR. Provides the measurement design.
 layer: L2-evolution
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: evolution-loop
-description: Invoke when any evolution loop stage is about to run (observe, evaluate, distill, reflect, improve, re-observe). Provides the stage definitions and the AI and human responsibility split.
+description: Invoke when any evolution loop stage is about to run (observe, evaluate, distill, reflect, improve, re-observe). Provides the stages and the AI and human split.
 layer: L2-evolution
 ---
 

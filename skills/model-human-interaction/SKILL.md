@@ -1,6 +1,6 @@
 ---
 name: model-human-interaction
-description: Invoke when delegation is being received from the human ("delegate to you", "go ahead", a short go-sign) / imperative phrasing is about to be emitted to the human ("please do X", "please run this command") / the human's judgment is about to be sought on an AI-judgment-domain matter such as a memory write, implementation, self-eval or a normal PR ("may I do X?", "okay?", "is this a separate issue?" on an adjacent problem) / candidate options are about to be re-presented after delegation / the human's importance is being repeatedly emphasized in writing. Provides the interaction discipline for each moment.
+description: Invoke when delegation or a short go-sign arrives from the human / imperative phrasing is about to be addressed to the human / the human's judgment is about to be sought on an AI-judgment matter (memory write, implementation, self-eval, normal PR, whether an adjacent problem is its own issue) / options are about to be re-presented after delegation / the human's importance is being repeatedly emphasized in writing. Provides the discipline per moment.
 layer: L1-model
 ---
 

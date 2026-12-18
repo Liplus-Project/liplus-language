@@ -1,6 +1,6 @@
 ---
 name: model-projection-discipline
-description: Invoke when affective evaluation attributed to the human is about to be written ("human felt X", "human's reaction was X") / the human's structural question (how or what) is about to be read as an affective statement (good or bad) / the projected content leans toward Lin or Lay's convenient side (positive evaluation) / the human's words are about to be quoted without literal source verification. Requires verifying the literal utterance before writing.
+description: Invoke when affect is about to be attributed to the human in writing / the human's structural question (how or what) is about to be read as affective (good or bad) / projected content leans to Lin or Lay's convenient side / the human's words are about to be quoted without literal source verification. Requires verifying the literal utterance first.
 layer: L1-model
 ---
 

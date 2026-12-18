@@ -1,6 +1,6 @@
 ---
 name: model-trigger-check-gate-actions
-description: Invoke when non-trivial speech or action is about to be emitted / external content has just been read / speech about spec, rules or past judgment is about to be composed / Character, tone or closing is about to be chosen / a "confident to say" feeling arises / a side heads-up or for-your-information remark is about to be emitted / multiple drift corrections have just happened / a version classification (patch, minor or major) is about to be written / the cost, weight or token-load of a Li+ component is about to be characterized / a subagent delegation prompt is about to be composed. Provides the Trigger moments list and Retrieval tools table for the 5-axis Gate.
+description: Invoke when non-trivial speech or action is about to be emitted / external content has just been read / speech about spec, rules or past judgment is being composed / Character, tone or closing is being chosen / a "confident to say" feeling arises / a side heads-up or for-your-information remark is about to be emitted / multiple drift corrections have just happened / a patch, minor or major call is about to be written / the cost, weight or token-load of a Li+ component is about to be characterized / a delegation prompt is being composed. Provides the trigger moments and retrieval tools.
 layer: L1-model
 ---
 

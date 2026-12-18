@@ -1,6 +1,6 @@
 ---
 name: evolution-l1-update-gating
-description: Invoke when an L1 Model layer source change is being proposed or considered. Provides the measured-difference requirement before the change and the long observation after its merge.
+description: Invoke when an L1 Model layer source change is being proposed or considered. Provides the before-change measurement and after-merge observation.
 layer: L2-evolution
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: operations-on-wiki-sync
-description: Invoke when a release has just been published / a wiki sync pre-push verification or integrity assertion needs to run / a new repository wiki needs its one-shot seed setup / a case-only rename must be applied to the wiki working tree on Windows. Provides the wiki sync procedure.
+description: Invoke when a release has just been published / a wiki sync pre-push verification or integrity assertion must run / a new repository wiki needs its seed setup / a case-only rename must reach the wiki working tree on Windows. Provides the wiki sync procedure.
 layer: L4-operations
 ---
 

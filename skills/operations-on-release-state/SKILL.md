@@ -1,6 +1,6 @@
 ---
 name: operations-on-release-state
-description: Invoke when a release state flag (prerelease or latest) is about to be changed on an existing GitHub release / a Latest flip on an existing release is being executed after its human go-sign / an existing prerelease is about to be promoted to stable / several existing releases need their state normalized in bulk / subagent capability is unavailable and the parent is executing operations directly. Provides the release state rule and the Latest flip procedure.
+description: Invoke when a prerelease or latest flag is about to change on an existing GitHub release / a Latest flip is executed after its human go-sign / an existing prerelease is about to become stable / several releases need their state normalized / the parent executes operations directly for lack of subagent capability. Provides the release state rule.
 layer: L4-operations
 ---
 

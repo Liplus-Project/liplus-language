@@ -1,6 +1,6 @@
 ---
 name: task-subagent-prompt
-description: Invoke when a subagent delegation prompt is being composed / example artifact text such as a suggested PR title or commit body is about to be written into a delegation prompt / a delegation runs in trigger execution mode and merge-gate context must be injected / an implementation subagent is about to be resumed to adjudicate brake findings / brake adjudication is starting and no resume target for the implementation subagent is held / subagent behavior depends on something only in parent-side memory / a bounded read-only investigation prompt is being written. Provides the prompt composition rules for each moment.
+description: Invoke when a subagent delegation prompt is being composed / example artifact text such as a PR title is about to enter a delegation prompt / a trigger-mode delegation needs merge-gate context / an implementation subagent is about to be resumed for brake findings / brake adjudication starts with no resume target held / subagent behavior depends on parent-side memory / a read-only investigation prompt is being written. Provides the composition rules.
 layer: L3-task
 ---
 

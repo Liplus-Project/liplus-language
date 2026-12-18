@@ -1,6 +1,6 @@
 ---
 name: operations-on-docs-ownership
-description: Invoke when a behavior or spec change is about to be committed / a normative sentence or parity block duplicated across files is about to be edited / a docstring or comment in a `tests/**` file of the Li+ repository is about to be written. Provides the same-PR docs rule, the pre- and post-edit grep-sweep pair, and what test prose may state.
+description: Invoke when a behavior or spec change is about to be committed / a normative sentence or parity block duplicated across files is about to be edited / prose in a `tests/**` file of the Li+ repository is about to be written. Provides the same-PR docs rule and the grep-sweep pair.
 layer: L4-operations
 ---
 

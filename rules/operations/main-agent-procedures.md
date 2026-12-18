@@ -191,7 +191,7 @@ A surfaced memo with no readable `review_by` line: write one by estimate, or rev
 A memo labelled `blocked` or at status `In progress` is not closed on the date alone.
 
 Claim: the due list is every session's to read. Claim only the memo about to be reviewed. A ticket is claimed with the NTL claim, which fails while another writer holds it, and released after the review. A memo issue is claimed by a claim comment with a lock deadline, a claim record read by Branch and label flow, Assignee read. The earlier claim comment whose lock deadline has not passed wins; one past its deadline may be taken over. The old claimer of a taken-over claim does not remove the assignee.
-Right before claiming a memo issue, Read `.liplus/procedures/memo-claim.md` in the workspace and follow its order.
+Before claiming a memo issue, run Branch and label flow, Assignee read; an issue it stops is not claimed. Then, right before claiming, Read `.liplus/procedures/memo-claim.md` in the workspace and follow its order. That file holds only the order of the assignee and comment updates, not the Assignee read.
 
 </memo-review>
 

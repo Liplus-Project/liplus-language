@@ -92,7 +92,7 @@ CI は `.github/workflows/liplus-ci.yml`（Liplus Governance CI）で、テス�
 - [rules/operations/operations.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/operations.md) — ブランチ・commit・PR の書式、正本の分け方、Wiki と docs の関係、リリース用語の読み方、モード別の自動マージ、自走の止めどころ
 - [rules/operations/execution-mode.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/execution-mode.md) — 実行モードとその表、semi_auto の免除、auto の自発的な着手への参照、人間の判断ゲート
 - [rules/operations/main-agent-procedures.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/main-agent-procedures.md) — メインが読む手続きの置き場、issue の書き方と引き上げ、マイルストーン、メモの置き場と見直し、auto での自発的な着手、ブランチの作成、判断依頼、マージとその後、人間の確認、実機確認、リリース完了の報告、引き継ぎ、Discussions
-- [procedures/memo-claim.md](https://github.com/Liplus-Project/liplus-language/blob/main/procedures/memo-claim.md) — メモ issue の claim で担当欄とコメントを更新する順番（claim の直前に読む）
+- [procedures/memo-claim.md](https://github.com/Liplus-Project/liplus-language/blob/main/procedures/memo-claim.md) — メモ issue の claim で担当欄とコメントを更新する順番（Branch and label flow の Assignee read を済ませたあと、claim の直前に読む。Assignee read の代わりにはならない）
 - [rules/operations/release-version-rule.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/release-version-rule.md) — 版の種別
 - [skills/operations-on-branch/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/operations-on-branch/SKILL.md) — 作業面としての個人ブランチ
 - [skills/operations-on-commit/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/operations-on-commit/SKILL.md) — push とその代わりの経路

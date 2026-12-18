@@ -6,7 +6,7 @@ layer: L4-operations
 
 # Memo Issue Claim Order
 
-Read right before claiming a memo issue (`rules/operations/main-agent-procedures.md` Memo review, Claim). An issue taken up by self-trigger (`rules/operations/main-agent-procedures.md` Branch and label flow, Self-trigger) is claimed by steps 1-3 and keeps the assignee.
+Read right before claiming a memo issue (`rules/operations/main-agent-procedures.md` Memo review, Claim). This file holds only the order of the assignee and comment updates. It runs after `rules/operations/main-agent-procedures.md` Branch and label flow, Assignee read, and only when that read has not stopped the claim; it does not replace that read. An issue taken up by self-trigger (`rules/operations/main-agent-procedures.md` Branch and label flow, Self-trigger) is claimed by steps 1-3 and keeps the assignee.
 
 1. Add yourself as assignee and post a one-line claim comment naming the session reviewing it and a lock deadline.
 2. Just before starting, read the comments back. Another session's claim comment earlier than yours, whose lock deadline has not passed -> withdraw.

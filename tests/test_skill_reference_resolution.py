@@ -46,10 +46,11 @@ link carries its slug without a `.md` suffix: the slug form is fixed by
 `.toml` files under `adapter/`; the Codex agent definitions that carried these wiki links
 at #1574 were deleted at #2176.
 
-`procedures/` joins the scanned surfaces with issue #2353: its files are read at the moment a
-rule names them, so they are instruction text as well. A `procedures/<name>.md` path
+`procedures/` joins the scanned surfaces with issue #2353. A `procedures/<name>.md` path
 reference, written with the installed prefix (`.liplus/procedures/<name>.md`) or without it,
-resolves to a file under the repository's `procedures/`. Where the install path is fixed:
+resolves to a file under the repository's `procedures/`; that resolution is what is observed
+here, not whether an agent reads the file. The rule that names a file there to be read is
+`rules/operations/main-agent-procedures.md` Memo review. Where the install path is fixed:
 `Li+update.md` 4c.3a.
 """
 

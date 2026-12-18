@@ -181,8 +181,8 @@ api モードが clone モードと違うのはソースの取得元だけであ
 
 - `{workspace_root}/.liplus/procedures/` が存在しなければ作成
 - LI_PLUS_REPO の `procedures/` 直下の `*.md` を `.liplus/procedures/<name>.md` へそのままコピー（ソースタグ一致でスキップ）
-- 古い手順の削除: `.liplus/procedures/` 配下で LI_PLUS_REPO/procedures/ に存在しない `*.md` は削除。このディレクトリには Li+ が置いたものだけがある
-- ホストはこのディレクトリを自分では読み込まない。常駐の規則がワークスペース相対のこのパスでファイルを名指しし、規則が指す場面でエージェントが読む。4x.2a も同じファイルを同じパスへ書く
+- 古い手順の削除: `.liplus/procedures/` 配下で LI_PLUS_REPO/procedures/ に存在せず、かつ frontmatter に `layer:` キーを持つ（= Li+ が置いた）`*.md` は削除。`layer:` キーを持たないファイルは Li+ のものではないため触れない
+- 常駐の規則がワークスペース相対のこのパスでファイルを名指しし、規則が指す場面でエージェントが読む。4x.2a も同じファイルを同じパスへ書く
 
 **4c.4. hooks の bootstrap**
 

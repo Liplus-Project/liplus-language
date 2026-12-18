@@ -1,6 +1,6 @@
 ---
 name: evolution-full-run
-description: Invoke when the human explicitly requests a complete self-evolution sweep by naming it, for example "run evolution-full-run" / a scheduled-task body names evolution-full-run. Runs a full self-evolution loop and a full refactor, never a release. Not for single-stage evolution work (that is evolution-loop).
+description: Invoke when the human names evolution-full-run to request a complete self-evolution sweep / a scheduled-task body names evolution-full-run. Runs the full loop and a full refactor, never a release; single-stage work is evolution-loop.
 layer: L2-evolution
 ---
 

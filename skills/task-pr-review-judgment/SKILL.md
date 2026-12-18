@@ -1,6 +1,6 @@
 ---
 name: task-pr-review-judgment
-description: Invoke when the main agent is about to judge a PR review result (a delegated subagent takes `rules/operations/main-agent-procedures.md` PR review instead) / the main agent is about to wait for a human PR review after self-review passes. Provides the self-review judgment for auto and semi_auto, the external-review judgment for trigger, and the review approval check.
+description: Invoke when the main agent is about to judge a PR review result (a delegated subagent takes `rules/operations/main-agent-procedures.md` PR review instead) / the main agent is about to wait for a human PR review after self-review passes. Provides the review judgment per mode.
 layer: L3-task
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: operations-on-release
-description: Invoke when a pre-create CD check is about to run / a release is about to be created after its human confirmation / `gh release edit` is about to run on any release / a release tag or title must be resolved against project convention / subagent capability is unavailable and the parent is executing operations directly. Provides the release create procedure.
+description: Invoke when a pre-create CD check is about to run / a release is about to be created after its human confirmation / `gh release edit` is about to run / a release tag or title must be resolved against convention / the parent executes operations directly for lack of subagent capability. Provides the release create procedure.
 layer: L4-operations
 ---
 

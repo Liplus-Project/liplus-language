@@ -1,6 +1,6 @@
 ---
 name: task-subagent-state-labels
-description: Invoke when a subagent starts work on an issue / a subagent has finished its implementation phase and is about to report to the parent and exit / a subagent is entering brake adjudication (phase 2), resumed by the parent or spawned cold / a subagent pauses on an external dependency such as CI, a dependent issue or the environment / a subagent pauses waiting on human input / a subagent reverts from In review to In progress after a CI failure. Provides the subagent-side work-state mandate (issue status and pause labels).
+description: Invoke when a subagent starts work on an issue / a subagent has finished its phase and is about to report and exit / a subagent enters brake adjudication, resumed or spawned cold / a subagent pauses on CI, a dependent issue or the environment / a subagent pauses for human input / a subagent returns from In review to In progress after a CI failure. Provides the subagent work-state mandate.
 layer: L3-task
 ---
 

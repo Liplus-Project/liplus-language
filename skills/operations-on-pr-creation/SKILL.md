@@ -1,6 +1,6 @@
 ---
 name: operations-on-pr-creation
-description: Invoke when a PR is about to be created. Enforces one PR per parent issue, the Closes keyword, bot self-assign, and early draft PR for a parent with sub-issues.
+description: Invoke when a PR is about to be created. Enforces one PR per parent issue, the Closes keyword and bot self-assign.
 layer: L4-operations
 ---
 

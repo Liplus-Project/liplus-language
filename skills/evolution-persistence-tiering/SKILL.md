@@ -1,6 +1,6 @@
 ---
 name: evolution-persistence-tiering
-description: Invoke when deciding where information that should outlive the session belongs (seat memory, the memo store, docs, an issue comment, or Li+ source) / a write to the seat's native memory is about to happen. Provides the destination routing and the write-time check.
+description: Invoke when deciding where information that should outlive the session belongs (seat memory, memo store, docs, issue comment, Li+ source) / a write to the seat's native memory is about to happen. Provides the destination routing.
 layer: L2-evolution
 ---
 

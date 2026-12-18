@@ -83,6 +83,7 @@ description: Invoke when <条件1> / <条件2> / <条件3>. <何を提供する�
 - 条件文に ` / ` を含めない。含む必要がある場合は語を言い換える（`auto / semi_auto` → `auto or semi_auto`）
 - 条件文に `. `（ピリオド + 半角スペース）を含めない。`e.g. ` は `for example` に言い換える。含めると条件列がそこで切れ、以降の条件が数えられなくなる
 - 全体で 1024 字以内（Agent Skills オープン標準の `description` 上限）
+- 「何を提供するか」の節は短い一文にとどめる。発火条件の語は場面を落とさずに短くする。skill 一覧はホストの予算を超えると説明が落ちたり途中で切れたりし、切れた先の条件では発火しなくなる（#2352、2026-12-18 のセッション一覧で説明の「…」切れを確認）
 
 ### 計数規則
 
@@ -99,7 +100,7 @@ description: Invoke when <条件1> / <条件2> / <条件3>. <何を提供する�
 
 ### 適用状況
 
-`skills/*/SKILL.md` 40 件のうち、`skills/operations-foreground-webhook-intake/SKILL.md` を除く 39 件がこの形（2026-11-27、#2221 で全件の `description` 先頭を確認）。除いた 1 件は呼ばないことを宣言する redirect stub で、`Do not invoke.` で始まる。以前の例外だった探索の L1 skill は #1641 で house 形へ整合させた（その skill は #2221 で廃止）。
+`skills/*/SKILL.md` 40 件のうち、`skills/operations-foreground-webhook-intake/SKILL.md` を除く 39 件がこの形（2026-11-27、#2221 で全件の `description` 先頭を確認）。除いた 1 件は呼ばないことを宣言する redirect stub で、`Do not invoke.` で始まる。2026-12-18 の #2352 で、発火条件の数を変えずに説明を短くした（skill 名と説明の合計 15,674 字 → 12,614 字）。以前の例外だった探索の L1 skill は #1641 で house 形へ整合させた（その skill は #2221 で廃止）。
 
 ## scope と除外
 

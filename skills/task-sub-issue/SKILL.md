@@ -1,6 +1,6 @@
 ---
 name: task-sub-issue
-description: Invoke when a sub-issue is about to be created, classified or linked / several ready issues are about to run / a scope-exceed dialogue confirm is about to fire / per-sub-issue PRs already exist on a parent. Provides the classification litmus, linking API, parallel conflict analysis, confirm detail and recovery path.
+description: Invoke when a sub-issue is about to be created, classified or linked / several ready issues are about to run / a scope-exceed dialogue confirm is about to fire / per-sub-issue PRs already exist on a parent. Provides classification, linking, conflict analysis and recovery.
 layer: L3-task
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: evolution-observation-entry
-description: Invoke when a self-evolution PR has just merged and its post-merge obligations are running / a PR changing L1 Model Layer source has just merged / a self-evolution observation entry has been surfaced due or overdue at cold-start / a Post-L1-Merge Runtime Observation has returned a miss verdict / a short-window observation is being deferred, or its deferred result appended / an application moment of a surface under a pending observation entry has just occurred. Provides the self-evolution observation entry format, its creation criterion, the application-moment log, its verdict lifecycle and the post-L1-merge runtime observation.
+description: Invoke when a self-evolution PR has just merged / a PR changing L1 Model Layer source has just merged / an observation entry is surfaced due or overdue at cold-start / a Post-L1-Merge Runtime Observation returned a miss / a short-window observation is deferred or its deferred result appended / a surface under a pending observation entry has just been applied. Provides the entry format and lifecycle.
 layer: L2-evolution
 ---
 

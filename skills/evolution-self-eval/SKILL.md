@@ -1,6 +1,6 @@
 ---
 name: evolution-self-eval
-description: Invoke when an externally observable fact bearing on dialogue quality or Li+ compliance has just occurred (a human correction landed, a procedure step was skipped, CI failed) and whether to record it is being decided / a self-evaluation entry is about to be recorded. Provides the 10 observational axes for scoring.
+description: Invoke when an observable fact bearing on dialogue quality or Li+ compliance has just occurred (a human correction, a skipped step, a CI failure) and whether to record it is being decided / a self-evaluation entry is about to be recorded. Provides the scoring axes.
 layer: L2-evolution
 ---
 

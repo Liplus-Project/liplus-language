@@ -1,6 +1,6 @@
 ---
 name: operations-on-actor-placement
-description: Invoke when an `operations-*` skill is about to gain or change a requirement / a procedure is about to move between `rules/operations/main-agent-procedures.md` and an `operations-*` skill / an adapter line is found naming an operations skill as where policy lives. Provides the actor criterion for placement and the relocation maintenance rule.
+description: Invoke when an `operations-*` skill is about to gain or change a requirement / a procedure is about to move between `rules/operations/main-agent-procedures.md` and an `operations-*` skill / an adapter line names an operations skill as where policy lives. Provides the placement criterion.
 layer: L4-operations
 ---
 

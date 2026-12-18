@@ -26,9 +26,14 @@ Canonical for where this gate fires on that pipeline. The order is implementatio
 
 Actor = the parent. The arms stay separate `claude -p` processes (Running stage 2), and what the parent raises is the run, not the verdict (Judge separation).
 
-Firing condition = a PR whose diff over the governed body (`rules/**` / `skills/**` / `adapter/**`) deletes more than it adds on **either** of two arms: deleted lines exceed added lines, or deleted bytes exceed added bytes. A PR that exceeds on neither is not measured here. Self-report is not accepted in place of the diff, and no threshold is set on either margin — both arms compare at zero.
+Firing condition = a PR that meets either of two conditions. Meeting one fires the gate; a PR that meets neither is not measured here.
 
-Both arms are counted over the paths the firing condition names (`docs/**` is not among them), and each inside that one diff: this PR's added material against this PR's own deleted material, never across files, PRs or languages.
+- **Net deletion**: the PR's diff over the governed body (`rules/**` / `skills/**` / `adapter/**`) deletes more than it adds on **either** of two arms: deleted lines exceed added lines, or deleted bytes exceed added bytes. No threshold is set on either margin — both arms compare at zero.
+- **Changed conduct**: an application-moment sentence (`rules/model/liplus-coding-rule.md` Application-moment sentence) fixed for a line of that same diff names, for one situation, a conduct expected before the change and a different conduct expected after it.
+
+Self-report is not accepted in place of the diff, for either condition. The changed-conduct condition is read from the sentence and the diff line it is about, and only from a sentence fixed on a dated surface (the issue body or a comment on the issue or PR) before the commit that brings that line into the diff. A sentence first written after that commit, and any statement on whether the PR changes conduct, is not read toward the condition.
+
+Both net-deletion arms are counted over the paths that condition names (`docs/**` is not among them), and each inside that one diff: this PR's added material against this PR's own deleted material, never across files, PRs or languages.
 
 The run is not mandatory: a run that cannot be taken does not hold the merge gate — proceed to brake 1 without it. What holds instead is the record: write `unmeasured` with its reason — spend limit, outside the firing condition, nothing in the diff to raise a probe over, or `window open` (Running stage 2) — into the parent's self-review record (`rules/operations/main-agent-procedures.md` Self-review formal record), written after brake 1 has exited, and on no surface an evaluator reads before then. Never leave it blank and never record it as a negative result.
 

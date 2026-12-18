@@ -1,6 +1,6 @@
 ---
 name: task-subagent-spawn
-description: Invoke when the Agent tool model or effort is about to be set or omitted / the agent type for a delegation is about to be chosen / an agent definition under `adapter/*/agents/` is about to be edited or added / a brake evaluator is about to be spawned / several subagents are about to launch in one batch / a second wave is about to launch before the prior wave reported. Provides the model, effort, agent-type and width policy.
+description: Invoke when the Agent tool model or effort is about to be set or omitted / the agent type for a delegation is about to be chosen / an agent definition under `adapter/*/agents/` is about to be edited or added / a brake evaluator is about to be spawned / more than one subagent is about to launch in one batch / a second wave is about to launch before the prior wave reported. Provides the model, effort, agent-type and width policy.
 layer: L3-task
 ---
 

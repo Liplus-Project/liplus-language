@@ -190,8 +190,11 @@ Extension: once per memo, by rewriting the `review_by` line (a ticket: its `revi
 A surfaced memo with no readable `review_by` line: write one by estimate, or review it now.
 A memo labelled `blocked` or at status `In progress` is not closed on the date alone.
 
-Claim: the due list is every session's to read. Claim only the memo about to be reviewed. A ticket is claimed with the NTL claim, which fails while another writer holds it, and released after the review. A memo issue is claimed by a claim comment with a lock deadline, a claim record read by Branch and label flow, Assignee read. The earlier claim comment whose lock deadline has not passed wins; one past its deadline may be taken over. After a takeover, the old claimer does not remove the assignee, and the new claimer removes it only after confirming the current owner.
-Before claiming a memo issue, run Branch and label flow, Assignee read; an issue it stops is not claimed. Then, right before claiming, Read `.liplus/procedures/memo-claim.md` in the workspace and follow its order. That file holds only the order of the assignee and comment updates, not the Assignee read.
+Claim: the due list is every session's to read. Claim only the memo about to be reviewed. A ticket is claimed with the NTL claim, which fails while another writer holds it, and released after the review; steps 1-4 do not apply to it. A memo issue:
+1. Add yourself as assignee and post a one-line claim comment naming the session reviewing it and a lock deadline. That comment is a claim record, read by Branch and label flow, Assignee read.
+2. Just before starting, read the comments back. Another session's claim comment earlier than yours, whose lock deadline has not passed -> withdraw. The earlier claim comment wins.
+3. A claim past its lock deadline may be taken over by another session, with its own claim comment.
+4. After the review, remove the assignee you added. After a takeover, the new claimer confirms the current owner before removing it, and the old claimer does not remove it.
 
 </memo-review>
 
@@ -227,7 +230,7 @@ Self-trigger (repository mode `auto` only, `rules/operations/execution-mode.md`)
 The agent may also take an issue up with no human prompt: a `memo` / `forming` issue to mature it (Issue maturity above), or a `ready` issue to start implementation at tier NOW.
 - Run the Assignee read below first. An issue it stops is not taken up.
 - A session holds one self-taken issue at a time: until it closes or a handoff record passes it on, and one taken to mature until it reaches `ready`.
-- Claim it as a memo issue is claimed (Memo review above, Claim), keeping the assignee after the claim, and announce it on the surface sessions coordinate on, both before starting.
+- Claim it as a memo issue is claimed (Memo review above, Claim steps 1-3) and announce it on the surface sessions coordinate on, both before starting.
 - A human instruction to stop suppresses self-triggering for the scope it names only (`rules/evolution/autonomy-block-shape.md` Explicit exclusion scope).
 
 Timing tiers:

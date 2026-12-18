@@ -177,6 +177,13 @@ api モードが clone モードと違うのはソースの取得元だけであ
 
 注意: Claude Code の skill 探索は `.claude/skills/` 配下の subdir を辿らない。skill 名は flat 階層で一意である必要があり、レイヤー属性は skill 名の接頭辞規約で表現する（例: `evolution-judgment-learning`）。
 
+**4c.3a. `.liplus/procedures/` ファイル生成（flat ディレクトリミラー、全アダプター共通のパス）**
+
+- `{workspace_root}/.liplus/procedures/` が存在しなければ作成
+- LI_PLUS_REPO の `procedures/` 直下の `*.md` を `.liplus/procedures/<name>.md` へそのままコピー（ソースタグ一致でスキップ）
+- 古い手順の削除: `.liplus/procedures/` 配下で LI_PLUS_REPO/procedures/ に存在しない `*.md` は削除。このディレクトリには Li+ が置いたものだけがある
+- ホストはこのディレクトリを自分では読み込まない。常駐の規則がワークスペース相対のこのパスでファイルを名指しし、規則が指す場面でエージェントが読む。4x.2a も同じファイルを同じパスへ書く
+
 **4c.4. hooks の bootstrap**
 
 - ソースファイル:
@@ -281,6 +288,10 @@ Codex ホストでは Phase 4 claude branch と同型に adapter / rules / skill
 - `{workspace_root}/.agents/skills/` が存在しなければ作成
 - LI_PLUS_REPO の `skills/<name>/SKILL.md` を **flat** に走査し、`.agents/skills/<name>/SKILL.md` へそのままコピー（ソースタグ一致でスキップ）
 - 古い skills の削除: `.agents/skills/` 配下で LI_PLUS_REPO/skills/ に存在せず、かつ `<name>/SKILL.md` の frontmatter に `layer:` キーを持つ（= Li+ が置いた）`<name>/` ディレクトリは再帰削除。判定は 4c.3 と同一で、`SKILL.md` を持たない、または `layer:` キーを持たないディレクトリには触れない
+
+**4x.2a. `.liplus/procedures/` ファイル生成**
+
+- 4c.3a と同じ（同じソース、同じ配置先 `{workspace_root}/.liplus/procedures/`、同じ古い手順の削除）。`.codex/rules/` の外なので、SessionStart の規則注入には載らない
 
 **4x.3. hooks の bootstrap**
 

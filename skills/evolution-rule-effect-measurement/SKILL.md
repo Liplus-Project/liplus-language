@@ -26,7 +26,7 @@ Canonical for where this gate fires on that pipeline. The order is implementatio
 
 Actor = the parent. The arms stay separate `claude -p` processes (Running stage 2), and what the parent raises is the run, not the verdict (Judge separation).
 
-Firing condition = a PR that meets either of two conditions. Meeting one fires the gate; a PR that meets neither is not measured here.
+Firing condition = a PR that meets either of two conditions; a PR that meets neither is not measured here.
 
 - **Net deletion**: the PR's diff over the governed body (`rules/**` / `skills/**` / `adapter/**`) deletes more than it adds on **either** of two arms: deleted lines exceed added lines, or deleted bytes exceed added bytes. No threshold is set on either margin — both arms compare at zero.
 - **Changed conduct**: an application-moment sentence (`rules/model/liplus-coding-rule.md` Application-moment sentence) fixed for a line of that same diff names, for one situation, a conduct expected before the change and a different conduct expected after it.

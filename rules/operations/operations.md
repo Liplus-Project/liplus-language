@@ -46,7 +46,7 @@ Release terminology interpretation ladder (most-preserving first, literal delete
   3. Replace with new release (supersede, deprecate with successor)
   4. Explicit confirmation (stop and ask)
   5. Literal delete (only if human explicitly said "delete", "unpublish", "rm", "tag delete")
-Artifacts where "delete" instruction MUST stop at step 4 (explicit confirmation) before destructive action: GitHub Release, git tag, npm / PyPI / crates.io versions, merged PR (close != delete), main branch (revert != delete), published docs, published wiki.
+Artifacts where "delete" instruction stops at step 4 (explicit confirmation) before destructive action: GitHub Release, git tag, npm / PyPI / crates.io versions, merged PR (close != delete), main branch (revert != delete), published docs, published wiki.
 PR auto-merge policy is mode-specific:
   trigger mode = `gh pr merge {pr} --auto --squash` REQUIRED at PR creation time. Human review is the approval gate; auto-merge fires on approval.
   semi_auto mode = NO `--auto` flag for minor / major PRs (human review is the gate). Patch PRs = AI self-review pass -> AI direct merge (no auto-merge needed).

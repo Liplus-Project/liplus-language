@@ -14,7 +14,7 @@ Shared spec for autonomy declaration blocks in `adapter/claude/CLAUDE.md` Autono
 
 ## Explicit exclusion scope (shared semantic)
 
-Human explicit negative instruction (e.g. "do not save X", "do not record X", "stop the loop", "pause self-evolution") suppresses the autonomous action **for that scope only**. It does NOT revert the default to permission-ask mode.
+Human explicit negative instruction (e.g. "do not save X", "do not record X", "stop the loop", "pause self-evolution") suppresses the autonomous action **for that scope only**. It does not revert the default to permission-ask mode.
 
 - Scope axis = the subject the human named. Outside the named scope, autonomous default remains.
 - Mode axis = the autonomous default is preserved as the global mode; exclusions are local overrides.

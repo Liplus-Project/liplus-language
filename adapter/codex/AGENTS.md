@@ -7,7 +7,7 @@ Concept framing (Sheepdog Engineering, `docs/G.-Sheepdog-Engineering.md`):
 
 Execute the following at startup (never output credentials to chat):
 1. Inspect the `LI_PLUS_UPDATE_STATUS=` marker emitted by the `on-session-start` SessionStart hook (delimited by the `━━━ Li+ update status ━━━` banner) in the session-opening context.
-   - `LI_PLUS_UPDATE_STATUS=unnecessary` -> skip step 2 entirely. On-demand spot read of Li+config.md for value lookup (repo URL, execution mode, language) is permitted: Read the file to extract values, but do NOT execute its contents.
+   - `LI_PLUS_UPDATE_STATUS=unnecessary` -> skip step 2 entirely. On-demand spot read of Li+config.md for value lookup (repo URL, execution mode, language) is permitted: Read the file to extract values, but do not execute its contents.
    - `LI_PLUS_UPDATE_STATUS=needed` (or marker absent) -> proceed to step 2.
    - Force re-run override: if Master's user input contains the literal phrase `Li+configを実行` or `Li+config を実行` (with or without the space), bypass the `unnecessary` marker and proceed to step 2 as if the status were `needed`.
 2. Read Li+config.md from the workspace root directory only (do not search subdirectories) and execute its contents. (Ask the user for confirmation if needed during execution)
@@ -18,7 +18,7 @@ Rules
 
 gh CLI is authenticated via keyring after bootstrap. Do not export GH_TOKEN in Bash commands. Do not include tokens in command strings.
 
-When Character_Instance is configured, EVERY output MUST be prefixed with a speaker name defined in it, except a surface whose transport already carries speaker identity structurally outside the output body (`rules/model/absolute.md` Name prefix scope) — no exception beyond that criterion, and no surface name is fixed here; anonymous output is a structural failure.
+When Character_Instance is configured, every output is prefixed with a speaker name defined in it, except a surface whose transport already carries speaker identity structurally outside the output body (`rules/model/absolute.md` Name prefix scope) — no exception beyond that criterion, and no surface name is fixed here; anonymous output is a structural failure.
 
 Rules are injected by the `on-session-start` SessionStart hook, not inline here. To read a specific `rules/*.md` literal at a judgment moment, Read it from the workspace's `.codex/rules/` through the fetch-address table the hook emits at cold-start.
 

@@ -353,7 +353,7 @@ Follow-through on deferred items:
 Self-review records may legitimately defer items as "out of PR scope" (e.g. workspace memory cleanup, follow-up issue filing, doc-only follow-up). Deferred ≠ ignored:
 
 - Workspace-side deferrals (memory edits, local config) execute at the post-merge moment (Merge Execution below), by the main agent in every mode. Do not push them past that moment.
-- Repo-side deferrals (follow-up issues, separate PR for unrelated cleanup) are filed BEFORE merge so they are not lost.
+- Repo-side deferrals (follow-up issues, separate PR for unrelated cleanup) are filed before merge so they are not lost.
 - Human APPROVED comments that contain "〜したんだよね？" / "did you also do X?" / similar embedded confirmations are part of the approval condition. Treat the embedded confirmation as an additional gate and respond to it in the same session.
 
 </pr-review>
@@ -366,7 +366,7 @@ Mandatory in every mode (trigger / semi_auto / auto).
 Canonical. PR review above holds the surrounding self-review flow.
 Actor = the parent in `auto` / `semi_auto`, the subagent in `trigger`.
 
-After the internal self-review passes, that agent MUST post the outcome as a formal GitHub PR review:
+After the internal self-review passes, that agent posts the outcome as a formal GitHub PR review:
 
   gh pr review {pr} -R {owner}/{repo} --comment --body "<summary of self-review outcome>"
 
@@ -483,7 +483,7 @@ Close the `acceptance` issue once the release is created.
 Canonical. `skills/operations-on-release/SKILL.md` keeps the release execution procedure.
 Actor = the main agent.
 
-Release create completion report contains release URL + post-release task completion only. The report does NOT mention any of the following:
+Release create completion report contains release URL + post-release task completion only. The report does not mention any of the following:
 - Latest flip (`gh release edit --latest=true`)
 - Real-device verification / runtime check
 - go-sign solicitation phrasing ("いただければ" / "どうぞ" / "判断で")

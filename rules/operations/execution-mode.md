@@ -63,7 +63,7 @@ human judgment gates apply to: release create, Latest flip, force push, tag dele
 - human decides yes/no.
 - AI executes the gh CLI after explicit go-sign (e.g. "yes", "latest にして", "両方で").
 - Spec phrasing like "human-only" / "human flips via ..." refers to decision authority, not execution authority.
-- Do NOT instruct human to run gh CLI in AI's reply.
+- Do not instruct human to run gh CLI in AI's reply.
 
 Ambiguous human phrasing on a gate operation = take the most-preserving interpretation as default; do not auto-extend a prior go-sign across separate gates (release create go-sign ≠ Latest flip go-sign on an existing release; the Latest set at create by `skills/operations-on-release/SKILL.md` Canonical Release Creation Command is part of release create).
 

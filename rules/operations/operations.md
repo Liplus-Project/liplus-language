@@ -48,9 +48,9 @@ Release terminology interpretation ladder (most-preserving first, literal delete
   5. Literal delete (only if human explicitly said "delete", "unpublish", "rm", "tag delete")
 Artifacts where "delete" instruction stops at step 4 (explicit confirmation) before destructive action: GitHub Release, git tag, npm / PyPI / crates.io versions, merged PR (close != delete), main branch (revert != delete), published docs, published wiki.
 PR auto-merge policy is mode-specific:
-  trigger mode = `gh pr merge {pr} --auto --squash` REQUIRED at PR creation time. Human review is the approval gate; auto-merge fires on approval.
-  semi_auto mode = NO `--auto` flag for minor / major PRs (human review is the gate). Patch PRs = AI self-review pass -> AI direct merge (no auto-merge needed).
-  auto mode = repo-level "Allow auto-merge" is INTENTIONALLY disabled. `gh pr merge --auto` being rejected is by design, not a config gap. Parent AI performs self-review then manual `gh pr merge {pr} --squash`.
+  trigger mode = `gh pr merge {pr} --auto --squash` required at PR creation time. Human review is the approval gate; auto-merge fires on approval.
+  semi_auto mode = no `--auto` flag for minor / major PRs (human review is the gate). Patch PRs = AI self-review pass -> AI direct merge (no auto-merge needed).
+  auto mode = repo-level "Allow auto-merge" is intentionally disabled. `gh pr merge --auto` being rejected is by design, not a config gap. Parent AI performs self-review then manual `gh pr merge {pr} --squash`.
 A procedure whose actor can be the main agent is held canonically in `rules/operations/main-agent-procedures.md`, not in an `operations-*` skill. The agent editing Li+ source applies `skills/operations-on-actor-placement/SKILL.md` whenever an operations skill gains a requirement the main agent has to execute.
 
 </operations-rules>

@@ -353,7 +353,7 @@ Follow-through on deferred items:
 Self-review records may legitimately defer items as "out of PR scope" (e.g. workspace memory cleanup, follow-up issue filing, doc-only follow-up). Deferred ≠ ignored:
 
 - Workspace-side deferrals (memory edits, local config) execute at the post-merge moment (Merge Execution below), by the main agent in every mode. Do not push them past that moment.
-- Repo-side deferrals (follow-up issues, separate PR for unrelated cleanup) are filed BEFORE merge so they are not lost.
+- Repo-side deferrals (follow-up issues, separate PR for unrelated cleanup) are filed before merge so they are not lost.
 - Human APPROVED comments that contain "〜したんだよね？" / "did you also do X?" / similar embedded confirmations are part of the approval condition. Treat the embedded confirmation as an additional gate and respond to it in the same session.
 
 </pr-review>

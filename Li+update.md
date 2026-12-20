@@ -258,8 +258,6 @@ Note: Claude Code's skill discovery does NOT recurse into subdirectories under `
 - Remove stale procedures: for each `*.md` in `.liplus/procedures/` that no longer exists in
   LI_PLUS_REPO/procedures/ and whose frontmatter carries a `layer:` key (Li+-placed), delete it.
   A file whose frontmatter has no `layer:` key is not Li+'s: leave it untouched.
-- A rule names the file by this workspace-relative path, and the agent reads it at the moments that
-  rule names. 4x.2a writes the same files to the same path.
 
 4c.4. Bootstrap hooks:
 - Source files:

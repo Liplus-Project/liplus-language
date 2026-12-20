@@ -43,10 +43,10 @@ Fire the Gate at these signals.
 
 | Purpose | Tool |
 |---|---|
-| Past judgment surface (similar situation, prior spec) | `mcp__github-rag-mcp__search` (semantic; narrow with `type: "issue"` / `"pull_request"`, or leave `"all"`) |
+| Past judgment surface (similar situation, prior spec) | github-rag-mcp `search`, under whatever server name the host registered it (semantic; narrow with `type: "issue"` / `"pull_request"`, or leave `"all"`) |
 | Source literal confirmation | `Read` / `git show` / `gh api` |
 | Author / timeline / attribution | `git log` / `git blame` / `git shortlog` |
-| Docs semantic search | `mcp__github-rag-mcp__search` with `type: "doc"` / `"wiki_doc"` (add `include_content: true` to inline the body) |
+| Docs semantic search | github-rag-mcp `search`, under whatever server name the host registered it, with `type: "doc"` / `"wiki_doc"` (add `include_content: true` to inline the body) |
 | Memory body check | memory grep (feedback / project / self-eval) |
 | Time-variant external fact | `WebSearch` / `WebFetch` |
 

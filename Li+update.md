@@ -251,7 +251,7 @@ Adapter, rules, skills, and hooks generation. Rules/skills generation doubles as
 
 Note: Claude Code's skill discovery does NOT recurse into subdirectories under `.claude/skills/`. Skill names must be unique at the flat level. Layer attribution is expressed via prefix convention in the skill name (e.g. `evolution-judgment-learning`).
 
-4c.3a. Generate .liplus/procedures/ files (flat directory mirror, path shared by every adapter):
+4c.3a. Generate .liplus/procedures/ files (flat directory mirror):
 - If {workspace_root}/.liplus/procedures/ does not exist: create directory.
 - For each `*.md` directly under LI_PLUS_REPO/procedures/: copy it verbatim to
   `.liplus/procedures/<name>.md`. If source tag matches: skip.

@@ -177,7 +177,7 @@ api モードが clone モードと違うのはソースの取得元だけであ
 
 注意: Claude Code の skill 探索は `.claude/skills/` 配下の subdir を辿らない。skill 名は flat 階層で一意である必要があり、レイヤー属性は skill 名の接頭辞規約で表現する（例: `evolution-judgment-learning`）。
 
-**4c.3a. `.liplus/procedures/` ファイル生成（flat ディレクトリミラー、全アダプター共通のパス）**
+**4c.3a. `.liplus/procedures/` ファイル生成（flat ディレクトリミラー）**
 
 - `{workspace_root}/.liplus/procedures/` が存在しなければ作成
 - LI_PLUS_REPO の `procedures/` 直下の `*.md` を `.liplus/procedures/<name>.md` へそのままコピー（ソースタグ一致でスキップ）

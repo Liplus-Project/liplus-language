@@ -49,9 +49,12 @@ at #1574 were deleted at #2176.
 `procedures/` joins the scanned surfaces with issue #2353. A `procedures/<name>.md` path
 reference, written with the installed prefix (`.liplus/procedures/<name>.md`) or without it,
 resolves to a file under the repository's `procedures/`; that resolution is what is observed
-here, not whether an agent reads the file. The rule that allows a procedure there is
-`rules/operations/operations.md` Operations Rules. Where the install path is fixed:
-`Li+update.md` 4c.3a.
+here, not whether an agent reads the file. In the other direction, each `procedures/*.md` is
+named by its installed path (`.liplus/procedures/<name>.md`) in
+`rules/operations/main-agent-procedures.md`; the presence of that path is what is observed,
+not whether the line names the moments to read it. The rule that allows a procedure there,
+and requires that resident line, is `rules/operations/operations.md` Operations Rules. Where
+the install path is fixed: `Li+update.md` 4c.3a.
 """
 
 from __future__ import annotations
@@ -259,6 +262,21 @@ class SkillReferenceResolutionTest(unittest.TestCase):
                     )
         # A pattern that silently matched nothing would pass the loop above.
         self.assertGreater(references, 0)
+
+    def test_every_procedure_file_is_named_by_the_resident_procedures(self) -> None:
+        resident = (ROOT / "rules" / "operations" / "main-agent-procedures.md").read_text(
+            encoding="utf-8"
+        )
+        paths = sorted((ROOT / "procedures").glob("*.md"))
+        self.assertNotEqual(paths, [])
+        for path in paths:
+            with self.subTest(procedure=path.name):
+                self.assertIn(
+                    f".liplus/procedures/{path.name}",
+                    resident,
+                    f"procedures/{path.name} is not named by "
+                    "rules/operations/main-agent-procedures.md",
+                )
 
     def test_no_wiki_link_slug_carries_an_md_suffix(self) -> None:
         # The live set holds no wiki link since #2176 deleted the Codex agent

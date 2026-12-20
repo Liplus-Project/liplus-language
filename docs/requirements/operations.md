@@ -58,7 +58,7 @@ issue から始まった作業を、ブランチ・commit・PR・CI・マージ�
 - **R-17** — 振る舞いを変えるマージ済み PR が、満たす要求とその確かめ方の更新を同じ PR に持っている。要求仕様に、実装の言い回しの写しが無い。
 - **R-18** — 本番に届いた自走の完了報告が、デプロイ後のログの観測（定期実行なら最初の 1 回）のあとに出ている。
 - **R-19** — セッションが途中で終わった作業の進み具合が、issue 本文・ブランチ・PR から読める。
-- **R-20** — メインエージェントが実行しうる手続きの正本が、operations の skill の中だけに無い。
+- **R-20** — メインエージェントが実行しうる手続きの正本が、operations の skill の中だけに無い。常駐しない手順ファイルのそれぞれについて、常駐の手続きの面に、それを読む場面とそのファイルを名指す一行がある。
 - **R-21** — AI が自分から拾った issue のそれぞれに、着手前の取り置きの記録と調整の場での宣言がある。1 つのセッションが自分から拾った issue を同時に 2 つ持っていない。2 つのセッションが同じ issue を自分から拾っていない。外部由来・GitHub Actions 由来・別の持ち主の issue が自分から拾われていない。trigger と semi_auto のリポジトリで、AI が自分から着手していない。
 
 ## 確認方法
@@ -84,7 +84,7 @@ CI は `.github/workflows/liplus-ci.yml`（Liplus Governance CI）で、テス�
 - **R-17** — 未。
 - **R-18** — 未。
 - **R-19** — 未。
-- **R-20** — 未。
+- **R-20** — 正本が operations の skill の中だけに無いことは未。手順ファイルについては、`tests/test_skill_reference_resolution.py` 「test_every_procedure_file_is_named_by_the_resident_procedures」が各ファイルが `rules/operations/main-agent-procedures.md` に名指されていることを、「test_every_procedures_path_reference_resolves」が名指されたファイルの実在を検査する。その一行が読む場面を名指しているか、その場面で実際に開くかは観測しない。
 - **R-21** — 未。
 
 ## 実現

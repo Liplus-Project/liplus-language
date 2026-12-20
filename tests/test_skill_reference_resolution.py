@@ -17,7 +17,7 @@ The same is true one level down: a section name renamed or deleted out from unde
 reference leaves the file resolving while the position inside it does not, and CI stayed
 green through that too until this second check was added (issue #1792).
 
-Scope is the three instruction surfaces the agent loads and runs. `docs/` is excluded on
+Scope is the four instruction surfaces the agent loads and runs. `docs/` is excluded on
 purpose: it is a record surface, and it names skills that were deliberately deleted
 (`skills/operations-on-merge/SKILL.md` in `docs/records/operations.md` and
 `docs/L.-Hop-Count-Instrument.md`) as history of a past relocation. Asserting over prose

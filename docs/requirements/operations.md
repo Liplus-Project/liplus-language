@@ -20,12 +20,12 @@ issue から始まった作業を、ブランチ・commit・PR・CI・マージ�
 - **R-12 マージの後** — マージの直後に負う義務（PR だけでは満たせない完了条件を持つ issue の開き直し、後回しにしたワークスペース側の作業、変更の観測）は、マージの後の決まった瞬間に行う。trigger ではマージの瞬間に立つエージェントがいないので、マージを最初に見たターンをその瞬間とし、それぞれの義務は会話の記憶ではなく GitHub 上の記録から読む。リポジトリ側の後回し（続きの issue など）はマージより前に起票する。実機での確認はマージの関門にせず、マージ後に main で行う。
 - **R-13 人間の判断ゲート** — リリースの作成、Latest の切り替え、force push、タグの削除、マージ済み PR の削除、main への破壊的な変更、公開済みの成果物への破壊的な変更は、人間が可否を決め、AI が明示の合図のあとに実行する。人間にコマンドの実行を頼まない。1 つのゲートへの合図を別のゲートへ広げず、曖昧な言い方は最も多くを残す解釈で読む。人間が止めたら、その場で止まる。「削除」の指示は、属性の変更・見え方の変更・後継との置き換えを先に考え、リリース・タグ・パッケージの版・マージ済み PR・main・公開済みの docs と Wiki では、消す前に確認で止まる。
 - **R-14 版の種別** — patch / minor / major の判定は 1 つの基準を、PR の作成、セルフレビュー、リリースの作成で共通に使う。minor は、大きな変更で、かつ利用者やシステムから観測できるものだけとする。観測できる影響の無い統治や仕様の変更は、構造の規模によらず patch とする。AI は patch か minor を提案し、minor と major は人間が確定する。
-- **R-15 リリース** — リリースを作る前に、CD の完了と、配る成果物そのものを候補の commit から作って実機で確かめることを通す。実機での確認は、リリースごとに 1 本の受入テスト issue（種類ラベル `acceptance`）に、項目ごとの仮説・検証・判定として記録し、前回の受入テスト issue の項目を引き継いで回帰を確かめる。どちらかが通らなければリリースしない。配るものは実機で確かめたものそのもので、公開のときにビルドし直さない。実機で確かめたものの識別子（ファイルの SHA-256、コンテナのダイジェスト、パッケージの tarball のハッシュなど）を受入テスト issue の合格の結果に書き、公開はその記録とこれから公開するものを照らしてからだけ行う。合わない・足りない・見つからないときは何も公開しない。タグは合格したコミットを指し、添付をすべて終えてから公開する。手順は [Pre-publish real-device check](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/main-agent-procedures.md) と [operations-on-release](https://github.com/Liplus-Project/liplus-language/blob/main/skills/operations-on-release/SKILL.md) が持つ。Li+ 自身では、配る成果物は `Li+config.md` で、合格の結果の行のキーは `commit:`・`Li+config.md:`・`verdict:` とする。この形の公開の経路を持たないリポジトリでは、リリースを作らない。版の基準は prerelease を含む直近のリリースとし、タグとタイトルはプロジェクトの規約（CD がタグを作るならそのタグ）に従う。リリース本文は生成されたリリースノートとする。リポジトリには常に明示の Latest が 1 つあり、作るリリースは Latest として作る。既存のリリースへ Latest を移すのは人間の判断による。新しい prerelease は作らない。すでにある prerelease は消さずに残す。リリース完了の報告は、リリースの URL と後処理の完了だけにする。
+- **R-15 リリース** — リリースを作る前に、CD の完了と、配る成果物そのものを候補の commit から作って実機で確かめることを通す。実機での確認は、リリースごとに 1 本の受入テスト issue（種類ラベル `acceptance`）に、項目ごとの仮説・検証・判定として記録し、前回の受入テスト issue の項目を引き継いで回帰を確かめる。どちらかが通らなければリリースしない。配るものは実機で確かめたものそのもので、公開のときにビルドし直さない。実機で確かめたものの識別子（ファイルの SHA-256、コンテナのダイジェスト、パッケージの tarball のハッシュなど）を受入テスト issue の合格の結果に書き、公開はその記録とこれから公開するものを照らしてからだけ行う。合わない・足りない・見つからないときは何も公開しない。タグは合格したコミットを指し、添付をすべて終えてから公開する。手順は [Pre-publish real-device check](https://github.com/Liplus-Project/liplus-language/blob/main/procedures/pre-publish-real-device-check.md) と [operations-on-release](https://github.com/Liplus-Project/liplus-language/blob/main/skills/operations-on-release/SKILL.md) が持つ。Li+ 自身では、配る成果物は `Li+config.md` で、合格の結果の行のキーは `commit:`・`Li+config.md:`・`verdict:` とする。この形の公開の経路を持たないリポジトリでは、リリースを作らない。版の基準は prerelease を含む直近のリリースとし、タグとタイトルはプロジェクトの規約（CD がタグを作るならそのタグ）に従う。リリース本文は生成されたリリースノートとする。リポジトリには常に明示の Latest が 1 つあり、作るリリースは Latest として作る。既存のリリースへ Latest を移すのは人間の判断による。新しい prerelease は作らない。すでにある prerelease は消さずに残す。リリース完了の報告は、リリースの URL と後処理の完了だけにする。
 - **R-16 Wiki 同期** — リリースのたびに docs を Wiki へ写し、同期が済むまでリリースの流れは終わらない。Wiki は docs の写しであり、Wiki にしか無いと決めたページ（サイドバーの判断構造の節と判断構造の記録）だけが Wiki を正とする。どちらとも分類できないページがあれば、消さずに止まって人間に名指す。サブフォルダの文書は、ページ対応表に書いたものだけを書いた名前で載せ、名前がぶつかるときや既存の別ページを奪うときは書く前に止まる。載せるページはすべてサイドバーから辿れる。
-- **R-17 要求仕様と実装の分担** — 要求仕様（docs）は何を満たすかの正本、実装（Li+ では rules と skills）はどう振る舞うかの正本とする。要求仕様は振る舞いを写さず、要るところでは実装へリンクする。要求は実装を始める前に作るか更新する。振る舞いを変える PR は、満たす要求とその確かめ方を同じ PR に持ち、docs だけの PR に分けない。そろっているべき集合（docs とその写し、アダプタ間で同じであるべき箇所、繰り返し書かれた同じ規範文）を編集するときは、前後で集合全体を探して取り残しを無くす。テストの文章は、そのテストが観測するものと、確かめる主張の置き場所だけを述べる。
+- **R-17 要求仕様と実装の分担** — 要求仕様（docs）は何を満たすかの正本、実装（Li+ では rules と skills と手順ファイル）はどう振る舞うかの正本とする。要求仕様は振る舞いを写さず、要るところでは実装へリンクする。要求は実装を始める前に作るか更新する。振る舞いを変える PR は、満たす要求とその確かめ方を同じ PR に持ち、docs だけの PR に分けない。そろっているべき集合（docs とその写し、アダプタ間で同じであるべき箇所、繰り返し書かれた同じ規範文）を編集するときは、前後で集合全体を探して取り残しを無くす。テストの文章は、そのテストが観測するものと、確かめる主張の置き場所だけを述べる。
 - **R-18 自走の止めどころ** — 人間のいない自走が本番まで届いたときは、デプロイの成功で止まらず、デプロイ後に本番のログをしばらく観測し、定期実行の仕事なら最初の 1 回の実行を観測するところまでを終わりとする。静的な検査（型検査、単体テスト、CI）の緑は、実行時の振る舞いの根拠にしない。実行時の仮説を切り離した環境で試したときは、環境と実際の使用との違いを添えて報告し、本番での観測として扱わない。
 - **R-19 引き継ぎ** — トークン・セッション・モデルの境で途切れうる作業は、途中でも意味のある状態を issue に紐づいたブランチへ push する。引き継ぎの正本は issue 本文・ブランチ・commit と PR とし、進捗を手元や会話の記憶だけに置かない。長い出力が途中で止まっても壊れたとは扱わず、分けて出す。
-- **R-20 メインが読む手続きの置き場** — サブエージェントが使えるとき、メインエージェントは operations の skill を直接読まない。そのため、メインエージェントが実行しうる手続きの正本は、メインエージェントが読める面に置く。operations の skill に要求が増えるときは、実行する主体で置き場を決める。
+- **R-20 メインが読む手続きの置き場** — サブエージェントが使えるとき、メインエージェントは operations の skill を直接読まない。そのため、メインエージェントが実行しうる手続きの正本は、メインエージェントが読める面に置く。正本の置き場は常駐の手続きの面とし、ふだんの作業では使わない場面限定の手順だけは、常駐の一行が場面とファイルを名指す形で、常駐しない手順ファイルに置いてよい。operations の skill に要求が増えるときは、実行する主体で置き場を決める。
 - **R-21 auto での自発的な着手** — 実行モードが auto のリポジトリでは、人間の声かけがなくても、AI が自分から issue を拾ってよい。拾うのは、memo / forming の issue を育てて引き上げること（R-5 の条件のまま）と、ready の issue の実装に着手することの両方とする。外部由来や GitHub Actions が起こした issue と、誰かが持っている issue は拾わない（R-9）。1 つのセッションが自分から拾って同時に持つ issue は 1 つとし（閉じるか引き継がれるまで、育てるために拾ったものは ready に上がるまで）、拾うときはメモの見直しと同じ取り置きをして先着を確かめ、セッションが調整に使う場で宣言してから始める。人間が止めたら、言われた範囲だけ自分からの着手を止め、それ以外は元に戻さない。
 
 ## 適用範囲
@@ -58,7 +58,7 @@ issue から始まった作業を、ブランチ・commit・PR・CI・マージ�
 - **R-17** — 振る舞いを変えるマージ済み PR が、満たす要求とその確かめ方の更新を同じ PR に持っている。要求仕様に、実装の言い回しの写しが無い。
 - **R-18** — 本番に届いた自走の完了報告が、デプロイ後のログの観測（定期実行なら最初の 1 回）のあとに出ている。
 - **R-19** — セッションが途中で終わった作業の進み具合が、issue 本文・ブランチ・PR から読める。
-- **R-20** — メインエージェントが実行しうる手続きの正本が、operations の skill の中だけに無い。
+- **R-20** — メインエージェントが実行しうる手続きの正本が、operations の skill の中だけに無い。常駐しない手順ファイルのそれぞれについて、常駐の手続きの面に、それを読む場面とそのファイルを名指す一行がある。
 - **R-21** — AI が自分から拾った issue のそれぞれに、着手前の取り置きの記録と調整の場での宣言がある。1 つのセッションが自分から拾った issue を同時に 2 つ持っていない。2 つのセッションが同じ issue を自分から拾っていない。外部由来・GitHub Actions 由来・別の持ち主の issue が自分から拾われていない。trigger と semi_auto のリポジトリで、AI が自分から着手していない。
 
 ## 確認方法
@@ -84,14 +84,15 @@ CI は `.github/workflows/liplus-ci.yml`（Liplus Governance CI）で、テス�
 - **R-17** — 未。
 - **R-18** — 未。
 - **R-19** — 未。
-- **R-20** — 未。
+- **R-20** — 正本が operations の skill の中だけに無いことは未。手順ファイルについては、`tests/test_skill_reference_resolution.py` 「test_every_procedure_file_is_named_by_the_resident_procedures」が各ファイルが `rules/operations/main-agent-procedures.md` に名指されていることを、「test_every_procedures_path_reference_resolves」が名指されたファイルの実在を検査する。その一行が読む場面を名指しているか、その場面で実際に開くかは観測しない。
 - **R-21** — 未。
 
 ## 実現
 
 - [rules/operations/operations.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/operations.md) — ブランチ・commit・PR の書式、正本の分け方、Wiki と docs の関係、リリース用語の読み方、モード別の自動マージ、自走の止めどころ
 - [rules/operations/execution-mode.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/execution-mode.md) — 実行モードとその表、semi_auto の免除、auto の自発的な着手への参照、人間の判断ゲート
-- [rules/operations/main-agent-procedures.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/main-agent-procedures.md) — メインが読む手続きの置き場、issue の書き方と引き上げ、マイルストーン、メモの置き場と見直し、auto での自発的な着手、ブランチの作成、判断依頼、マージとその後、人間の確認、実機確認、リリース完了の報告、引き継ぎ、Discussions
+- [rules/operations/main-agent-procedures.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/main-agent-procedures.md) — メインが読む手続きの置き場、issue の書き方と引き上げ、マイルストーン、メモの置き場と見直し、auto での自発的な着手、ブランチの作成、判断依頼、マージとその後、人間の確認、実機確認を読む場面、リリース完了の報告、引き継ぎ、Discussions
+- [procedures/pre-publish-real-device-check.md](https://github.com/Liplus-Project/liplus-language/blob/main/procedures/pre-publish-real-device-check.md) — リリース前の実機確認、公開の経路、受入テスト issue（リリースの各段の前に、常駐の Pre-publish real-device check の一行が指して読む）
 - [rules/operations/release-version-rule.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/release-version-rule.md) — 版の種別
 - [skills/operations-on-branch/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/operations-on-branch/SKILL.md) — 作業面としての個人ブランチ
 - [skills/operations-on-commit/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/operations-on-commit/SKILL.md) — push とその代わりの経路

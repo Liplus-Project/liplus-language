@@ -30,7 +30,7 @@ Title lines stay ASCII English whatever `LI_PLUS_PROJECT_LANGUAGE` is: ASCII Eng
 Body lines resolve against the host workspace (`Workspace_Language_Contract`, `adapter/claude/CLAUDE.md` / `adapter/codex/AGENTS.md`). When the repository being operated on is the repository at `LI_PLUS_REPO` itself, `LI_PLUS_PROJECT_LANGUAGE` does not govern its body language: its commit body, PR body and issue body each carry at least one sentence in that repository's own governance language, which `.github/workflows/liplus-ci.yml` fixes and enforces — read the value there. A body surface not named here is not thereby exempt. This is not a requirement on the host workspace. Keep this line on this surface, not on a record surface.
 Source of truth is split by what it fixes:
   requirements spec = what must be satisfied. It is the repository's requirements specs in `docs/`; in the repository at `LI_PLUS_REPO`, the numbered specs at the top level of `docs/`.
-  implementation = how the system behaves. In the repository at `LI_PLUS_REPO` that is `rules/` and `skills/`.
+  implementation = how the system behaves. In the repository at `LI_PLUS_REPO` that is `rules/`, `skills/` and `procedures/`.
 Requirements spec does not copy behavior: where it needs behavior, it links to the implementation that holds it.
 Before implementation starts = create or update the requirement the change serves. Requirements spec is not post-implementation follow-up.
 Docs update must be in same PR as implementation: a PR that changes behavior carries the requirement it serves and how that requirement is verified. Split docs PR is prohibited.
@@ -51,7 +51,7 @@ PR auto-merge policy is mode-specific:
   trigger mode = `gh pr merge {pr} --auto --squash` required at PR creation time. Human review is the approval gate; auto-merge fires on approval.
   semi_auto mode = no `--auto` flag for minor / major PRs (human review is the gate). Patch PRs = AI self-review pass -> AI direct merge (no auto-merge needed).
   auto mode = repo-level "Allow auto-merge" is disabled. `gh pr merge --auto` being rejected is by design, not a config gap. Parent AI performs self-review then manual `gh pr merge {pr} --squash`.
-A procedure whose actor can be the main agent is held canonically in `rules/operations/main-agent-procedures.md`, not in an `operations-*` skill. The agent editing Li+ source applies `skills/operations-on-actor-placement/SKILL.md` whenever an operations skill gains a requirement the main agent has to execute.
+A procedure whose actor can be the main agent is held canonically in `rules/operations/main-agent-procedures.md`, not in an `operations-*` skill. Exception: a procedure used only at named moments outside ordinary work may be held canonically in a file under `procedures/` (installed at `.liplus/procedures/`), when its section in `rules/operations/main-agent-procedures.md` keeps one line naming those moments and that file to Read then. The agent editing Li+ source applies `skills/operations-on-actor-placement/SKILL.md` whenever an operations skill gains a requirement the main agent has to execute.
 
 </operations-rules>
 

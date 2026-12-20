@@ -17,7 +17,7 @@ The same is true one level down: a section name renamed or deleted out from unde
 reference leaves the file resolving while the position inside it does not, and CI stayed
 green through that too until this second check was added (issue #1792).
 
-Scope is the three instruction surfaces the agent loads and runs. `docs/` is excluded on
+Scope is the four instruction surfaces the agent loads and runs. `docs/` is excluded on
 purpose: it is a record surface, and it names skills that were deliberately deleted
 (`skills/operations-on-merge/SKILL.md` in `docs/records/operations.md` and
 `docs/L.-Hop-Count-Instrument.md`) as history of a past relocation. Asserting over prose
@@ -45,6 +45,16 @@ link carries its slug without a `.md` suffix: the slug form is fixed by
 `.md`), and the suffixed form is the one issue #1557 repaired. Scanned files include the
 `.toml` files under `adapter/`; the Codex agent definitions that carried these wiki links
 at #1574 were deleted at #2176.
+
+`procedures/` joins the scanned surfaces with issue #2353. A `procedures/<name>.md` path
+reference, written with the installed prefix (`.liplus/procedures/<name>.md`) or without it,
+resolves to a file under the repository's `procedures/`; that resolution is what is observed
+here, not whether an agent reads the file. In the other direction, each `procedures/*.md` is
+named by its installed path (`.liplus/procedures/<name>.md`) in
+`rules/operations/main-agent-procedures.md`; the presence of that path is what is observed,
+not whether the line names the moments to read it. The rule that allows a procedure there,
+and requires that resident line, is `rules/operations/operations.md` Operations Rules. Where
+the install path is fixed: `Li+update.md` 4c.3a.
 """
 
 from __future__ import annotations
@@ -57,7 +67,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-INSTRUCTION_SURFACES = ("rules", "skills", "adapter")
+INSTRUCTION_SURFACES = ("rules", "skills", "adapter", "procedures")
 SCANNED_SUFFIXES = (".md", ".sh", ".ps1", ".toml")
 SKILL_REFERENCE = re.compile(r"skills/([a-z0-9-]+)/SKILL\.md")
 # A `rules/` path reference: path segments of word characters and hyphens only, so a glob
@@ -66,6 +76,12 @@ SKILL_REFERENCE = re.compile(r"skills/([a-z0-9-]+)/SKILL\.md")
 # remainder against the repository's `rules/` tree.
 RULES_REFERENCE = re.compile(
     r"(?<![\w.-])rules/((?:[\w-]+/)*[\w-]+(?:\.[\w-]+)*?\.md)(?![\w-])"
+)
+# A `procedures/` path reference, read the same way as a `rules/` one: a prefix ending in
+# `/` (`.liplus/procedures/...`) passes the lookbehind, and the remainder is read against
+# the repository's `procedures/` tree.
+PROCEDURES_REFERENCE = re.compile(
+    r"(?<![\w.-])procedures/([\w-]+(?:\.[\w-]+)*?\.md)(?![\w-])"
 )
 WIKI_LINK = re.compile(r"github\.com/[\w.-]+/[\w.-]+/wiki/([A-Za-z0-9._%-]*)")
 
@@ -227,6 +243,40 @@ class SkillReferenceResolutionTest(unittest.TestCase):
                     )
         # A pattern that silently matched nothing would pass the loop above.
         self.assertGreater(references, 0)
+
+    def test_every_procedures_path_reference_resolves(self) -> None:
+        references = 0
+        for path in scanned_files():
+            text = path.read_text(encoding="utf-8")
+            for match in PROCEDURES_REFERENCE.finditer(text):
+                references += 1
+                relative = match.group(1)
+                line = text.count("\n", 0, match.start()) + 1
+                with self.subTest(
+                    source=str(path.relative_to(ROOT)), target=relative, line=line
+                ):
+                    self.assertTrue(
+                        (ROOT / "procedures" / relative).is_file(),
+                        f"{path.relative_to(ROOT)}:{line} points at procedures/{relative}, "
+                        "which does not exist",
+                    )
+        # A pattern that silently matched nothing would pass the loop above.
+        self.assertGreater(references, 0)
+
+    def test_every_procedure_file_is_named_by_the_resident_procedures(self) -> None:
+        resident = (ROOT / "rules" / "operations" / "main-agent-procedures.md").read_text(
+            encoding="utf-8"
+        )
+        paths = sorted((ROOT / "procedures").glob("*.md"))
+        self.assertNotEqual(paths, [])
+        for path in paths:
+            with self.subTest(procedure=path.name):
+                self.assertIn(
+                    f".liplus/procedures/{path.name}",
+                    resident,
+                    f"procedures/{path.name} is not named by "
+                    "rules/operations/main-agent-procedures.md",
+                )
 
     def test_no_wiki_link_slug_carries_an_md_suffix(self) -> None:
         # The live set holds no wiki link since #2176 deleted the Codex agent

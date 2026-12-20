@@ -17,7 +17,7 @@ with a safety net.
 Nothing else reports it. The reference is prose: no import fails, no check turns red, and
 the agent simply reads a name that resolves to nothing on that host.
 
-Scope is the three surfaces the agent loads and runs as instruction. `docs/` is excluded
+Scope is the four surfaces the agent loads and runs as instruction (`procedures/` since #2353). `docs/` is excluded
 for the reason the resolution test excludes it: it is a record surface, and a record of a
 dependency that was removed legitimately names it.
 
@@ -35,7 +35,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-INSTRUCTION_SURFACES = ("rules", "skills", "adapter")
+INSTRUCTION_SURFACES = ("rules", "skills", "adapter", "procedures")
 SCANNED_SUFFIXES = (".md", ".sh", ".ps1")
 NAMESPACED_TOKEN = re.compile(r"`([a-z][a-z0-9._-]*:[a-z][a-z0-9._-]*)`")
 METAVARIABLES = frozenset({"path:line"})

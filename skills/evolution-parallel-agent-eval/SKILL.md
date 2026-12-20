@@ -87,7 +87,7 @@ The form of every per-draft axis (not the fixed axis): the held pair below with 
 
 - **Question** — one interrogative naming the operation that produces its verdict (what the evaluator does to the material, which result is the finding), answerable in the order its material arrives. Operations are counted, not clauses: two joined by "and" or a comma, or one hidden in an evaluative predicate (`forced`, `consistent`, `resolves wrongly`), are two axes; split or drop one. No operation named = unfilled.
 - **Unit** — what one verdict covers: a sentence, a paragraph, a file, a claim, an occurrence.
-- **Scope** — extent (this PR's diff, one named file, the repository, the repository and the wiki), the patterns' language, and, for an absence claim, what was swept. Normative text is held twice - English in `rules/` / `skills/`, Japanese in `docs/` - so `the repository` is not met by an English-pattern sweep.
+- **Scope** — extent (this PR's diff, one named file, the repository, the repository and the wiki), the patterns' language, and, for an absence claim, what was swept. Normative text is held twice - English in `rules/` / `skills/` / `procedures/`, Japanese in `docs/` - so `the repository` is not met by an English-pattern sweep.
 - **Verdict terms** — what yes and no mean here, polarity named: on "did anything drop?" a finding answers yes and is negative for the draft.
 - **Basis** — each statement about the target or the criteria, and each argument the parent relies on, carries inside the axis a pointer resolving at the named SHA: the criterion at its `path` or quoted with `path:line`, an example quoted from where it occurs, for a count the body to count from. The parent's memory of a body it authored is not a basis. None named = unfilled, not clean.
 

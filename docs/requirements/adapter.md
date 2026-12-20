@@ -6,7 +6,7 @@ Li+ の規則と手順を、対応するホスト（Claude Code と Codex）の�
 
 ## 要求
 
-- **R-1 Li+ の取り付け** — 対応ホストのホスト指示ファイルに Li+ の入口を置く。rules はすべて常に文脈にあり、skills は説明に書かれた場面で自動で読み込まれる。skills の説明は呼ぶ場面を落とさずに短く書き、提供する内容の説明は最小にして、ホストの skill 一覧の予算に収まる量に保つ。入口の本文には、読んだ者の行いを決める行だけを置き、常に読み込まれる面がすでに持つ内容を写さない。
+- **R-1 Li+ の取り付け** — 対応ホストのホスト指示ファイルに Li+ の入口を置く。rules はすべて常に文脈にあり、skills は説明に書かれた場面で自動で読み込まれる。常駐させずに特定の場面でだけ読ませる手順は、skill にせず手順ファイルとして両ホストの同じワークスペース相対パスに置き、どの場面で読むかは常駐の規則が持つ。skills の説明は呼ぶ場面を落とさずに短く書き、提供する内容の説明は最小にして、ホストの skill 一覧の予算に収まる量に保つ。入口の本文には、読んだ者の行いを決める行だけを置き、常に読み込まれる面がすでに持つ内容を写さない。
 - **R-2 文脈の継続** — 文脈の圧縮、再開、クリア、分岐のあとも rules は文脈に残る。ホストが自動で残さない場合は、そのすべての入口で入れ直す。入れ直すものが欠けていたら、一部だけを入れたり別の置き場所の内容で代えたりせず、更新が要ると示して止める。
 - **R-3 キャラクターの置き場所** — キャラクター定義は、ホストが持つ仕組み（Claude Code の output style、Codex の利用者所有の output style または本体の設定）に置き、Li+ の入口ファイルには定義もその参照も置かない。配布の既定は 1 人とする。利用者が明示して無効にしたら、既定を入れ直さない。2 人分の定義を同時に渡さない。定義が読めない・壊れている・大きすぎるときは、不完全な本文を渡さずに止める。
 - **R-4 言語の設定** — 配布先のワークスペースでは、人間との会話の言語と、issue・PR・commit などの成果物の言語を別々に決められる。設定値はセッション開始時に AI へ示される。未設定なら開始時に一度だけ人間に尋ねて設定へ書き戻し、セッションの途中では尋ね直さない。人間がその返答や成果物について明示した言語が設定より優先する。この取り決めは Li+ リポジトリ自身の運用言語を変えない。
@@ -16,7 +16,7 @@ Li+ の規則と手順を、対応するホスト（Claude Code と Codex）の�
 - **R-8 作業の補助** — PR を作ったとき、本文が閉じる親 issue のサブ issue のうち本文に無いものを、閉じる参照として追記する。追記してもしなくても、どの終わり方だったかを 1 行の痕跡として残す。Claude Code では、書き込んだファイルの日本語やラテン文字の中に別の文字体系の文字が紛れ込んでいれば報告する。報告するだけで、ファイルもツールの結果も変えない。
 - **R-9 実装と環境によらない挙動** — 同じフックの各実装（bash と PowerShell、Claude Code 版と Codex 版）は、同じ入力と設定値に対して同じ分岐と同じ出力になる。並べ方と大文字小文字の扱いは、ロケールや文化設定で変わらない。設定値とホストから渡る値は大文字小文字を区別して読み、決まった値でない設定値は黙って既定に倒さずに名指しする。プロジェクトのパスに空白があってもフックが動く。
 - **R-10 問い合わせ先** — フックが GitHub に問い合わせる先は、設定にある Li+ リポジトリの URL から解決したリポジトリとし、フォークも指せる。解決できない値なら本家のリポジトリに倒れる。Li+ をクローンで置かない構成でも、クローンで置く構成と同じ状態と素材を示す。取得した Li+ のソースが欠けていれば、別のソースへ切り替えずに更新が要ると示して止める。
-- **R-11 生成物と利用者の持ち物** — 更新で書き換えるのは Li+ が生成したもの（入口ファイルの Li+ の区画、フック、rules と skills の写し、Li+ が持つ設定）だけで、区画の外の内容、利用者の設定、キャラクター定義は残す。生成物にはもとのタグを記し、タグが変われば作り直す。区画の境界があいまい、持ち主が分からない、利用者が書き換えている、のどれかにあたれば、変える前に止める。変える前に控えを取り、書いたあとで読み戻して確かめ、失敗したら元に戻す。同じ更新を繰り返しても重複しない。
+- **R-11 生成物と利用者の持ち物** — 更新で書き換えるのは Li+ が生成したもの（入口ファイルの Li+ の区画、フック、rules と skills と手順ファイルの写し、Li+ が持つ設定）だけで、区画の外の内容、利用者の設定、キャラクター定義は残す。生成物にはもとのタグを記し、タグが変われば作り直す。区画の境界があいまい、持ち主が分からない、利用者が書き換えている、のどれかにあたれば、変える前に止める。変える前に控えを取り、書いたあとで読み戻して確かめ、失敗したら元に戻す。同じ更新を繰り返しても重複しない。
 - **R-12 サブエージェントの結び付け** — サブエージェントの定義は役を持たない。役と手順は委任のプロンプトが運び、モデルは委任ごとに親が選ぶ。Claude Code では思考の深さごとの定義を選んで深さを決め、Codex では定義を置かずに深さと文脈の引き継ぎ方を委任ごとに必ず明示する。指摘の裁定では、実装したサブエージェントをその識別子で再開し、識別子が無ければ決められた形で組み立て直す。
 - **R-13 作業場所** — worktree とセッション用のクローンを作る・動かす・消すのは、メインのエージェントだけである。ワークスペースに置いた Li+ の共有クローンではブランチを切り替えない。同じブランチで並べてコミットするときだけ worktree で分け、同じ親 issue のサブ issue を並べるときはコミットの順を揃える。作業場所をまたいで退避した変更を取り違えない。使い終えたセッション用クローンは必ず消す。
 - **R-14 自律の範囲** — 自己改善の記録への書き込みと、自己進化の流れ（issue を立てて実装し、自分で見直してマージする）の開始は、人間の許可を待たずに AI が行う。人間が明示して止めたときは、名指しされた範囲だけを外す。リリースの作成、Latest の切り替え、force push、タグやマージ済み PR の削除、取り消せない外への作用は、人間の判断に残す。
@@ -30,7 +30,7 @@ Li+ の規則と手順を、対応するホスト（Claude Code と Codex）の�
 
 ## 合格条件
 
-- **R-1** — 新しいセッションで、rules がすべて文脈にあり、skills が説明の場面で読み込まれる。skills の説明を短くした前後で、同じ場面では同じ skill が呼ばれる。入口ファイルの Li+ の区画に、常に読み込まれる面の写しが無い。
+- **R-1** — 新しいセッションで、rules がすべて文脈にあり、skills が説明の場面で読み込まれる。skills の説明を短くした前後で、同じ場面では同じ skill が呼ばれる。手順ファイルは Claude Code でも Codex でも同じパスにあり、規則が指す場面で開かれて、その手順どおりに動く。入口ファイルの Li+ の区画に、常に読み込まれる面の写しが無い。
 - **R-2** — 圧縮・再開・クリア・分岐のあとの各入口で、rules が文脈にある。入れ直すものが欠けている環境では、一部だけが入ることがなく、更新が要ると示される。
   - R-1・R-2 共通で、初回の判断前に規則の全文がモデル入力に届く。Codex の新規起動と再開では、フックの出力とモデル入力を照合し、中央の規則も省略されず、該当する判断で適用できることを確認する。
 - **R-3** — 入口ファイルにキャラクターの定義も参照も無い。新しく入れた環境の既定は 1 人で、無効にした環境や利用者が自分の定義を持つ環境は、更新のあともそのままである。定義の読み込みに失敗したセッションに、部分的な本文が届かない。
@@ -74,7 +74,7 @@ Li+ の規則と手順を、対応するホスト（Claude Code と Codex）の�
 
 CI は `.github/workflows/liplus-ci.yml`（Liplus Governance CI）で、テストは `python3 -m unittest discover -s tests` で実行する。
 
-- **R-1** — `tests/test_skill_description_limit.py` 「test_every_skill_declares_a_description」、`tests/test_skill_reference_resolution.py` 「test_every_referenced_skill_exists」「test_every_rules_path_reference_resolves」。skills の説明と参照先の存在を検査するもので、ホストが実際に読み込むかは観測しない。説明を短くした前後で同じ skill が呼ばれるかは `scripts/probe_skill_firing.py` で測り、一覧の予算は、Claude Code では文脈の大きさの 1% で設定でも変わり（https://code.claude.com/docs/en/skills 、2026-12-18 参照）、Codex の予算は確かめていないため、CI では見ない。
+- **R-1** — `tests/test_skill_description_limit.py` 「test_every_skill_declares_a_description」、`tests/test_skill_reference_resolution.py` 「test_every_referenced_skill_exists」「test_every_rules_path_reference_resolves」。skills の説明と参照先の存在を検査するもので、ホストが実際に読み込むかは観測しない。説明を短くした前後で同じ skill が呼ばれるかは `scripts/probe_skill_firing.py` で測り、一覧の予算は、Claude Code では文脈の大きさの 1% で設定でも変わり（https://code.claude.com/docs/en/skills 、2026-12-18 参照）、Codex の予算は確かめていないため、CI では見ない。規則が名指す手順ファイルの実在は `tests/test_skill_reference_resolution.py` 「test_every_procedures_path_reference_resolves」が、手順ファイルの frontmatter の `layer:` キーは `tests/test_skill_layer_frontmatter.py` 「test_every_procedure_frontmatter_carries_a_layer_key」が検査する。配布先の両ホストで同じパス（`.liplus/procedures/`）に置かれること、規則が指す場面で開かれること、開いたあとその手順どおりに動くことは、テストでは観測せず、配布後の両ホストの実機で確かめる。
 - **R-2** — `tests/test_codex_installed_rules_hook.py` 「test_both_ports_all_matchers_read_installed_rules_and_omit_character」「test_missing_anchor_requests_installation_without_stale_fallback」「test_missing_recorded_non_anchor_rule_stops_injection_on_all_matchers」。Codex だけを検査し、Claude Code で圧縮のあとに rules が残るかは観測しない。
   - R-1・R-2 共通で、`tests/test_codex_output_style.py` 「test_json_toml_registration_parity」が両登録形式の規則用コマンドと省略設定を検査する。モデル入力への到達と規則の適用は実機で確認する。
 - **R-3** — `tests/test_agent_sentinel_contract.py` 「test_no_agent_source_embeds_a_character_instance_literal」、`tests/test_codex_character_migration.py` 「test_fresh_default_is_lay_only」「test_explicit_native_character_and_opt_out_win」「test_updated_adapter_has_no_literal_or_configuration_pointer」、`tests/test_codex_output_style.py` 「test_legacy_default_disable_override_and_no_double_body」「test_default_missing_and_invalid_types_fail_without_inline_fallback」「test_resolve_is_one_line_body_free_and_hook_errors_are_secret_free」。

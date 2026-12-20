@@ -251,6 +251,14 @@ Adapter, rules, skills, and hooks generation. Rules/skills generation doubles as
 
 Note: Claude Code's skill discovery does NOT recurse into subdirectories under `.claude/skills/`. Skill names must be unique at the flat level. Layer attribution is expressed via prefix convention in the skill name (e.g. `evolution-judgment-learning`).
 
+4c.3a. Generate .liplus/procedures/ files:
+- If {workspace_root}/.liplus/procedures/ does not exist: create directory.
+- For each `*.md` directly under LI_PLUS_REPO/procedures/: copy it verbatim to
+  `.liplus/procedures/<name>.md`. If source tag matches: skip.
+- Remove stale procedures: for each `*.md` in `.liplus/procedures/` that no longer exists in
+  LI_PLUS_REPO/procedures/ and whose frontmatter carries a `layer:` key (Li+-placed), delete it.
+  A file whose frontmatter has no `layer:` key is not Li+'s: leave it untouched.
+
 4c.4. Bootstrap hooks:
 - Source files:
   - adapter/claude/hooks-settings.md — contains the literal `settings.json` JSON block.
@@ -556,6 +564,11 @@ Note: Codex skill discovery uses the flat `<name>/SKILL.md` layout (same as the
 Claude host). Skill auto-invocation is by `description` match with NO trust gate
 (#1502 verified). Skill names must be unique at the flat level; layer attribution
 is expressed via the skill-name prefix convention (e.g. `evolution-judgment-learning`).
+
+4x.2a. Generate .liplus/procedures/ files:
+- Same as 4c.3a: same source, same target `{workspace_root}/.liplus/procedures/`, same stale
+  removal. The path is not under `.codex/rules/`, so the SessionStart rules injection does not
+  carry these files.
 
 4x.3. Bootstrap hooks:
 - Install/update the independent output-style handler with

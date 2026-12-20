@@ -1,6 +1,6 @@
 # Source File Format
 
-Li+ source ファイル (`rules/*.md` / `skills/*/SKILL.md`) の構造的 wrap 形式仕様。AI 側の section boundary detection 強化を目的として、Markdown コンテナ内に semantic tag を埋め込む。
+Li+ source ファイル (`rules/*.md` / `skills/*/SKILL.md` / `procedures/*.md`) の構造的 wrap 形式仕様。AI 側の section boundary detection 強化を目的として、Markdown コンテナ内に semantic tag を埋め込む。
 
 ## 目的
 
@@ -108,6 +108,7 @@ description: Invoke when <条件1> / <条件2> / <条件3>. <何を提供する�
 
 - `rules/*.md` (全 layer、L1 含む)
 - `skills/*/SKILL.md` (全 layer)
+- `procedures/*.md` (常駐の規則が場面とともに名指して読ませる手順ファイル)
 
 ### 除外
 
@@ -133,7 +134,7 @@ Li+ ソース全体で `` `<path>.md` <Section Name> `` 形式のクロスファ
 
 ### 検査
 
-`tests/test_skill_reference_resolution.py` が `rules/` / `skills/` / `adapter/` を走査し、この解決可能性を CI で検証する。checker は個別の参照に対する例外リストを持たない。解決しない参照は、参照側か参照先のどちらかを直して解決させる。`docs/*.md` は走査対象に入らない（同ファイルの既存 docstring が述べる record surface の除外理由がそのまま適用される）。
+`tests/test_skill_reference_resolution.py` が `rules/` / `skills/` / `adapter/` / `procedures/` を走査し、この解決可能性を CI で検証する。checker は個別の参照に対する例外リストを持たない。解決しない参照は、参照側か参照先のどちらかを直して解決させる。`docs/*.md` は走査対象に入らない（同ファイルの既存 docstring が述べる record surface の除外理由がそのまま適用される）。
 
 ## 設計判断の経緯
 

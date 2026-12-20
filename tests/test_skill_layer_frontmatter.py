@@ -8,6 +8,10 @@ as the mark of a Li+-placed skill and delete only marked directories.
 Intent: keep that mark on Li+ skills, so the stale removal still reaches a Li+ skill
 whose source is later removed (#2233).
 
+The same mark is checked on each `procedures/*.md` in this checkout (#2353): `Li+update.md`
+4c.3a and 4x.2a take a `layer:` key in a procedure file's frontmatter as the mark of a
+Li+-placed file, and delete only marked files.
+
 Observed here: the frontmatter block between the opening and closing `---` lines of
 each `skills/*/SKILL.md` in this checkout holds a line starting with `layer:` and a
 non-empty value after it. A `layer:` line in the body does not count.
@@ -50,6 +54,15 @@ class SkillLayerFrontmatterTest(unittest.TestCase):
         self.assertNotEqual(paths, [])
         for path in paths:
             with self.subTest(skill=path.parent.name):
+                value = layer_value(path.read_text(encoding="utf-8"))
+                self.assertIsNotNone(value)
+                self.assertNotEqual(value, "")
+
+    def test_every_procedure_frontmatter_carries_a_layer_key(self) -> None:
+        paths = sorted((ROOT / "procedures").glob("*.md"))
+        self.assertNotEqual(paths, [])
+        for path in paths:
+            with self.subTest(procedure=path.name):
                 value = layer_value(path.read_text(encoding="utf-8"))
                 self.assertIsNotNone(value)
                 self.assertNotEqual(value, "")

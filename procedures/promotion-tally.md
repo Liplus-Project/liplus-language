@@ -12,7 +12,7 @@ Canonical.
 
 ## Tally
 
-Storage = one `promotion_tally.md` outside memory (host-local, gitignored). On one host it resolves to one file, the same file under every adapter. Where that file sits is the adapter's, and no rule names it. The cold-start surface prints the path it resolved (`rules/evolution/cold-start-synthesis.md` Promotion Tally Expiry Surface); when nothing was printed, read the resolution out of the session's own hook (`adapter/*/hooks/on-session-start.*` in the Li+ source, the installed copy under the host's hooks directory otherwise) and write there.
+Storage = one `promotion_tally.md` outside memory (host-local, gitignored). On one host it resolves to one file, the same file under every adapter. Where that file sits is the adapter's, and no rule names it. The cold-start surface prints the path it resolved; when nothing was printed, read the resolution out of the session's own hook (`adapter/*/hooks/on-session-start.*` in the Li+ source, the installed copy under the host's hooks directory otherwise) and write there.
 
 Appends are not serialized: two sessions writing at once can drop an occurrence silently, and detection is by hand. When a collision is observed, file that observation as its own issue.
 

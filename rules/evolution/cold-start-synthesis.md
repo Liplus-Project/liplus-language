@@ -30,7 +30,7 @@ Scope = Li+ state, not workspace task state. Workspace-specific orientation foll
 
 ## Surfaced Items
 
-The hook surfaces the items below at session start. Surfacing is observation, not auto-action: nothing is handled by being shown.
+The hook surfaces the items below at session start. Surfacing is observation, not auto-action.
 
 Actor = the agent holding the session an item surfaces in. Firing moment = that surfacing.
 
@@ -48,7 +48,7 @@ A due or overdue observation entry -> `skills/evolution-observation-entry/SKILL.
 
 ## Promotion Tally Expiry Surface
 
-A cluster whose window has closed -> `rules/evolution/promotion-judgment.md` Threshold Rules. It is re-surfaced every session until that judgment removes it.
+A cluster whose window has closed -> `rules/evolution/promotion-judgment.md` Threshold Rules.
 
 </promotion-tally-expiry-surface>
 
@@ -58,7 +58,7 @@ A cluster whose window has closed -> `rules/evolution/promotion-judgment.md` Thr
 
 "Clone cannot fetch branches" -> name the condition to the human, and nothing further. The repair is taken on a human go-sign, and no agent takes it. The Operational criterion's `hook-surfaced items = silent` does not silence this one.
 
-It is state-driven: it stops surfacing when the condition clears. There is no `verdict_state`, no `expires`, and no removal step; do not add one.
+This surface is state-driven: add no `verdict_state`, no `expires`, and no removal step.
 
 </clone-branch-fetch-surface>
 

@@ -3,7 +3,7 @@
 Target = the three `adapter/*/hooks/on-session-start.*` implementations
 (claude bash / codex bash / codex PowerShell). Issue #2107.
 
-What this observes: `rules/evolution/promotion-judgment.md` Tally fixes the
+What this observes: `procedures/promotion-tally.md` Tally fixes the
 retention of the `<!-- disposition log -->` section at 14 days from each line's
 deletion date and places the removal on the adapter's hook, not on the writer.
 Each case plants a tally file, runs one port, and reads the file back. Dates are

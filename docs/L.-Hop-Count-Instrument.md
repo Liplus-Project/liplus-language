@@ -118,6 +118,7 @@ S2 のみ #1564 実測2 の記録（ツール2 / 文脈内2）と一致しない
 
 **S10** — anchor: `A drift / pattern observation occurring at any moment`
 - 閾値表（同一ファイル `:78-83`）まで同一ファイル内。跳躍ゼロ。
+- 追記（#2361）—— 閾値表・集計の書式・起票の付け方は `procedures/promotion-tally.md` へ移り、常駐に残った `## Tally` と `## Threshold Rules` の一行がそこを名指す。ツール跳躍は 0 から 1 に増える。表の数値は baseline tag 時点の実測なので動かさない（S12 の据え置きと同じ理由）。増分の理由: この手順が要るのは集計へ記録するときと塊を片づけるときだけで、それ以外のセッションでは文脈に載せる必要が無い。
 
 **S11** — anchor: `Invocation anchor: this procedure is named at the merge moment by rules/operations/main-agent-procedures.md Merge Execution`
 - → `rules/operations/main-agent-procedures.md` `## Merge Execution` `[ctx]`

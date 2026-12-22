@@ -222,7 +222,7 @@ class ExpiryJudgmentTest(TallySurfaceTestCase):
 
         Regression for #1958: the counted region closed only at a top-level
         `key:` line or a `##` heading. The `<!-- disposition log -->` section
-        `rules/evolution/promotion-judgment.md` Tally places at the end of the
+        `procedures/promotion-tally.md` Tally places at the end of the
         file is neither, so when the last cluster's final field was
         `occurrences:`, the log's `- ` lines were added to that cluster's count
         -- the value that selects which Threshold Rules row applies.

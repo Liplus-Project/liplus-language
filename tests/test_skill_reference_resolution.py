@@ -50,9 +50,9 @@ at #1574 were deleted at #2176.
 reference, written with the installed prefix (`.liplus/procedures/<name>.md`) or without it,
 resolves to a file under the repository's `procedures/`; that resolution is what is observed
 here, not whether an agent reads the file. In the other direction, each `procedures/*.md` is
-named by its installed path (`.liplus/procedures/<name>.md`) in
-`rules/operations/main-agent-procedures.md`; the presence of that path is what is observed,
-not whether the line names the moments to read it. The rule that allows a procedure there,
+named by its installed path (`.liplus/procedures/<name>.md`) in at least one `rules/**/*.md`
+file; the presence of that path is what is observed, not whether the line names the moments
+to read it. The rule that allows a procedure there,
 and requires that resident line, is `rules/operations/operations.md` Operations Rules. Where
 the install path is fixed: `Li+update.md` 4c.3a.
 """
@@ -263,9 +263,10 @@ class SkillReferenceResolutionTest(unittest.TestCase):
         # A pattern that silently matched nothing would pass the loop above.
         self.assertGreater(references, 0)
 
-    def test_every_procedure_file_is_named_by_the_resident_procedures(self) -> None:
-        resident = (ROOT / "rules" / "operations" / "main-agent-procedures.md").read_text(
-            encoding="utf-8"
+    def test_every_procedure_file_is_named_by_a_resident_rule(self) -> None:
+        resident = "\n".join(
+            path.read_text(encoding="utf-8")
+            for path in sorted((ROOT / "rules").rglob("*.md"))
         )
         paths = sorted((ROOT / "procedures").glob("*.md"))
         self.assertNotEqual(paths, [])
@@ -274,8 +275,7 @@ class SkillReferenceResolutionTest(unittest.TestCase):
                 self.assertIn(
                     f".liplus/procedures/{path.name}",
                     resident,
-                    f"procedures/{path.name} is not named by "
-                    "rules/operations/main-agent-procedures.md",
+                    f"procedures/{path.name} is not named by any file under rules/",
                 )
 
     def test_no_wiki_link_slug_carries_an_md_suffix(self) -> None:

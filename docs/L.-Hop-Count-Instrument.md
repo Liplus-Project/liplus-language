@@ -132,6 +132,7 @@ S2 のみ #1564 実測2 の記録（ツール2 / 文脈内2）と一致しない
 - → `adapter/claude/hooks/on-session-start.sh`（Hook coordination。baseline 時点の経路。#2118 以降、この段落は旧 Evolution レイヤー仕様書 Cold-start Synthesis 節「フックの出力契約」にあり、#2322 からは `docs/requirements/adapter.md` R-6 にある。規則本文からのポインタは無い）`[tool]`
 - → `rules/evolution/memory-entry-format.md` Self-Evolution Observation Format `[ctx]`
 - → `skills/evolution-observation-entry/SKILL.md` `[tool]`
+- 追記（#2369）—— Self-Evolution Observation Surface は skill を直接名指すようになり、上の `memory-entry-format.md` を経る `[ctx]` 跳躍は無くなった。ツール跳躍は変わらない。表の数値は baseline tag 時点の実測なので動かさない。
 
 S11 / S12 の observation 手順への跳躍は #2131 で `[ctx]` から `[tool]` になった。同 PR が observation エントリの書式・作成基準・判定の lifecycle を常時ロード面（`rules/evolution/memory-entry-format.md`）から `skills/evolution-observation-entry/SKILL.md` へ移したためで、ツール呼び出し跳躍が各 1 増える。表の数値は baseline tag 時点の実測なので動かさない（上の S12 の据え置きと同じ理由）。増分の理由: この手順が要るのはマージ後の瞬間と cold-start で due / overdue が surface されたときだけで、それ以外のすべてのセッションで約 6 KB を文脈に載せていた。どちらの瞬間にも常時ロード面または hook の出力に名指しのポインタが立ち（S11 は `rules/operations/operations.md` が skill を直接名指し、S12 は cold-start-synthesis の参照が `memory-entry-format.md` の同名節を経て skill に届き、hook の due / overdue 出力も skill を名指す）、跳躍先は `evolution-*` skill なのでメインが開ける。
 

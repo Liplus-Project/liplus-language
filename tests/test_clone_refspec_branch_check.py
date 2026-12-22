@@ -85,8 +85,9 @@ PORTS = (
     "adapter/codex/hooks/on-session-start.ps1",
 )
 
-# The behaviour contract, the spec implementing the walkthrough-side check, and
-# the doc that mirrors it.
+# The rule holding what the reader does when the surface fires, the spec
+# implementing the walkthrough-side check, and the doc that mirrors it. The
+# condition itself is `docs/requirements/adapter.md` R-6.
 PROSE = (
     "rules/evolution/cold-start-synthesis.md",
     "Li+update.md",

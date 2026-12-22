@@ -233,21 +233,12 @@ The agent may also take an issue up with no human prompt: a `memo` / `forming` i
 - Claim it as a memo issue is claimed (Memo review above, Claim steps 1-3) and announce it on the surface sessions coordinate on, both before starting.
 - A human instruction to stop suppresses self-triggering for the scope it names only (`rules/evolution/autonomy-block-shape.md` Explicit exclusion scope).
 
-Timing tiers:
+Timing tiers (judged by reading atmosphere):
 NOW     -> branch create
 SOON    -> label=backlog  + no branch
 SOMEDAY -> label=deferred + no branch
 
-The tier writes no status. A NOW issue gets `Todo` from the parent at the delegation moment (`skills/task-subagent-delegation/SKILL.md` Rules) and `In progress` from the subagent at `skills/task-subagent-state-labels/SKILL.md` Work-state discipline (subagent side, mandate), Work start.
-
-Axis separation:
-Lifecycle labels = when to act.
-Maturity labels  = how converged the issue body is.
 Do not use lifecycle labels as substitute for memo/forming/ready.
-
-Atmosphere reading scope:
-Applies to timing tier judgment (NOW / SOON / SOMEDAY) only.
-Once tier is judged, label follows the tiers table without re-reading atmosphere.
 
 Assignee read (before taking an issue — ahead of branch creation and of delegation):
 read:   gh issue view {issue_number} -R {owner}/{repo} --json author,assignees,body,comments
@@ -267,17 +258,12 @@ local:  git branch --list {branch-name}
 remote: gh api repos/{owner}/{repo}/branches/{branch-name} (404=not_exists)
 If remote exists = existing GitHub branch cannot be retroactively linked.
 If local only   = gh issue develop still allowed (local will be overwritten).
-If not exists   = proceed normally.
 
 Branch creation:
 command = gh issue develop {issue_number} -R {owner}/{repo} --name {session-branch} --base main
-Branch creation carries no assignee step; the actor axis fires at the parent's delegation moment
-(`skills/task-subagent-delegation/SKILL.md` Rules; reading rules for the field at
-`skills/task-subagent-state-labels/SKILL.md` Actor axis).
 
 Merge behavior:
 Any PR from the parent branch (linked via gh issue develop) auto-closes the parent issue on merge.
-Per-sub-issue PR on the parent branch is therefore prohibited: it closes the parent before the remaining sub-issues complete.
 A unit that needs its own branch and PR is a sibling issue: create it as an independent issue with its own branch.
 
 On local error:

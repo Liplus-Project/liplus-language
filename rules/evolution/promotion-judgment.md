@@ -34,7 +34,7 @@ Do not criteria-ize the judgment.
 
 ## Tally
 
-Before recording an observation in the cluster tally, Read `.liplus/procedures/promotion-tally.md` in the workspace and follow it. That file is the canonical text of the whole procedure: where the tally is, its format, the thresholds, the reconciliation, the disposition line and the issue metadata.
+Before recording an observation in the cluster tally, Read `.liplus/procedures/promotion-tally.md` in the workspace and follow it. That file is the canonical text of the whole procedure.
 
 Do not give an adapter a tally file of its own. Name fit, ownership feel and adapter independence justify none of it.
 

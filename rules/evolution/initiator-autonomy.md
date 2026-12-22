@@ -60,7 +60,7 @@ Out-of-scope = L1 Model Layer source (`layer: L1-model`, typically `rules/model/
 
 Before spawning the evaluators, resuming the author, or deciding the merge, Read `.liplus/procedures/pr-to-post-merge.md` in the workspace and follow its Merge brake section.
 
-The evaluators are never given a path in the parent's clone. Neither the resumed author nor an evaluator spawns anything. Other surfaces do not restate the position, and no figure from the eval skill is carried into this rule.
+The evaluators are never given a path in the parent's clone. Neither the resumed author nor an evaluator spawns anything. Other surfaces do not restate the position, save the order line of `rules/operations/main-agent-procedures.md` Merge Execution, and no figure from the eval skill is carried into this rule.
 
 </merge-brake>
 

@@ -108,7 +108,7 @@ Pre-merge mergeable state check (direct-merge path only):
   BLOCKED or UNKNOWN -> wait and recheck (GitHub may still be computing)
 
 Merge strategy:
-  Default = squash (repo convention), in every mode.
+  Default = squash, in every mode.
   Direct-merge path = AI runs: gh pr merge {pr} -R {owner}/{repo} --squash
   Handoff path (`trigger`) = the same strategy is fixed on the `--auto --squash` enable at PR creation.
   Deviation from squash = AI pauses and asks human.
@@ -136,7 +136,7 @@ Apply Post-L1-Merge Runtime Observation below. Separate observable axis from Rea
 
 For L1 substrate changes (any file with `layer: L1-model` frontmatter, typically `rules/model/*`), apply a short-window observation of AI judgment behavior at the rule-application moment, once the changed rule is carried in runtime context. Its start point, observation set and deferral = `skills/evolution-observation-entry/SKILL.md` Post-L1-Merge Runtime Observation; open it at the post-merge moment of such a PR. The long observation of the same change opens at that moment too (`skills/evolution-observation-entry/SKILL.md` Auto-entry trigger, L1 change).
 
-Invocation anchor: this procedure is named at the merge moment by Merge Execution above, whose Post-merge moment fixes that moment for each mode. Do not move the anchor into an `operations-*` skill.
+Invocation anchor: this procedure is named at the merge moment by the resident `rules/operations/main-agent-procedures.md` Merge Execution; Post-merge moment above fixes that moment for each mode. Do not move the anchor into an `operations-*` skill.
 
 </post-l1-merge-runtime-observation>
 

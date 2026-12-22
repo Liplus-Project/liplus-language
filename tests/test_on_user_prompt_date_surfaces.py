@@ -4,9 +4,9 @@ Target = the three `adapter/*/hooks/on-user-prompt.*` implementations (claude
 bash / codex bash / codex PowerShell) and the day record the three
 `on-session-start.*` implementations write. Issue #2325.
 
-The contract is `rules/evolution/cold-start-synthesis.md` First Turn Of The Day
-Surfacing; the hook side, with the record file, its line shape and the
-`LI_PLUS_DAY_BOUNDARY` default, is `docs/requirements/adapter.md` R-6.
+The contract is `docs/requirements/adapter.md` R-6: when a turn runs the
+surfaces, the record file, its line shape and the `LI_PLUS_DAY_BOUNDARY`
+default.
 
 What is observed: whether a turn ran the three date-driven surfaces, read off the
 presence of the self-evolution observation section for a fixture entry that is

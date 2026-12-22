@@ -50,7 +50,18 @@ Li+ の規則と手順を、対応するホスト（Claude Code と Codex）の�
     - 判定: その席の行の時刻が今より前の日に入るか、行が読めないか、その席の行が無ければ（ファイルが無い場合を含む）出す。行が無いのは、途中でこの hook を受け取ったセッションや記録が消えたセッションで、その日の実行の記録が無い状態である。ほかの席の行は読まない。
     - 出す処理は on-session-start の同じ関数で、on-user-prompt は on-session-start を引数 `date-surfaces` で呼ぶ。この呼び出しは 3 つの面を出して記録するだけで、ほかの状態も素材も出さない。
     - `LI_PLUS_DAY_BOUNDARY` が `00:00`〜`23:59` の `HH:MM` でなければ、キー名と値を名指しして既定に倒す。
-  - 面ごとの約束は次のとおり。どの項目が面に出るかの条件（日付の条件、refspec の述語、open な blocker）は `rules/evolution/cold-start-synthesis.md` の各 Surface 節が持ち、ここには写さない。見出しの文言・並び・区切りはアダプターが選ぶ。
+  - どの項目が面に出るかの条件は次のとおり。`rules/evolution/cold-start-synthesis.md` の各 Surface 節が持つのは、項目が出たときに読む側が取る行動と、してはならないことだけで、条件はそこに写さない。
+    - self-evolution observation: `memory/self-evolution-observation.md` のエントリのうち、`verdict_state` が `pending` で、`next_check` が今日以前のものは due、`expires` が今日より前のものは overdue として出す。両方に当たるエントリは overdue としてだけ 1 回出す。
+    - promotion tally expiry: 3 日の窓が閉じた cluster を出す。`expires` が今日以前なら due、今日より前なら overdue で、両方に当たる cluster は overdue としてだけ 1 回出す。cluster は verdict の欄を持たず、この面も読まない。ファイルに残っていること自体が未処理の状態で、しきい値の判定が cluster を消すまで毎回出す。
+    - clone branch fetch: ワークスペースの Li+ のクローンで、`remote.origin.fetch` に source 側が `refs/heads/` の下にある refspec が 1 本も無いときに出す。
+      - 述語は refspec の source 側であって、ワイルドカードの文字列との一致ではない。`--single-branch` で作ったクローン（`+refs/heads/<branch>:refs/remotes/origin/<branch>`）はそのブランチを動かせるので当たらない。
+      - source 側は `[+]<src>:<dst>` の `<src>` で、`refs/heads/` はそこでだけ読む。`<dst>` 側にだけ現れるもの（`+refs/tags/v1:refs/heads/mirror`）は述語を満たさない。除外の `^<pattern>` は、どの名前空間でも満たさない。
+      - 日付ではなく状態で決まる。条件が成り立つあいだは毎回出し、成り立たなくなれば出さない。`verdict_state` も `expires` も片づけの手順も持たない。この不在は設計であり、補わない。
+    - dependency ordering: Li+ リポジトリの open な issue のうち、open な issue を待つものを、その open な blocker とともに出す。closed の blocker は数えず、blocker がすべて closed の issue は出さない。関係は起票者が書いたとおりに読み（書き方は `rules/operations/main-agent-procedures.md` の Issue format）、親子の構造から導かず、欠けた関係を補わない。
+    - memo expiry: メモの置き場（`rules/operations/main-agent-procedures.md` の Memo store）のうち、あるものはどちらも同じ回に読む。見直しが出口か延長を取るまで毎回出す。
+      - memo issue: Li+ リポジトリの open な `memo` の issue のうち、本文の `review_by` 行の日付が今日以前のものと、読める `review_by` 行の無いもの。
+      - NTL のチケット: active なチケットのうち、`review_by` 欄の日付が今日以前のもの。`review_by` の無いチケットは出さない（NTL はメモ以外も持つため）。
+  - 面ごとの出す形は次の表のとおり。見出しの文言・並び・区切りはアダプターが選ぶ。
 
 | 面 | 出す形 | section key と差分 | 黙って出さない条件 |
 |---|---|---|---|

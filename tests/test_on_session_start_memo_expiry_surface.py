@@ -3,13 +3,12 @@
 Target = the three `adapter/*/hooks/on-session-start.*` implementations
 (claude bash / codex bash / codex PowerShell). Issue #2279.
 
-The contract is `rules/evolution/cold-start-synthesis.md` Memo Expiry Surface:
-an open `memo` issue of the Li+ repository surfaces when its `review_by` date
-is today or earlier, or when it carries no readable `review_by` line; a memo
-labelled `blocked` or at status `In progress` surfaces with that state named.
-The hook side (`docs/requirements/adapter.md` R-6)
-adds that the surface sits outside the diff-only set and is emitted
-on every matcher, `resume` included.
+The contract is `docs/requirements/adapter.md` R-6 (memo expiry): an open `memo`
+issue of the Li+ repository surfaces when its `review_by` date is today or
+earlier, or when it carries no readable `review_by` line; a memo labelled
+`blocked` or at status `In progress` surfaces with that state named. R-6 also
+fixes that the surface sits outside the diff-only set and is emitted on every
+matcher, `resume` included.
 
 The assertions read which issue numbers surfaced and which state words each
 line carries (`DUE`, `no readable review_by`, `blocked`, `In progress`); they

@@ -5,9 +5,10 @@ Target = the three `adapter/*/hooks/on-session-start.*` implementations
 
 The surface exists because `rules/evolution/promotion-judgment.md` Threshold
 Rules fixed the verdict for a closed 3d window without fixing who reaches it or
-when. The contract that repairs that is `rules/evolution/cold-start-synthesis.md`
-Promotion Tally Expiry Surface, and this file asserts the three ports implement
-it identically.
+when. The actor and the moment are fixed at
+`rules/evolution/cold-start-synthesis.md`; which clusters surface is
+`docs/requirements/adapter.md` R-6 (promotion tally expiry), and this file
+asserts the three ports implement it identically.
 
 What is pinned and what is not
 ------------------------------
@@ -366,8 +367,8 @@ class AdapterParityTest(TallySurfaceTestCase):
     def test_every_port_names_the_file_it_read(self) -> None:
         """Each port names the path it resolved, in its own emission.
 
-        The claim is fixed at `rules/evolution/cold-start-synthesis.md` Promotion
-        Tally Expiry Surface ("The emission names the resolved tally path"). The three
+        The claim is fixed at `docs/requirements/adapter.md` R-6, in the promotion
+        tally expiry row of its table (the path read is emitted first). The three
         ports spell one path three ways, so what is observed here is that each
         emission carries a `promotion_tally.md` under a `.liplus` directory, not
         that the three strings agree.

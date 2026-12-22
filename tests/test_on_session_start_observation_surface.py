@@ -21,10 +21,9 @@ no external dependency (`gh` is stubbed, dates are relative to today).
 
 What is pinned and what is not
 ------------------------------
-The contract (`rules/evolution/cold-start-synthesis.md` Self-Evolution
-Observation Surface) fixes the date conditions, the pending filter and the
-overdue-wins fold; the presentation is left to the adapter
-(`docs/requirements/adapter.md` R-6). So the
+The contract (`docs/requirements/adapter.md` R-6, self-evolution observation)
+fixes the date conditions, the pending filter and the overdue-wins fold, and
+leaves the presentation to the adapter. So the
 assertions here read the *judgment* out of the emission — which descriptor surfaces, under which
 state, against which date, with which PR reference — and deliberately do not
 match the banner text, the bullet prefix, the field names restated inside the

@@ -3,12 +3,11 @@
 Target = the three `adapter/*/hooks/on-session-start.*` implementations
 (claude bash / codex bash / codex PowerShell). Issue #1687.
 
-The contract is `rules/evolution/cold-start-synthesis.md` Dependency Ordering
-Surface: an open issue of the Li+ repository surfaces when at least one of its
-`blockedBy` issues is open, with those open blockers named; a closed blocker
-does not count. The hook side of it (`docs/requirements/adapter.md` R-6)
-adds that the result is read through GraphQL and that the section
-sits in the diff-only set.
+The contract is `docs/requirements/adapter.md` R-6 (dependency ordering): an
+open issue of the Li+ repository surfaces when at least one of its `blockedBy`
+issues is open, with those open blockers named; a closed blocker does not
+count. R-6 also fixes that the result is read through GraphQL and that the
+section sits in the diff-only set.
 
 What is pinned and what is not
 ------------------------------

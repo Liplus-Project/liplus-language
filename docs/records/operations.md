@@ -23,6 +23,8 @@ Operations レイヤー（`rules/operations/*.md`、`skills/operations-*/SKILL.m
 
 `operations.md` = 9,076 B → 7,337 B（-1,739 B）。`evolution-observation-entry` の description が 93 B 伸びたので、常駐面の正味は約 -1,646 B。`docs/L.-Hop-Count-Instrument.md` の S11 はツール跳躍が変わらない（観測手順の到達先が、元からツール跳躍 1 だった miss 判定のエスカレーション先と同じ skill になった）。判定の理由は Decision Structure の `operations-rule-moment-scoped-sections-move-to-skills` が持つ。
 
+追記（#2368）：上の `## Post-L1-Merge Runtime Observation` の常駐の節と、残した候補の `## Autonomous Run Stop Condition` のうち冒頭の一般則を除いた本文は、`procedures/pr-to-post-merge.md` へ移った。`## Autonomous Run Stop Condition` を残した理由のうち「移すには新しい skill が要り、その description が約 1 KB の大半を食う」は、skill でない手順ファイル（#2353）では当たらない。冒頭の一般則は場面を選ばないので常駐に残し、「配布の成功は終了条件ではない」も常駐の一行に残した。`main-agent-procedures.md` の `## Self-review formal record` も同じファイルへ移り、`## PR review` と `## Merge Execution` は、読む場面・担い手・順番・禁止だけの節になった。この文書の #2368 より前の記述がこれらの節の本文として述べる内容は、同じ名前の節として手順ファイルにある。
+
 ---
 
 ## メインエージェントの手続きの移設の経緯（#1708〜#2211）

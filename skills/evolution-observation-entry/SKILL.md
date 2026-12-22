@@ -26,10 +26,10 @@ notes:
 ```
 
 Auto-entry trigger:
-- At the post-merge moment of a self-evolution PR (`Evolution_Initiator_Autonomy` initiator path; the moment and its actor are `rules/operations/main-agent-procedures.md` Merge Execution, Post-merge moment), the agent holding that moment writes an entry when at least one surface the PR changes meets the creation criterion below. expiration window is chosen per PR risk (default 2 weeks). A PR that meets it on no surface gets no entry; instead, comment on the merged PR one line naming the condition that failed.
+- At the post-merge moment of a self-evolution PR (`Evolution_Initiator_Autonomy` initiator path; the moment and its actor are `.liplus/procedures/pr-to-post-merge.md` Merge Execution, Post-merge moment), the agent holding that moment writes an entry when at least one surface the PR changes meets the creation criterion below. expiration window is chosen per PR risk (default 2 weeks). A PR that meets it on no surface gets no entry; instead, comment on the merged PR one line naming the condition that failed.
 - L1 change: at the post-merge moment of a PR changing L1 Model Layer source (any file with `layer: L1-model` frontmatter), the same agent writes the entry under the same creation criterion whether or not the PR came by the initiator path (`skills/evolution-l1-update-gating/SKILL.md` After the merge). It counts as described under L1 entries below.
 - Short-window miss escalation: when Post-L1-Merge Runtime Observation below surfaces a `miss` verdict, the parent AI writes the entry immediately rather than waiting for the default cycle, whether or not the change meets the creation criterion.
-- Deferred short-window observation: when Post-L1-Merge Runtime Observation below cannot start at the post-merge moment (`rules/operations/main-agent-procedures.md` Merge Execution) because the changed rule is not carried in runtime context yet, the agent holding that moment writes the deferral into this entry's `notes` as one line, and the session that later takes the observation appends its result there as a second line. Add no field for it, and enter no verdict for the deferral itself. Where the PR has no entry, both lines are comments on the merged PR instead.
+- Deferred short-window observation: when Post-L1-Merge Runtime Observation below cannot start at the post-merge moment (`.liplus/procedures/pr-to-post-merge.md` Merge Execution) because the changed rule is not carried in runtime context yet, the agent holding that moment writes the deferral into this entry's `notes` as one line, and the session that later takes the observation appends its result there as a second line. Add no field for it, and enter no verdict for the deferral itself. Where the PR has no entry, both lines are comments on the merged PR instead.
 
 Creation criterion — a changed surface meets it when all three hold:
 1. an application moment of that surface can be expected to arrive, observably, within an ordinary session before `expires`;
@@ -79,7 +79,7 @@ An entry on an L1 change is judged by count, not by date. An application moment 
 
 # Post-L1-Merge Runtime Observation
 
-Scope and invocation anchor = `rules/operations/operations.md` Post-L1-Merge Runtime Observation. Actor and moment = `rules/operations/main-agent-procedures.md` Merge Execution, Post-merge moment.
+Scope and invocation anchor = `.liplus/procedures/pr-to-post-merge.md` Post-L1-Merge Runtime Observation. Actor and moment = `.liplus/procedures/pr-to-post-merge.md` Merge Execution, Post-merge moment.
 
 Start point = the first session that carries the changed rule in runtime context, and the ~5 min budget is spent inside that session. Where the session holding the post-merge moment carries it — a workspace running Li+ source at `main` — run the set below at that moment. Where it does not — a workspace synced to a tag — that session defers instead: record the deferral in that PR's `memory/self-evolution-observation.md` entry, in its `notes`, or on the merged PR where it has no entry (Auto-entry trigger above, Deferred short-window observation), and take the observation in the first session that carries the rule, appending the result where the deferral was recorded.
 

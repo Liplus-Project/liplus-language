@@ -51,7 +51,7 @@ PR auto-merge policy is mode-specific:
   trigger mode = `gh pr merge {pr} --auto --squash` required at PR creation time. Human review is the approval gate; auto-merge fires on approval.
   semi_auto mode = no `--auto` flag for minor / major PRs (human review is the gate). Patch PRs = AI self-review pass -> AI direct merge (no auto-merge needed).
   auto mode = repo-level "Allow auto-merge" is disabled. `gh pr merge --auto` being rejected is by design, not a config gap. Parent AI performs self-review then manual `gh pr merge {pr} --squash`.
-A procedure whose actor can be the main agent is held canonically in `rules/operations/main-agent-procedures.md`, not in an `operations-*` skill. Exception: a procedure used only at named moments outside ordinary work may be held canonically in a file under `procedures/` (installed at `.liplus/procedures/`), when each of its sections in a `rules/` file keeps one line naming that section's moments and that file to Read then. The agent editing Li+ source applies `skills/operations-on-actor-placement/SKILL.md` whenever an operations skill gains a requirement the main agent has to execute.
+A procedure whose actor can be the main agent is held canonically in `rules/operations/main-agent-procedures.md`, not in an `operations-*` skill. Exception: a procedure used only at named moments may be held canonically in a file under `procedures/` (installed at `.liplus/procedures/`), when each of its sections in a `rules/` file keeps one line naming that section's moments and that file to Read then. The agent editing Li+ source applies `skills/operations-on-actor-placement/SKILL.md` whenever an operations skill gains a requirement the main agent has to execute.
 
 </operations-rules>
 
@@ -61,32 +61,9 @@ A procedure whose actor can be the main agent is held canonically in `rules/oper
 
 A green static check (TS check, unit tests, CI) establishes nothing about runtime behavior (subrequest limits, IPC, rate limits, schema migration side effects and similar paths); only observation of the running system does. This holds regardless of who is at the wheel, execution mode, or whether the run reaches production.
 
-When AI runs without human at the wheel (overnight, semi_auto/auto execution mode reaching deploy), "deploy succeeded" is not the stop condition.
-
-Required final step in any autonomous run that reaches production:
-- Observe production logs for at least ~5 minutes after deploy completes.
-- For cron-triggered work, "deploy complete" means "first cron iteration after deploy observed in logs", not "deploy command exited 0".
-- Use the host's logs surface (browser dashboard, `wrangler tail`, equivalent CLI). Pre-granted browser access is to be actively used during autonomous runs, not reserved for human-supervised sessions.
-
-Anti-pattern: "human will check in the morning, so my post-deploy observation is unnecessary."
-
-Detection signs that the stop condition is being misapplied:
-- Writing the run-completion summary the moment deploy succeeds.
-- Reasoning "the human will see it" before the run actually verifies.
-- Pre-granted dashboard / log access exists but is unused during the run.
-- Run-completion report is filed in less time than one cron interval.
+Deploy success is not the stop condition of an autonomous run that reaches production; production logs observed after the deploy are. Before ending such a run, Read `.liplus/procedures/pr-to-post-merge.md` in the workspace and follow it.
 
 </autonomous-run-stop-condition>
-
-<post-l1-merge-runtime-observation>
-
-## Post-L1-Merge Runtime Observation
-
-For L1 substrate changes (any file with `layer: L1-model` frontmatter, typically `rules/model/*`), apply a short-window observation of AI judgment behavior at the rule-application moment, once the changed rule is carried in runtime context. Its start point, observation set and deferral = `skills/evolution-observation-entry/SKILL.md` Post-L1-Merge Runtime Observation; open it at the post-merge moment of such a PR. The long observation of the same change opens at that moment too (`skills/evolution-observation-entry/SKILL.md` Auto-entry trigger, L1 change).
-
-Invocation anchor: this procedure is named at the merge moment by `rules/operations/main-agent-procedures.md` Merge Execution, whose Post-merge moment fixes that moment for each mode. Do not move the anchor into an `operations-*` skill.
-
-</post-l1-merge-runtime-observation>
 
 <operations-label>
 

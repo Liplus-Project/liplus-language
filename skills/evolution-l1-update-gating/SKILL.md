@@ -34,7 +34,7 @@ A human-directed L1 change (human-initiated, AI-implemented) takes neither as a 
 
 Every L1 change — AI-initiated or human-directed, conduct-changing or refactor-driven — takes the long observation after its merge: a `memory/self-evolution-observation.md` entry, with its format, creation criterion and verdict lifecycle (`skills/evolution-observation-entry/SKILL.md`), counted by application moments rather than days (same skill, L1 entries). A change meeting the creation criterion on no surface gets the one-line comment on the merged PR that skill names, not an entry. A regression observed there is reverted.
 
-The short-window observation at the merge (`rules/operations/operations.md` Post-L1-Merge Runtime Observation) runs as well; the two do not replace each other.
+The short-window observation at the merge (`.liplus/procedures/pr-to-post-merge.md` Post-L1-Merge Runtime Observation) runs as well; the two do not replace each other.
 
 </after-the-merge>
 

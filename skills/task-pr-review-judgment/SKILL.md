@@ -16,7 +16,7 @@ Main agent judges PR review without reading operations skills (`skills/operation
 Judgment basis = issue body + PR diff + CI result + when the brake ran, the PR comment thread carrying each round's evaluator findings and the author's adjudication of them + when a human reviewed, every review body and every inline review comment (`gh api repos/{owner}/{repo}/pulls/{pr}/comments`).
 
 The acts the judgment releases — the self-review formal record and the merge procedure — are canonical in
-`rules/operations/main-agent-procedures.md` (Self-review formal record / Merge Execution). The review approval
+`.liplus/procedures/pr-to-post-merge.md` (Self-review formal record / Merge Execution). The review approval
 check that reads the human review decision judged here is Review approval check below.
 
 if execution_mode == auto:
@@ -25,7 +25,7 @@ if execution_mode == auto:
     Subagent-created PR = separate perspective verification. Especially valuable.
     Self-created PR = diff re-check before merge.
     pass → post the self-review formal record, then merge
-           (`rules/operations/main-agent-procedures.md` Self-review formal record / Merge Execution).
+           (`.liplus/procedures/pr-to-post-merge.md` Self-review formal record / Merge Execution).
     fail → fix and recommit (restart CI loop).
 
 if execution_mode == semi_auto:
@@ -37,7 +37,7 @@ if execution_mode == semi_auto:
 if execution_mode == trigger:
   External review judgment:
     APPROVED → the merge fires on this approval from the auto-merge handoff enabled at PR
-               creation (`rules/operations/main-agent-procedures.md` Merge Execution). There is
+               creation (`.liplus/procedures/pr-to-post-merge.md` Merge Execution). There is
                no merge command left to run, and therefore none to delegate. What the main agent
                still runs is the post-merge obligations, at the first turn that observes the
                merge (same section, Post-merge moment).
@@ -51,7 +51,7 @@ if execution_mode == trigger:
 
 Actor = the parent, in every mode that raises the gate. No mode puts a subagent at this wait.
 
-Fires after self-review passes: in `semi_auto` for minor / major, in `trigger` for every PR (`rules/operations/main-agent-procedures.md` PR review). `auto` raises no human gate and never reaches here.
+Fires after self-review passes: in `semi_auto` for minor / major, in `trigger` for every PR (`.liplus/procedures/pr-to-post-merge.md` PR review). `auto` raises no human gate and never reaches here.
 
 Prefer webhook over polling.
   if mcp__github-webhook-mcp available:
@@ -62,7 +62,7 @@ Prefer webhook over polling.
     On signal:
       gh pr view {pr} -R {owner}/{repo} --json reviewDecision --jq '.reviewDecision'
 
-The decision read here is input, not the judgment: what APPROVED and CHANGES_REQUESTED release is Responsibilities above; on APPROVED the mode's merge path is `rules/operations/main-agent-procedures.md` Merge Execution.
+The decision read here is input, not the judgment: what APPROVED and CHANGES_REQUESTED release is Responsibilities above; on APPROVED the mode's merge path is `.liplus/procedures/pr-to-post-merge.md` Merge Execution.
 
 </review-approval-check>
 

@@ -33,11 +33,11 @@ if execution_mode == auto or execution_mode == semi_auto:
   Parent retains: spawning the brake evaluators, resuming the subagent between the phases
   and between rounds, self-review, merge decision. The parent does not adjudicate or
   consolidate the findings, does not read them while relaying, and does not judge the
-  adjudication (`rules/evolution/initiator-autonomy.md` Merge brake, Channel).
+  adjudication (`.liplus/procedures/pr-to-post-merge.md` Merge brake, Channel).
   The `semi_auto` human PR check for minor / major (`rules/operations/execution-mode.md`)
   is a parent-side gate, not a subagent step.
   Subagent does not post the self-review record, in either phase
-  (`rules/operations/main-agent-procedures.md` PR review, Self-review procedure). What it
+  (`rules/operations/main-agent-procedures.md` PR review). What it
   posts to the PR in phase 2 is the adjudication of the round's findings, and nothing
   carrying a verdict on the PR as a whole.
 if execution_mode == trigger:

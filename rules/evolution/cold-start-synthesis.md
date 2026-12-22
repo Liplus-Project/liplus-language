@@ -44,7 +44,7 @@ Surfacing is observation, not auto-action. Verdict transitions (settle / revert 
 
 ## Promotion Tally Expiry Surface
 
-Promotion tally clusters (storage and format defined in `rules/evolution/promotion-judgment.md` Tally) are surfaced at cold-start when their 3d window has closed:
+Promotion tally clusters (storage and format defined in `.liplus/procedures/promotion-tally.md`) are surfaced at cold-start when their 3d window has closed:
 - `expires` <= today -> surface as "tally expiry reached"
 - `expires` < today -> surface as "tally expiry overdue, threshold judgment not taken"
 

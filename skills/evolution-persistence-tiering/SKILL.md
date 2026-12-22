@@ -19,7 +19,7 @@ The self-improvement records (`rules/evolution/memory-entry-format.md` Scope) ha
 
 Fires immediately before a write to the seat's native memory. Carries the destination check of `Memory_Write_Autonomy` (`adapter/claude/CLAUDE.md` / `adapter/codex/AGENTS.md`).
 
-Fires on a native memory write only. A write whose storage another rule already fixes — the self-improvement records, the cluster tally (`rules/evolution/promotion-judgment.md` Tally) — does not fire it, and the signals below are not read to classify that write.
+Fires on a native memory write only. A write whose storage another rule already fixes — the self-improvement records, the cluster tally (`.liplus/procedures/promotion-tally.md`) — does not fire it, and the signals below are not read to classify that write.
 
 Judgment signals:
 - **Not seat memory**: design judgment, requirements, spec-class guidance -> `docs/` or an issue judgment comment; a settled judgment -> an issue judgment comment; semantic duplicate of `rules/` / `skills/` / `docs/` / issue judgment comments / wiki -> link to it instead; know-how on this machine that works for every seat -> where `rules/operations/main-agent-procedures.md` Memo store sends it

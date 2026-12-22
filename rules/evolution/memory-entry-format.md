@@ -20,7 +20,7 @@ What Li+ keeps is the self-improvement records only:
 
 They are files in the memory directory the adapter's session-start hook resolves (`adapter/*/hooks/on-session-start.*`).
 
-The cluster tally is not among them: it is stored outside memory (`rules/evolution/promotion-judgment.md` Tally). Do not write it back into memory.
+The cluster tally is not among them: it is stored outside memory (`.liplus/procedures/promotion-tally.md`). Do not write it back into memory.
 
 </scope>
 

@@ -25,7 +25,7 @@ Destination = host memory, single log file. Upper limit = 25 entries. Oldest del
 Root cause categories: spec-gap, reading-drift, judgment-bias, success.
 Domain tags: attach per entry. Not a fixed list; tags emerge from observed patterns (e.g. docs-sync, pr-procedure, dialogue-read, ci-loop, commit-format). Repeated tags in failure entries signal weak domains.
 
-When a root cause pattern repeats: record the occurrence in the promotion-judgment tally. `rules/evolution/promotion-judgment.md` owns the noise-floor threshold and decides when the issue is filed; do not restate its numbers here. Repeat detection at this surface is an observation, not a filing trigger — below the threshold, no issue is filed. Self-eval-origin observations carry no exemption from the gate.
+When a root cause pattern repeats: record the occurrence in the promotion-judgment tally. `rules/evolution/promotion-judgment.md` names the file to Read before recording, which owns the noise-floor threshold and decides when the issue is filed; do not restate its numbers here. Repeat detection at this surface is an observation, not a filing trigger — below the threshold, no issue is filed. Self-eval-origin observations carry no exemption from the gate.
 Once the gate authorizes filing, the spec improvement runs the `Evolution_Initiator_Autonomy` initiator path, with no per-change human go-sign. Its brake and the human gates that remain are held at `rules/evolution/initiator-autonomy.md`; do not restate them here.
 
 </self-evaluation>

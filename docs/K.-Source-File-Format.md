@@ -134,7 +134,7 @@ Li+ ソース全体で `` `<path>.md` <Section Name> `` 形式のクロスファ
 
 ### 検査
 
-`tests/test_skill_reference_resolution.py` が `rules/` / `skills/` / `adapter/` / `procedures/` を走査し、この解決可能性を CI で検証する。checker は個別の参照に対する例外リストを持たない。解決しない参照は、参照側か参照先のどちらかを直して解決させる。`docs/*.md` は走査対象に入らない（同ファイルの既存 docstring が述べる record surface の除外理由がそのまま適用される）。
+`tests/test_skill_reference_resolution.py` が `rules/` / `skills/` / `adapter/` / `procedures/` を走査し、この解決可能性を CI で検証する。配布先のパスで書いた `.liplus/procedures/<name>.md` は、リポジトリの `procedures/<name>.md` として読む。checker は個別の参照に対する例外リストを持たない。解決しない参照は、参照側か参照先のどちらかを直して解決させる。`docs/*.md` は走査対象に入らない（同ファイルの既存 docstring が述べる record surface の除外理由がそのまま適用される）。
 
 ## 設計判断の経緯
 

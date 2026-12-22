@@ -30,7 +30,7 @@ Mode matrix:
 | Merge executor       | AI (`--auto` handoff) | AI (direct merge)       | AI (direct merge) |
 | Release confirm      | human            | human                        | human       |
 
-Self-review procedure = `rules/operations/main-agent-procedures.md` PR review. The merge act per mode = `rules/operations/main-agent-procedures.md` Merge Execution.
+Self-review procedure and the merge act per mode = `.liplus/procedures/pr-to-post-merge.md`, read at the moments `rules/operations/main-agent-procedures.md` PR review and Merge Execution name.
 
 trigger mode:
 Issue create/update = allowed before execution trigger.

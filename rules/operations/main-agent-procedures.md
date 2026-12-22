@@ -301,111 +301,27 @@ Remove the human's assignee only; every other assignee stays. The removal is the
 
 ## PR review
 
-Canonical. `skills/operations-on-pr-review/SKILL.md` keeps the Delegated-subagent stop condition.
-Actor = the parent in `auto` / `semi_auto`, the subagent in `trigger`.
+Before a PR's self-review or brake starts, Read `.liplus/procedures/pr-to-post-merge.md` in the workspace and follow it. That file is this procedure's canonical text.
+Actor of the self-review = the parent in `auto` / `semi_auto`, the subagent in `trigger`.
 
-AI self-review is mandatory in every mode (trigger / semi_auto / auto).
-Self-review runs first; external human check (if any) is layered on top, not in place of it.
-
-Review basis:
-  repository-state-first:
-    review basis = issue body + linked branch + PR diff + CI result + when the brake ran, the PR comment thread carrying each round's evaluator findings and the author's adjudication of them + when a human reviewed, every review body and every inline review comment (`gh api repos/{owner}/{repo}/pulls/{pr}/comments`)
-    local-only success does not close review
-
-Self-review procedure (all modes):
-  That agent reviews the PR diff against issue requirements (see `skills/task-pr-review-judgment/SKILL.md`).
-  The final self-reviewer checks the records of relations and judgments discovered during this work and updates the issue links, conclusions and evidence as needed.
-  self-review pass -> post formal review record (Self-review formal record below) -> proceed to mode-specific human gate.
-  self-review fail -> fix and recommit (restart [CI Loop]).
-
-Mode-specific human gate after self-review:
-
-if execution_mode == auto:
-  No human gate. Self-review pass -> proceed to Merge Execution below.
-
-if execution_mode == semi_auto:
-  Type-gated human check.
-  patch -> no human gate. Self-review pass -> proceed to Merge Execution below.
-  minor / major -> human check required after self-review pass (procedure = `skills/task-pr-review-judgment/SKILL.md` Review approval check).
-  Version type is the same judgment axis used at release (see `rules/operations/release-version-rule.md`). AI proposes type at PR creation time; on unclear, default to the safer side (minor) and ask human.
-
-  Per-PR exception (content-based axis) = `rules/operations/execution-mode.md` `semi_auto mode:`. Read it there before waiving the human check.
-
-if execution_mode == trigger:
-  Human check required on every PR after self-review pass.
-  Procedure = `skills/task-pr-review-judgment/SKILL.md` Review approval check.
-
-Follow-through on deferred items:
-Self-review records may legitimately defer items as "out of PR scope" (e.g. workspace memory cleanup, follow-up issue filing, doc-only follow-up). Deferred ≠ ignored:
-
-- Workspace-side deferrals (memory edits, local config) execute at the post-merge moment (Merge Execution below), by the main agent in every mode. Do not push them past that moment.
-- Repo-side deferrals (follow-up issues, separate PR for unrelated cleanup) are filed before merge so they are not lost.
-- Human APPROVED comments that contain "〜したんだよね？" / "did you also do X?" / similar embedded confirmations are part of the approval condition. Treat the embedded confirmation as an additional gate and respond to it in the same session.
+AI self-review is mandatory in every mode, and its outcome is posted with `gh pr review {pr} -R {owner}/{repo} --comment`.
+Local-only success does not close review.
+Version type unclear -> minor, and ask the human.
+A confirmation embedded in a human's APPROVED comment ("did you also do X?") is an additional gate: respond to it in the same session.
 
 </pr-review>
-
-<self-review-formal-record>
-
-## Self-review formal record
-
-Mandatory in every mode (trigger / semi_auto / auto).
-Canonical. PR review above holds the surrounding self-review flow.
-Actor = the parent in `auto` / `semi_auto`, the subagent in `trigger`.
-
-After the internal self-review passes, that agent posts the outcome as a formal GitHub PR review:
-
-  gh pr review {pr} -R {owner}/{repo} --comment --body "<summary of self-review outcome>"
-
-Review body must include: acceptance-criteria check result, scope deviations (if any), workspace-side deferred items (if any; Merge Execution Post-merge moment reads them from here), next-step expectation (e.g. "awaiting human review" for trigger / minor-major semi_auto).
-GitHub rejects `--add-reviewer` self-assignment silently; only `gh pr review --comment` works for PR author self-review records.
-
-</self-review-formal-record>
 
 <merge-execution>
 
 ## Merge Execution
 
-Canonical.
-Actor = the parent in `auto` / `semi_auto`. In `trigger` the gate clears after the delegated subagent's session has ended (`skills/operations-on-pr-review/SKILL.md` Delegated-subagent stop condition), so no agent stands at the merge moment.
+Before running a merge command, before enabling `--auto`, and in the first turn a PR is observed merged, Read `.liplus/procedures/pr-to-post-merge.md` in the workspace and follow it. That file is this procedure's canonical text.
+Actor = the parent in `auto` / `semi_auto`. In `trigger` GitHub merges on human approval, and no agent runs a merge command at that moment. After the merge = the main agent in every mode.
 
-Merge executor is AI in every mode (trigger / semi_auto / auto); the act it names differs by mode. Do not read the act off the actor.
-
-- `semi_auto` / `auto` = direct merge. AI runs `gh pr merge` (no `--auto`) after all preconditions pass: self-review, the mode-specific human gate, and the mergeable state check below.
-- `trigger` = handoff. The AI act is enabling GitHub auto-merge (`gh pr merge --auto`) at PR creation, and GitHub fires the merge itself on human approval. No agent runs a merge command at the approval moment.
-
-Authoritative for the mode split: `rules/operations/operations.md` PR auto-merge policy.
-
-Pre-merge mergeable state check (direct-merge path only):
-  gh pr view {pr} -R {owner}/{repo} --json mergeStateStatus --jq '.mergeStateStatus'
-  CLEAN -> proceed to merge.
-  BEHIND -> gh pr update-branch {pr} -R {owner}/{repo} -> restart [CI Loop] from step1.
-  CONFLICTING -> attempt non-destructive update: gh pr update-branch {pr} -R {owner}/{repo}
-    if it succeeds: restart [CI Loop] from step1
-    if it fails on merge conflict: comment on issue -> escalate to human.
-      Do not fall back to rebase + force push: force push is an unconditional human judgment gate
-      (Human confirmation required below).
-  BLOCKED or UNKNOWN -> wait and recheck (GitHub may still be computing)
-
-Merge strategy:
-  Default = squash (repo convention), in every mode.
-  Direct-merge path = AI runs: gh pr merge {pr} -R {owner}/{repo} --squash
-  Handoff path (`trigger`) = the same strategy is fixed on the `--auto --squash` enable at PR creation.
-  Deviation from squash = AI pauses and asks human.
-
-Post-merge moment:
-The moment the obligations placed right after a merge fire at: the reopen and the L1 observation below, the workspace-side deferrals of PR review Follow-through on deferred items, and the observation entry of `skills/evolution-observation-entry/SKILL.md` Auto-entry trigger. Actor = the main agent in every mode.
-- `auto` / `semi_auto` = right after the parent's own merge, in the merging session.
-- `trigger` = no agent stands at the merge, so the moment is the first turn in which the main agent observes the merge, in whichever session that turn falls: the Review approval check (`skills/task-pr-review-judgment/SKILL.md`), a foreground webhook intake item, or any other read showing the PR merged. Run the obligations in that turn.
-In `trigger` that session need not be the one that delegated the PR, so read each obligation from its durable surface, not from delegation context: the closed issue's body for the reopen, the PR's changed files for the L1 observation, the self-review formal record for the workspace-side deferrals, the PR's linked issue and changed files for the observation entry.
-
-Parent close condition: closed automatically on merge via issue reference.
-When the closed issue's body carries a completion condition the PR alone cannot satisfy (Issue format above) and that condition is not yet met, reopen the issue at the post-merge moment and leave it open until the condition is met.
-
-Real device test:
-Merge first. Then test on main. Not a merge gate.
-
-Post-merge observation for L1 source changes:
-At the post-merge moment of any PR touching L1 Model Layer source (any file with `layer: L1-model` frontmatter, typically `rules/model/*`), apply `rules/operations/operations.md` Post-L1-Merge Runtime Observation. Separate observable axis from Real device test above.
+Order = CI green, the brake where one applies, self-review, the mode's human check (`rules/operations/execution-mode.md`), merge.
+Merge strategy = squash. Deviation -> pause and ask the human.
+Do not resolve a merge conflict by rebase + force push. A conflict `gh pr update-branch` cannot resolve goes to the human.
+Do not push workspace-side deferrals past the post-merge moment.
 
 </merge-execution>
 

@@ -240,6 +240,8 @@ SOMEDAY -> label=deferred + no branch
 
 Do not use lifecycle labels as substitute for memo/forming/ready.
 
+Before the spawn that delegates an implementation, open `skills/task-subagent-delegation/SKILL.md`, `skills/task-subagent-prompt/SKILL.md` and `skills/task-subagent-spawn/SKILL.md`.
+
 Assignee read (before taking an issue — ahead of branch creation and of delegation):
 read:   gh issue view {issue_number} -R {owner}/{repo} --json author,assignees,body,comments
 Author login `github-actions[bot]` or `app/github-actions` (GitHub Actions), or an issue body identifying its origin as an external Discussions post

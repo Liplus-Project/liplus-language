@@ -45,17 +45,17 @@
 
 | ID | 適用瞬間 | 起点 `file:line` | ツール | 文脈内 |
 |---|---|---|---:|---:|
-| S1 | self-evolution PR が CI green → 次に何を走らせるか | `rules/evolution/initiator-autonomy.md:60` | 3 | 0 |
+| S1 | self-evolution PR が CI green → 次に何を走らせるか | `rules/evolution/initiator-autonomy.md:57` | 3 | 0 |
 | S2 | subagent 完了 → 親の次の行動 | `adapter/claude/CLAUDE.md:47` | 1 | 0 |
 | S3 | webhook イベント到着 → 処理と `mark_processed` | `adapter/claude/CLAUDE.md:140` | 2 | 0 |
 | S4 | sub-issue が親の本文範囲を超える | `rules/operations/main-agent-procedures.md:119` | 1 | 0 |
-| S5 | L1 evaluator の判定基準そのもの | `rules/evolution/initiator-autonomy.md:68` | 1 | 0 |
+| S5 | L1 evaluator の判定基準そのもの | `rules/evolution/initiator-autonomy.md:55` | 1 | 0 |
 | S6 | patch / minor / major の分類 | `rules/operations/release-version-rule.md:25` | 0 | 0 |
 | S7 | Li+update 実行要否の判定 | `adapter/claude/CLAUDE.md:9` | 0 | 0 |
 | S8 | memory 書き込み直前の persistence 判定 | `adapter/claude/CLAUDE.md:118` | 1 | 1 |
 | S9 | 判断が settle した → 判断記録を書く | `rules/task/task.md:21` | 2 | 1 |
 | S10 | drift / pattern を観測 → 昇格の閾値判定 | `rules/evolution/promotion-judgment.md:15` | 0 | 0 |
-| S11 | merge 完了直後 → L1 変更の短窓観察 | `rules/operations/operations.md:85` | 1 | 1 |
+| S11 | merge 完了直後 → L1 変更の短窓観察 | `rules/operations/main-agent-procedures.md:318` | 1 | 1 |
 | S12 | session 開始 → cold-start synthesis | `rules/evolution/cold-start-synthesis.md:11` | 2 | 1 |
 | | **合計** | | **14** | **4** |
 
@@ -73,6 +73,7 @@ S2 のみ #1564 実測2 の記録（ツール2 / 文脈内2）と一致しない
 - → `skills/evolution-parallel-agent-eval/SKILL.md` Procedure `[tool]`
 - 追記（#2146）—— 起点の文（`rules/evolution/initiator-autonomy.md` Merge brake の Position）はこの PR で変わらず、表の行番号だけを更新した。条件 2 の除外面と、往復のあいだの親の分担は `skills/evolution-parallel-agent-eval/SKILL.md` へ移った。この鎖が既に到達する同じ skill なので、ツール跳躍は増えない。
 - 追記（#2201）—— Merge brake 節の各段落にあった参照先と非再掲宣言を節の頭の一つのブロックへ集約した。起点の文と、そこから `skills/operations-on-pr-review/SKILL.md` へ向かう明示ポインタはともに同じ節に残る（ポインタは頭のブロックへ移っただけで、同一ファイル内の移動は跳躍に数えない）。ツール跳躍・文脈内跳躍とも変わらず、表の行番号（S1 / S5）だけを更新した。
+- 差し替え（#2368）—— 旧アンカー `the brake runs after CI green and before the merge gate`（`rules/evolution/initiator-autonomy.md` Merge brake の Position）は、手順の本文を `procedures/pr-to-post-merge.md` へ移した #2368 で文面が変わった。新アンカーは同じ節・同じ Position の `after CI green, before the merge gate`。`skills/evolution-parallel-agent-eval` の名指しは常駐の同じ節に残り、`skills/operations-on-pr-review/SKILL.md` への明示ポインタは手順ファイルの Merge brake 節へ移ったので、ツール跳躍は 1 増える（手順ファイル）。表の数値は baseline タグ時点の実測なので書き換えない。増分の理由: 評価者へ渡すもの・往復の通り道・親の分担が要るのは CI が通った PR を扱うときだけで、それ以外のセッションでは文脈に載せる必要が無い。位置・裁定者・免除なしは常駐に残るので、brake を走らせる判断はファイルを開くことに依存しない。
 
 **S2** — anchor: `Main agent after subagent completion:`
 - → `skills/task-subagent-delegation/SKILL.md`（CHANGES_REQUESTED の再委譲。同一ファイル内 `adapter/claude/CLAUDE.md:126` の明示ポインタ経由であり、節移動は跳躍に数えない）`[tool]`
@@ -124,6 +125,7 @@ S2 のみ #1564 実測2 の記録（ツール2 / 文脈内2）と一致しない
 - → `rules/operations/main-agent-procedures.md` `## Merge Execution` `[ctx]`
 - → `skills/evolution-observation-entry/SKILL.md`（miss verdict の escalation 先）`[tool]`
 - 追記（#2141）—— アンカー文は `rules/operations/operations.md` の `## Post-L1-Merge Runtime Observation` に文面のまま残る（アンカーの差し替えではない）。起点・観測セット・繰り越し・既存の観測軸との分離は `skills/evolution-observation-entry/SKILL.md` の `# Post-L1-Merge Runtime Observation` へ移り、常駐に残った節の 1 文がそこを名指す。移し先は上の miss verdict の escalation 先と同じファイルなので、ツール跳躍は 1 のまま変わらない（観測手順そのものへの到達は、#2141 までは常駐面の内側だったものが同じ `[tool]` 跳躍の先になる）。跳躍先は `evolution-*` skill でメインが開ける。
+- 差し替え（#2368）—— 旧アンカー `Invocation anchor: this procedure is named at the merge moment by ...` は、`## Post-L1-Merge Runtime Observation` ごと `procedures/pr-to-post-merge.md` へ移り、常駐面から消えた。新アンカーは、常駐の `rules/operations/main-agent-procedures.md` Merge Execution の `in the first turn a PR is observed merged, Read`（表の `file:line`）。新しい経路は、手順ファイル `[tool]` → `skills/evolution-observation-entry/SKILL.md` `[tool]` で、ツール跳躍は 1 から 2 に増え、文脈内跳躍は 1 から 0 に減る。表の数値は baseline タグ時点の実測なので書き換えない。増分の理由: この手順が要るのはマージの前後だけで、マージの場面ではほかの義務のために同じファイルをすでに開いている。
 
 `[tool]` から `[ctx]` へ変わっているのは #1708 の移設による。旧アンカーは `skills/operations-on-merge/SKILL.md` の invoke を指していたが、この手続きの実行主体は `auto` / `semi_auto` では親であり、親は operations 系 skill を読まない。跳躍先が実行主体にとって開けない `[tool]` だったものが、常駐で保持される `[ctx]` になった。
 

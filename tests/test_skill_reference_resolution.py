@@ -48,8 +48,9 @@ at #1574 were deleted at #2176.
 
 `procedures/` joins the scanned surfaces with issue #2353. A `procedures/<name>.md` path
 reference, written with the installed prefix (`.liplus/procedures/<name>.md`) or without it,
-resolves to a file under the repository's `procedures/`; that resolution is what is observed
-here, not whether an agent reads the file. In the other direction, each `procedures/*.md` is
+resolves to a file under the repository's `procedures/`, and a section name following either
+form resolves inside that file; that resolution is what is observed here, not whether an
+agent reads the file. In the other direction, each `procedures/*.md` is
 named by its installed path (`.liplus/procedures/<name>.md`) in at least one `rules/**/*.md`
 file; the presence of that path is what is observed, not whether the line names the moments
 to read it. The rule that allows a procedure there,
@@ -200,7 +201,7 @@ class SkillReferenceResolutionTest(unittest.TestCase):
 
             for match in SECTION_REFERENCE_TRIGGER.finditer(text):
                 raw_target = match.group(1)
-                target = ROOT / raw_target
+                target = ROOT / raw_target.removeprefix(".liplus/")
                 line_index = bisect.bisect_right(line_offsets, match.start()) - 1
                 tail = lines[line_index][match.end() - line_offsets[line_index] :]
                 with self.subTest(

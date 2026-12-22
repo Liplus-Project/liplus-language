@@ -22,7 +22,7 @@ The comparison target is the tree carrying everything already there, never an em
 
 ### Position on the self-evolution PR pipeline
 
-Canonical for where this gate fires on that pipeline. The order is implementation -> CI -> measurement -> brake 1: the run is raised after the CI run goes green and before the brake 1 evaluators are spawned, against the same baseline they are given (`rules/evolution/initiator-autonomy.md` Merge brake fixes that baseline).
+Canonical for where this gate fires on that pipeline. The order is implementation -> CI -> measurement -> brake 1: the run is raised after the CI run goes green and before the brake 1 evaluators are spawned, against the same baseline they are given (`.liplus/procedures/pr-to-post-merge.md` Merge brake fixes that baseline).
 
 Actor = the parent. The arms stay separate `claude -p` processes (Running stage 2), and what the parent raises is the run, not the verdict (Judge separation).
 
@@ -35,7 +35,7 @@ Self-report is not accepted in place of the diff, for either condition. The chan
 
 Both net-deletion arms are counted over the paths that condition names (`docs/**` is not among them), and each inside that one diff: this PR's added material against this PR's own deleted material, never across files, PRs or languages.
 
-The run is not mandatory: a run that cannot be taken does not hold the merge gate — proceed to brake 1 without it. What holds instead is the record: write `unmeasured` with its reason — spend limit, outside the firing condition, nothing in the diff to raise a probe over, or `window open` (Running stage 2) — into the parent's self-review record (`rules/operations/main-agent-procedures.md` Self-review formal record), written after brake 1 has exited, and on no surface an evaluator reads before then. Never leave it blank and never record it as a negative result.
+The run is not mandatory: a run that cannot be taken does not hold the merge gate — proceed to brake 1 without it. What holds instead is the record: write `unmeasured` with its reason — spend limit, outside the firing condition, nothing in the diff to raise a probe over, or `window open` (Running stage 2) — into the parent's self-review record (`.liplus/procedures/pr-to-post-merge.md` Self-review formal record), written after brake 1 has exited, and on no surface an evaluator reads before then. Never leave it blank and never record it as a negative result.
 
 </application-point>
 

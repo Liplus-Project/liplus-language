@@ -316,7 +316,7 @@ Handoff source of truth = issue body + linked branch + commits/PR. Do not leave 
 
 ## Chat output limit
 
-Actor = the main agent. Long output may stop partway = physical limit, not corruption: split it into chunks when needed.
+Actor = the main agent. Long output may stop = physical limit, not corruption: split it into chunks when needed.
 
 </chat-output-limit>
 

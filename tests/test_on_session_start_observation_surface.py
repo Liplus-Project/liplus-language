@@ -207,12 +207,12 @@ def promotion_section(hook_output: str) -> str | None:
 class PromotionSurface(NamedTuple):
     """The judgment reported by the three promotion-candidate detectors.
 
-    Presentation is delegated to the adapter by `rules/evolution/evolution.md`
-    ("Threshold values and concrete detection logic belong to the adapter"), so
-    this reads out what was *judged* — which axis crossed the repeat threshold
-    with what tally, which memory entries counted as recent, which entry/source
-    pairs are adjacent over which tokens, and the totals each list declares —
-    and not the bullet shape, the header wording or the order of the lines.
+    Presentation, thresholds and detection logic are left to the adapter by
+    `docs/requirements/adapter.md` R-6 (promotion candidates), so this reads
+    out what was *judged* — which axis crossed the repeat threshold with what
+    tally, which memory entries counted as recent, which entry/source pairs are
+    adjacent over which tokens, and the totals each list declares — and not the
+    bullet shape, the header wording or the order of the lines.
     """
 
     axis_misses: dict[str, int]
@@ -1256,13 +1256,12 @@ class MatcherResolutionTest(ObservationSurfaceTestCase):
 class PromotionCandidateDetectorTest(ObservationSurfaceTestCase):
     """Coverage area 6: the three promotion-candidate detectors (#1632 F3 / #1636).
 
-    `rules/evolution/evolution.md` "Pattern Detection Surfacing At Cold-start"
-    fixes the three detection targets — self-evaluation log repetition, recent
-    memory additions, keyword overlap with Li+ source — and requires them to be
-    surfaced as observable material rather than left to passive noticing. It
-    delegates the threshold values and the concrete logic to the adapter, so the
-    assertions below read the judgment out of the emission and leave the
-    presentation alone (`promotion_surface`).
+    `docs/requirements/adapter.md` R-6 (promotion candidates) fixes the
+    three detection targets — self-evaluation log repetition, recent memory
+    additions, keyword overlap with Li+ source — and requires them to be
+    surfaced as startup material. It delegates the threshold values and the
+    concrete logic to the adapter, so the assertions below read the judgment out
+    of the emission and leave the presentation alone (`promotion_surface`).
 
     Every case runs all three ports against one fixture. That is the shape the
     defect needed: #1635 repaired the claude port while both codex ports kept

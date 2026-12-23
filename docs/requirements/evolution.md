@@ -25,7 +25,7 @@ Li+ が自分自身の振る舞いを観測し、その結果から自分のル�
 - Li+ を適用したエージェント（Claude Code と Codex）が、Li+ 本体のリポジトリと自分の自己改善の記録に対して行う自己観測と自己更新。
 - R-8 の対象は Li+ 本体のリポジトリの PR に限る。ユーザーリポジトリの PR と、人間が起票した issue の PR は対象外で、実行モードの人間チェックなど別の関門に乗る。docs と、失敗が例外や赤い CI として表に出るスクリプトは、読むことでしか誤りに気づけない面にあたらない。
 - ブレーキの指摘を誰が裁くかは Task の要求、リリースと取り消せない操作の扱いは Operations の要求、Model レイヤーの実行時の約束そのものは Model の要求にあたる。
-- R-2・R-3 の素材を集めて出すのは、各ホストのセッション開始時のフックである。観測・反復の計数・クローン・依存・メモの面に何が出るかの条件は `docs/requirements/adapter.md` の R-6 が持つ。
+- R-2・R-3 の素材を集めて出すのは、各ホストのセッション開始時のフックである。観測・反復の計数・クローン・依存・メモ・昇格候補の面に何が出るかの条件は `docs/requirements/adapter.md` の R-6 が持つ。
 
 ## 合格条件
 
@@ -65,7 +65,7 @@ CI は `.github/workflows/liplus-ci.yml`（Liplus Governance CI）で、テス�
 
 ## 実現
 
-- [rules/evolution/evolution.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/evolution/evolution.md) — ループの正本への入口、他レイヤーとの軸の分け方、起動時の昇格候補の提示
+- [rules/evolution/evolution.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/evolution/evolution.md) — Li+ ソースの書き換えの経路、起動時に昇格候補が示されたときの振る舞い
 - [skills/evolution-loop/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/evolution-loop/SKILL.md) — ループの段と AI・人間の分担
 - [rules/evolution/initiator-autonomy.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/evolution/initiator-autonomy.md) / [rules/evolution/autonomy-block-shape.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/evolution/autonomy-block-shape.md) — 起動の権限、自己進化 PR の定義、マージ前のブレーキの位置、戻し方、明示の除外
 - [procedures/pr-to-post-merge.md](https://github.com/Liplus-Project/liplus-language/blob/main/procedures/pr-to-post-merge.md) — ブレーキの発火の瞬間、評価者へ渡すもの、親の分担、往復の通り道、Model レイヤーの変更のマージ後の観測の入口（ブレーキとマージの前に、常駐の Merge brake と Merge Execution の一行が指して読む）

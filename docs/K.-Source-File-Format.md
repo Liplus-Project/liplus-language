@@ -58,7 +58,7 @@ Li+ source ファイル (`rules/*.md` / `skills/*/SKILL.md` / `procedures/*.md`)
 | heading | tag |
 |---|---|
 | `# Operations` | `<operations>` |
-| `## Evolution Layer` | `<evolution-layer>` |
+| `## Merge brake` | `<merge-brake>` |
 | `## Source Check — Two-Pillar Verify` | `<source-check-two-pillar-verify>` (em-dash 削除) |
 | `# Characters` | `<characters>` |
 | `# Li+ Coding Rule` | `<li-coding-rule>` (`+` の後ろが区切りなので削除) |

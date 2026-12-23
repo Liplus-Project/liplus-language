@@ -91,7 +91,8 @@ CI は `.github/workflows/liplus-ci.yml`（Liplus Governance CI）で、テス�
 
 - [rules/operations/operations.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/operations.md) — ブランチ・commit・PR の書式、正本の分け方、Wiki と docs の関係、リリース用語の読み方、モード別の自動マージ、自走の止めどころを読む場面
 - [rules/operations/execution-mode.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/execution-mode.md) — 実行モードとその表、semi_auto の免除、auto の自発的な着手への参照、人間の判断ゲート
-- [rules/operations/main-agent-procedures.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/main-agent-procedures.md) — メインが読む手続きの置き場、issue の書き方と引き上げ、マイルストーン、メモの置き場と見直し、auto での自発的な着手、ブランチの作成、判断依頼、セルフレビューとマージの順番と手順を読む場面、人間の確認、実機確認を読む場面、リリース完了の報告、引き継ぎ、Discussions
+- [rules/operations/main-agent-procedures.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/main-agent-procedures.md) — メインが読む手続きの置き場、issue の書き方と引き上げ、マイルストーン、メモの置き場の決め方と見直しの手順を読む場面、auto での自発的な着手、ブランチの作成、判断依頼、セルフレビューとマージの順番と手順を読む場面、人間の確認、実機確認を読む場面、リリース完了の報告、引き継ぎ、Discussions
+- [procedures/memo.md](https://github.com/Liplus-Project/liplus-language/blob/main/procedures/memo.md) — メモの置き場ごとの書き方と行き先、期限が来る前のメモ探し、期限が来たときの出口と延長、着手の名乗り（メモを書く前・見直す前・名乗る前と、issue を立てる・育てるときに、常駐の Memo store・Memo review の一行が指して読む）
 - [procedures/pre-publish-real-device-check.md](https://github.com/Liplus-Project/liplus-language/blob/main/procedures/pre-publish-real-device-check.md) — リリース前の実機確認、公開の経路、受入テスト issue（リリースの各段の前に、常駐の Pre-publish real-device check の一行が指して読む）
 - [procedures/pr-to-post-merge.md](https://github.com/Liplus-Project/liplus-language/blob/main/procedures/pr-to-post-merge.md) — CI が通ったあとのブレーキの進め方、セルフレビューとその記録、マージ、マージの後の義務、自走の止めどころ（常駐の PR review・Merge Execution・Merge brake・Autonomous Run Stop Condition の一行が、それぞれの場面の前に指して読む）
 - [rules/operations/release-version-rule.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/release-version-rule.md) — 版の種別

@@ -50,7 +50,7 @@ Before deleting, ask: "If I delete this by mistake, what breaks, and how long do
 - **high**: meaningful local non-git config or state, force push to a shared branch, release Latest promotion, non-git production data
 - **maximum**: irreversible external sends only (API call, mail, payment)
 
-A level never waives a confirmation: an artifact that `rules/operations/operations.md` Operations Rules stops at explicit confirmation is not deleted without it.
+A level never waives a confirmation: a published wiki or docs page, a GitHub Release, a git tag, and anything else `rules/operations/operations.md` Operations Rules stops at explicit confirmation is not deleted without it.
 
 "Do not know, so keep" is as much a failure as deleting what should be kept.
 

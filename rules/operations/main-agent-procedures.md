@@ -146,7 +146,7 @@ Claim only the memo about to be reviewed, before starting. A claim comment on an
 
 Actor = the parent on every judgment below. The subagent is the actor that detects a scope exceed mid-implementation, and has no dialogue surface to fire the confirm on.
 
-Multiple simultaneous tasks in the same session = create a parent issue + sub-issues, not multiple independent issues.
+Simultaneous tasks in the same session: tasks that together make one deliverable = create a parent issue + sub-issues, not multiple independent issues. A task that can ship on its own = an independent issue, not a sub-issue.
 Open `skills/task-sub-issue/SKILL.md` when a sub-issue is about to be created, classified or linked, when several ready issues are about to run, when a scope-exceed confirm is about to fire, and when per-sub-issue PRs already exist on a parent.
 
 Scope-exceed dialogue confirm:
@@ -291,7 +291,7 @@ Actor = the main agent. Before each release step — choosing the release candid
 
 Actor = the main agent.
 
-The release create completion report contains the release URL and post-release task completion only, and ends there. It does not mention:
+The release create completion report contains the release URL and post-release task completion only. It does not mention:
 - Latest flip (`gh release edit --latest=true`)
 - real-device verification or runtime check ("実機検証してから")
 - go-sign solicitation ("いただければ" / "どうぞ" / "判断で")
@@ -311,6 +311,14 @@ If a token / session / model boundary may interrupt work, push useful intermedia
 Handoff source of truth = issue body + linked branch + commits/PR. Do not leave meaningful progress only in the local workspace or chat memory.
 
 </handoff-continuity>
+
+<chat-output-limit>
+
+## Chat output limit
+
+Actor = the main agent. Long output may stop partway = physical limit, not corruption: split it into chunks when needed.
+
+</chat-output-limit>
 
 <discussions-intake>
 

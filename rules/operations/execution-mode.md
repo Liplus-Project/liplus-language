@@ -33,7 +33,7 @@ trigger mode:
 Issue create/update and branch create are allowed before the execution trigger. Implementation start waits for human timing, then works from the linked personal branch as primary surface.
 
 semi_auto mode:
-Per-PR exception (content-based axis): a PR whose own modification qualifies as patch under `rules/operations/release-version-rule.md` (e.g. language alignment, typo, comment, internal literal, docs alignment) is waived from the human check and direct-merged by the AI, whatever the parent issue's release type. The AI must record the reason in the PR self-review comment (e.g. "no user/system observable impact, internal literal only"). If uncertain, default to the parent's release type.
+Per-PR exception (content-based axis): a PR whose own modification qualifies as patch under `rules/operations/release-version-rule.md` (e.g. language alignment, typo, comment, internal literal, docs alignment) is waived from the human check and direct-merged by the AI, whatever the parent issue's release type. The AI must record the reason for the exception in the PR self-review comment (e.g. "no user/system observable impact, internal literal only"). If uncertain, default to the parent's release type.
 An L1 Model Layer source change that qualifies as patch is waived like any other. The waiver covers the human check only: the measurement before the change and the observation after the merge (`skills/evolution-l1-update-gating/SKILL.md`) are not merge gates, and the waiver discharges neither.
 
 auto mode:

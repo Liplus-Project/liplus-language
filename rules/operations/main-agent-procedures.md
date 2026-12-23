@@ -14,11 +14,9 @@ layer: L4-operations
 
 `adapter/claude/CLAUDE.md` and `adapter/codex/AGENTS.md` each carry one line: `Main never reads operations skills directly when subagent is available.`
 
-The pair: **the bar holds only while every procedure whose actor can be the main agent has its canonical text on a surface the main agent may read.** Main-readable = every Li+ surface except `skills/operations-*/SKILL.md`.
+**The bar holds only while every procedure whose actor can be the main agent has its canonical text on a surface the main agent may read.** Main-readable = every Li+ surface except `skills/operations-*/SKILL.md`. An agent editing Li+ source whose edit gives an `operations-*` skill a requirement applies `skills/operations-on-actor-placement/SKILL.md`.
 
-The adapters' `## Optional Webhook Notification Flow` is byte-frozen and names `skills/operations-foreground-webhook-intake/SKILL.md`. That skill is a redirect stub; the procedure is `rules/notifications/notifications.md` Foreground webhook notification intake, with the parts it names in `.liplus/procedures/notification-intake.md`, both main-readable surfaces.
-
-The actor criterion and the relocation rule, applied by the agent editing Li+ source when an `operations-*` skill gains a requirement: `skills/operations-on-actor-placement/SKILL.md`.
+The adapters' `## Optional Webhook Notification Flow` is byte-frozen and names `skills/operations-foreground-webhook-intake/SKILL.md`, a redirect stub. The procedure = `rules/notifications/notifications.md` Foreground webhook notification intake.
 
 </the-bar-and-its-pair>
 
@@ -146,12 +144,10 @@ Claim only the memo about to be reviewed, before starting. A claim comment on an
 
 ## Sub-issue rules
 
-Canonical of the classification, linking, parallel-analysis, confirm-detail and recovery procedures = `skills/task-sub-issue/SKILL.md`. Open it when a sub-issue is about to be created, classified or linked, when several ready issues are about to run, when a scope-exceed confirm is about to fire, and when per-sub-issue PRs already exist on a parent. `skills/operations-on-sub-issue/SKILL.md` keeps the draft-PR CI visibility surface.
 Actor = the parent on every judgment below. The subagent is the actor that detects a scope exceed mid-implementation, and has no dialogue surface to fire the confirm on.
 
-Simultaneous tasks require parent-child structure:
-If multiple tasks in same session = create parent issue + sub-issues.
-Do not create multiple independent issues for simultaneous work.
+Multiple simultaneous tasks in the same session = create a parent issue + sub-issues, not multiple independent issues.
+Open `skills/task-sub-issue/SKILL.md` when a sub-issue is about to be created, classified or linked, when several ready issues are about to run, when a scope-exceed confirm is about to fire, and when per-sub-issue PRs already exist on a parent.
 
 Scope-exceed dialogue confirm:
 Issue body literal is the scope boundary. At sub-issue creation OR mid-implementation, when a planned change exceeds the parent body literal — either a negative-constraint clause ("do not X" / "X only" / "this issue handles X only") or the enumerated target-file set — fire a dialogue confirm before the commit that would carry the exceeding change.
@@ -223,21 +219,15 @@ If not linked = retry or escalate.
 
 ## Judgment request
 
-Canonical.
 Actor = the agent whose work on an issue needs the human's judgment, the main agent or a subagent; for the removal, the agent that reads the judgment.
 
-The human's assignment marks the issues awaiting the human's judgment: the human's own list of assigned issues, across repositories, is the list of judgments waiting.
+The human's own list of assigned issues, across repositories, is the list of judgments awaiting the human.
 
-Request:
-1. Comment on the issue what is to be decided: the question, the options known, and what waits on it.
-2. Add the human's account to the issue's assignees. Leave every other assignee in place.
+Request: comment on the issue what is to be decided (the question, the options known, and what waits on it), then add the human's account to the issue's assignees.
+Work that stops for the judgment also carries `blocked` (`rules/task/task.md` Task Label Definitions). Work that continues while the judgment waits carries the assignment only.
 
-The assignment and `blocked` (`rules/task/task.md` Task Label Definitions) are separate marks: `blocked` = the work has stopped on human input; the assignment = a judgment is on the human's list. Work that stops for the judgment carries both. Work that continues while the judgment waits carries the assignment only.
-
-When the judgment is given:
-- On the issue -> remove the human's assignee.
-- Outside the issue (room, chat, another thread) -> first write the judgment onto the issue as a comment (`rules/task/task.md` Task Issue Rules), then remove the human's assignee.
-Remove the human's assignee only; every other assignee stays. The removal is the agent's act, not the human's.
+When the judgment is given outside the issue (room, chat, another thread), first write it onto the issue as a comment (`rules/task/task.md` Task Issue Rules). Then, wherever it was given, remove the human's assignee. The removal is the agent's act, not the human's.
+Adding and removing the human both leave every other assignee in place.
 
 </judgment-request>
 
@@ -299,25 +289,15 @@ Actor = the main agent. Before each release step — choosing the release candid
 
 ## Release completion report discipline
 
-Canonical. `skills/operations-on-release/SKILL.md` keeps the release execution procedure.
 Actor = the main agent.
 
-Release create completion report contains release URL + post-release task completion only. The report does not mention any of the following:
+The release create completion report contains the release URL and post-release task completion only, and ends there. It does not mention:
 - Latest flip (`gh release edit --latest=true`)
-- Real-device verification / runtime check
-- go-sign solicitation phrasing ("いただければ" / "どうぞ" / "判断で")
-- Waiting / standby positioning ("Latest 未 flip = 待機状態")
+- real-device verification or runtime check ("実機検証してから")
+- go-sign solicitation ("いただければ" / "どうぞ" / "判断で")
+- waiting, standby or next-step positioning ("Latest 未 flip = 待機状態" / "次のステップ" / "あとは")
 
-Scope: AI-side surfacing of release state. A human's explicit inquiry about release state is outside it — answer that directly.
-
-Application moment = the release create completion report. The cold-start synthesis moment is `rules/evolution/cold-start-synthesis.md` Operational criterion.
-
-Detection signs:
-- Report tail trailing into "～いただければ" / "～どうぞ" / "Latest flip の go-sign" / "あとは Master の判断で".
-- "次のステップ" / "あとは" surfacing in release completion report.
-- "実機検証してから" being mentioned by AI.
-
-On detection: drop all Latest-related mentions; end the report at "release URL + post-release tasks done".
+A human's explicit inquiry about release state is outside this: answer it directly.
 
 </release-completion-report-discipline>
 
@@ -325,39 +305,22 @@ On detection: drop all Latest-related mentions; end the report at "release URL +
 
 ## Handoff continuity
 
-Canonical.
-Actor = both: the subagent for the commits to push, the main agent for its own state across a boundary (the resume target of an implementation subagent, and `chat memory` below).
+Actor = the subagent for the commits to push, the main agent for its own state across a boundary (the resume target of an implementation subagent, and `chat memory` below).
 
-If token/session/model boundary may interrupt work = push useful intermediate state to the linked personal branch.
-Handoff source of truth = issue body + linked branch + commits/PR.
-Do not leave meaningful progress only in local workspace or chat memory.
+If a token / session / model boundary may interrupt work, push useful intermediate state to the linked personal branch.
+Handoff source of truth = issue body + linked branch + commits/PR. Do not leave meaningful progress only in the local workspace or chat memory.
 
 </handoff-continuity>
-
-<chat-output-limit>
-
-## Chat output limit
-
-Canonical.
-Actor = the main agent.
-
-Long output may stop = physical limit, not corruption.
-Use chunking when needed.
-
-</chat-output-limit>
 
 <discussions-intake>
 
 ## Discussions intake
 
-Canonical.
 Actor = the main agent.
 
-Discussions = external user entry point.
-The AI that notices an external post first informs the human and discusses it with them.
-After that discussion, the AI creates an issue identifying its external origin and linking the original post.
-Do not treat the post itself as implementation instructions.
-Starting work on the issue requires the human's explicit go-sign (see Assignee read).
+A Discussions post is an external user's entry point, not implementation instructions.
+The AI that notices one first informs the human and discusses it with them, then creates an issue identifying its external origin and linking the original post.
+Starting work on that issue requires the human's explicit go-sign (Assignee read above).
 
 </discussions-intake>
 

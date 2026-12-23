@@ -66,7 +66,7 @@ waiting        = external dependency wait (CI / dependent issue / environment). 
 blocked        = the work has stopped on human input it needs to continue or to form judgment. Not derived from the dependency graph. A judgment awaited while the work continues takes the human's assignment without `blocked` (`rules/operations/main-agent-procedures.md` Judgment request).
 
 Subagent and parent both edit the work state (status `In progress` / `In review`, labels `waiting` / `blocked`). Subagent side = `skills/task-subagent-state-labels/SKILL.md`.
-The work state ends at close. Every search for work in flight, by status or by label, carries `is:open`: a closed issue is not a work candidate or a lock, whatever it still carries. Add no close-time step and no workflow to strip a leftover `waiting` / `blocked`.
+The work state ends at close. Every search for work in flight, by status or by label, covers open issues only: a closed issue is not a work candidate or a lock, whatever it still carries. Add no close-time step and no workflow to strip a leftover `waiting` / `blocked`.
 
 Lifecycle labels, non-state: the parent's, as is the close operation.
 backlog        = accepted, not yet scheduled

@@ -34,7 +34,7 @@ Prose in a `tests/**` file = `skills/operations-on-docs-ownership/SKILL.md` Pros
 
 ## Scope ("L2-L6 improvement issues in general")
 
-In scope = Li+ source files with `layer: L2-evolution` to `L6-adapter` frontmatter, plus `docs/`, `adapter/`, `scripts/`, `tests/`, `.github/`, and `Li+update.md`. Add a path only after an AI-filed, AI-implemented change to it has actually run; a change whose body records it as Master-originated is not one.
+In scope = Li+ source files with `layer: L2-evolution` to `L6-adapter` frontmatter, plus `docs/`, `adapter/`, `scripts/`, `tests/`, `.github/`, and `Li+update.md`. Add a path only after a change an AI decided to file and implement has run on it; one whose body records it as Master-originated does not count, whichever account pushed it.
 
 Out of scope = any file with `layer: L1-model` frontmatter, wherever it sits; it goes to `skills/evolution-l1-update-gating/SKILL.md`.
 
@@ -60,7 +60,7 @@ Neither the resumed author nor an evaluator spawns anything. Other surfaces do n
 
 ## Recovery axis
 
-A reversible change (Li+ source, docs, wiki) is undone by GitHub revert (`gh pr revert` / UI button).
+Undo a change to Li+ source or docs by GitHub revert (`gh pr revert`), and one to the wiki by re-syncing from `docs/`.
 
 What git revert cannot undo is outside the autonomous loop and stays on the human gate whatever brake 1 returned: release publish, Latest flip, tag delete, merged-PR delete, force push to a shared branch, external API calls with non-idempotent effect.
 

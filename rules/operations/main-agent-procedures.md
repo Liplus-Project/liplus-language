@@ -40,7 +40,7 @@ Title = ASCII English only. Body = LI_PLUS_PROJECT_LANGUAGE. The title axis and 
 
 An implementation issue converges on purpose, premise and constraints, plus target files (files expected to change, with dependency notes, e.g. source⇔docs), which are optional during memo/forming and recommended once ready. None of them gates creation. Use only the headings needed, and force no empty section.
 Rewrite the body whenever accepted understanding changes.
-A completion condition the PR alone cannot satisfy (post-deploy production state, real-device behavior, observation after N cron cycles, human confirmation) is written in the body. One the PR alone can satisfy is not.
+Issue completion is managed through issue state plus PR/CI/release flow, not a dedicated issue-body field. Exception: a completion condition the PR alone cannot satisfy (post-deploy production state, real-device behavior, observation after N cron cycles, human confirmation) is written in the body. One the PR alone can satisfy is not.
 Use a checklist only for what the AI cannot judge and a human must (real device test, operational verification).
 
 Assertion grounds:
@@ -58,8 +58,8 @@ Carries the body line `review_by: YYYY-MM-DD`, written at creation, the date set
 Memo-mode rapid intake, when the human signals "黙って" / "silent" / "quick memo" / equivalent intent. Issue creation interrupting the main task -> this path. Issue creation itself the main task -> full forming/ready intake. Do not read the signal as "full intake, just without discussing it".
 - title = ASCII English, bug/kind prefix only (e.g. `bug(rerank): cross-encoder not firing`), no deep verb structure
 - body = `review_by:` line + observation fact (1-3 lines) + reproduction hint (1-2 lines); no purpose / premise / constraints / target files
-- labels = one type label + maturity `memo`; no assignee
-Where the memo store is a ticket (Memo store below), the ticket takes the same title and body.
+- labels = one type label (bug / enhancement / spec / docs / tips) + maturity `memo`; no assignee
+A note that is a memo rather than an implementation task goes to the memo store (Memo store below). Where that store is a ticket, the ticket takes the same title and body, with the review date in its `review_by` field instead of the body line.
 
 </issue-format>
 

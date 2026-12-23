@@ -168,6 +168,8 @@ skill は `description` が場面に合致することで起動する。した�
 - **`## Discussions intake`**。外部由来の issue を読む場面は issue に着手するたびに来る（その場面での挙動は `## Branch and label flow` の担当者確認が持つ）。#2138 当時は約 360 B で、移す利得が description の費用を下回った。
 - **`## Foreground webhook notification intake`**。毎ターンの冒頭に使う。
 
+追記（#2372）：上の `## Notifications API`（#2188 以降は `rules/notifications/notifications.md` の `## GitHub Notifications`）の API の表と、`## Foreground webhook notification intake` のうち毎ターンは使わない部分は、`procedures/notification-intake.md` へ移った。skill でない手順ファイル（#2353）は description を持たず、常駐の一行が読む場面を名指すので、上の「description が削減分の大半を食う」「届く経路が想起だけになる」は当たらない。毎ターン使う芯は常駐に残した。
+
 `main-agent-procedures.md` = 30,446 B → 27,054 B（-3,392 B）。新設 skill の description（317 B）が skill 一覧に常駐で加わり、`task-pr-review-judgment` の description が 109 B 伸びたので、常駐面の正味は約 -2,966 B。`docs/L.-Hop-Count-Instrument.md` では S4 の confirm 詳細までの経路がツール跳躍 1 つ増える（理由は同ファイル S4 の追記）。ほかのシナリオは変わらない。判定の理由は Decision Structure の `main-agent-procedures-moment-scoped-procedures-move-to-skills` が持つ。
 
 ### 読み手の残らないポインタ skill を削除した（#2207）

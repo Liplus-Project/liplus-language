@@ -50,7 +50,8 @@ CI は `.github/workflows/liplus-ci.yml`（Liplus Governance CI）で、テス�
 
 ## 実現
 
-- [rules/notifications/notifications.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/notifications/notifications.md) — 受け取り方と受け取る対象、前景での確認と所有の判定、GitHub Inbox の扱い
+- [rules/notifications/notifications.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/notifications/notifications.md) — 配信の形ごとの受け取り方、毎ターンの前景での確認、見た目で決まる範囲の所有の判定、GitHub Inbox の扱い、手順ファイルを読む場面
+- [procedures/notification-intake.md](https://github.com/Liplus-Project/liplus-language/blob/main/procedures/notification-intake.md) — 受け取り先とローカル状態フォルダの探し方、配信モードごとの違い、所有の判定の各段と保留の出口、GitHub Inbox の API（常駐の一行が、それぞれの場面の前に指して読む）
 - [scripts/check_webhook_notifications.py](https://github.com/Liplus-Project/liplus-language/blob/main/scripts/check_webhook_notifications.py) — ローカル状態フォルダの確認・既読・確保・掃除
 - [adapter/claude/hooks/on-user-prompt.sh](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/claude/hooks/on-user-prompt.sh) — Claude Code でのターン開始時の再提示
 - [adapter/codex/hooks/on-user-prompt.sh](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/codex/hooks/on-user-prompt.sh) / [on-user-prompt.ps1](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/codex/hooks/on-user-prompt.ps1) — Codex でのターン開始時の再提示

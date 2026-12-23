@@ -87,6 +87,7 @@ S2 のみ #1564 実測2 の記録（ツール2 / 文脈内2）と一致しない
 - → `adapter/claude/hooks-settings.md` `[tool]`
 - 非計数 — `rules/operations/operations.md`（`mark_processed` の義務。baseline 時点の所在で、#2188 で `rules/notifications/notifications.md` の `## Delivery shapes` へ移った）: 鎖のどこにも明示ポインタがない。`grep -n "operations\.md"` は `skills/operations-foreground-webhook-intake/SKILL.md` / `adapter/claude/hooks-settings.md` とも0件、アンカー（`:200`）が名指すのは skill のみ。計数規則（:14）により除外。なお `mark_processed` の実務リテラル自体は baseline 時点の skill 本体（`:68`）に到達済みで、この参照は追加跳躍を要さない。
 - 追記（#1762）—— baseline 以降、この鎖の到達先は `rules/operations/main-agent-procedures.md` の `## Foreground webhook notification intake` へ移り、skill 側はリダイレクトスタブになった。さらに #2188 で到達先は `rules/notifications/notifications.md` の同名節へ移った。上の跳躍数は baseline タグ時点の実測なので書き換えない。
+- 追記（#2372）—— 受け取り元の探し方・配信モードの詳細・所有の判定の各段・GitHub Notifications の API の表は `procedures/notification-intake.md` へ移り、常駐の `rules/notifications/notifications.md` の各節の一行がそこを名指す。これらが要る場面ではツール跳躍が 1 増える。毎ターンの確認の芯は常駐に残るので、番号・ブランチ・別アカウントで持ち主が決まるイベントの扱いでは増えない。上の跳躍数は baseline タグ時点の実測なので書き換えない。増分の理由: 移した手順が要るのは、見た目で持ち主が決まらないイベント、ローカル store、Inbox の API、配信モードの設定を扱うときだけで、それ以外のターンでは文脈に載せる必要が無い。
 
 **S4** — anchor: `Sub-issue work exceeding parent body literal ... requires dialogue confirm`
 - → `skills/operations-on-sub-issue/SKILL.md` scope-exceed dialogue confirm `[tool]`

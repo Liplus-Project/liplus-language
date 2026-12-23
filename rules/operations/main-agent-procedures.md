@@ -16,7 +16,7 @@ layer: L4-operations
 
 The pair: **the bar holds only while every procedure whose actor can be the main agent has its canonical text on a surface the main agent may read.** Main-readable = every Li+ surface except `skills/operations-*/SKILL.md`.
 
-The adapters' `## Optional Webhook Notification Flow` is byte-frozen and names `skills/operations-foreground-webhook-intake/SKILL.md`. That skill is a redirect stub; the procedure is `rules/notifications/notifications.md` Foreground webhook notification intake, a main-readable surface.
+The adapters' `## Optional Webhook Notification Flow` is byte-frozen and names `skills/operations-foreground-webhook-intake/SKILL.md`. That skill is a redirect stub; the procedure is `rules/notifications/notifications.md` Foreground webhook notification intake, with the parts it names in `.liplus/procedures/notification-intake.md`, both main-readable surfaces.
 
 The actor criterion and the relocation rule, applied by the agent editing Li+ source when an `operations-*` skill gains a requirement: `skills/operations-on-actor-placement/SKILL.md`.
 

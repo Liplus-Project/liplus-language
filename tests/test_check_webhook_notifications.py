@@ -65,8 +65,8 @@ class CheckWebhookNotificationsTest(unittest.TestCase):
     def test_resolve_state_dir_rejects_directory_without_state_dir_shape(self) -> None:
         """The measured state: `b` exists carrying no marker, `c` absent, result is None.
 
-        Shape check fixed at `rules/notifications/notifications.md`
-        Foreground webhook notification intake, state dir shape check.
+        Shape check fixed at `procedures/notification-intake.md`
+        Sources, state dir shape check.
         """
         with tempfile.TemporaryDirectory() as tmp:
             workspace_root = Path(tmp) / "Code"

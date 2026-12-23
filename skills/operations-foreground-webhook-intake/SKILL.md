@@ -8,7 +8,7 @@ layer: L4-operations
 
 # Foreground Webhook Notification Intake
 
-Redirect stub. Canonical = `rules/notifications/notifications.md` Foreground webhook notification intake: purpose, the sources, the `LI_PLUS_WEBHOOK_DELIVERY` mode interaction, the local webhook store resolution, foreground handling, and own-operation arrival confirmation all live there.
+Redirect stub. Canonical = `rules/notifications/notifications.md` Foreground webhook notification intake (foreground handling and the per-turn core), and `.liplus/procedures/notification-intake.md`, which that rule names at the moments to read it: the sources, the local webhook store resolution, the `LI_PLUS_WEBHOOK_DELIVERY` mode interaction, and own-operation arrival confirmation with the ownership test.
 
 Placement ground = `rules/operations/main-agent-procedures.md` The bar and its pair. Non-deletion ground = `skills/operations-on-actor-placement/SKILL.md` Maintenance rule.
 

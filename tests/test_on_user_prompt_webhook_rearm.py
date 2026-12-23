@@ -94,9 +94,9 @@ FILTER_TOKEN = "foreground"
 # Where each asserted obligation resolves. The re-arm points instead of copying,
 # the shape the Trigger Check Gate re-arm in the same file already uses — and a
 # pointer earns that shape only by reaching what the re-arm claims. Both claims
-# — the intake procedure with its report filter, and the general "every consumed
+# — the per-turn intake core with its report filter, and the general "every consumed
 # event" mark_processed mandate — live in `rules/notifications/notifications.md`
-# (#2188). The second claim once had a separate home, and naming one home alone
+# (#2188); the parts read on demand are named from there (#2372). The second claim once had a separate home, and naming one home alone
 # left it unreachable — brake 1 finding 1 on PR #1802, 3/3.
 CANONICAL_TOKENS = (
     "rules/notifications/notifications.md",

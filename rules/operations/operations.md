@@ -12,12 +12,10 @@ layer: L4-operations
 
 ## Operations Rules
 
-Branch and PR shape:
 Every branch is linked to its issue with `gh issue develop`, before the first push to GitHub.
 Parent issue = one branch. Its sub-issues commit on that branch and go into its single PR: no branch and no PR per sub-issue. Per-commit CI visibility = a draft PR opened early on the parent branch.
 
-Commit and PR text:
-Commit title and PR title = ASCII English only, single line, whatever `LI_PLUS_PROJECT_LANGUAGE` is; do not parameterize them. A PR title includes the impact scope.
+Commit title, PR title and issue title = ASCII English only, single line, whatever `LI_PLUS_PROJECT_LANGUAGE` is; do not parameterize them. A PR title includes the impact scope.
 Commit body is required and contains: change summary + intent or background + issue reference, with at least one sentence in `LI_PLUS_PROJECT_LANGUAGE`.
 PR body = `LI_PLUS_PROJECT_LANGUAGE`, with an issue reference.
 Issue reference form = `#<issue number>`, wherever one is required. `issue <number>` or a bare `<number>` is not one.
@@ -30,7 +28,6 @@ Create or update the requirement a change serves before implementation starts, n
 The wiki is a mirror of `docs/` (the requirements specs and lettered reference docs, not the `docs-tier` of `skills/evolution-persistence-tiering`), not a source. Exception = Decision Structure entries: they exist only in the wiki, so the wiki is their source (index = `docs/records/Decision-Structure.md`). They are kept for reading: no entry is added, edited or deleted. A settled judgment is recorded in issue comments (`rules/task/task.md` Task Issue Rules).
 Wiki sync is mandatory after every release, and the release flow is not complete without it.
 
-Release state and deletion:
 Release state flags (prerelease / latest) and the release body = `skills/operations-on-release/SKILL.md` Canonical Release Creation Command and `skills/operations-on-release-state/SKILL.md` Release State Rule, read at release create, at a release state change, and before any `gh release edit`.
 "Prerelease tag" / "stable tag" in human instructions = GitHub Release prerelease flag (boolean attribute), not git tag object and not release entry itself.
 Release terminology interpretation ladder (most-preserving first, literal delete last):

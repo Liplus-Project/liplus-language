@@ -22,7 +22,7 @@ consume した webhook イベントへの `mark_processed` 義務も、配信の
 
 暫定運用は、hooks による毎ターン re-arm と polling の組み合わせである。一方で意味論（`inspect` / `claim` / `ack` / `consume` / `mention` / `cleanup`）の定義自体は本文書で確定済みであり、transport が receptive 受信へ切り替わっても上位意味論は変わらない。詳細な判断経緯は [判断構造 layer-reorg-rationale](layer-reorg-rationale) を参照。
 
-追記（#2372）：受け取り元の探し方、配信モードの詳細、所有の判定の各段、GitHub Notifications の API の表は `procedures/notification-intake.md` へ移した。`rules/notifications/notifications.md` には、毎ターン使う確認の芯と、禁止、手順ファイルを読む場面を残した。決め手にしてはいけない見た目（送信者が自分のアカウント、`main`、ワークフロー名）も常駐で名指した。一つのアカウントを複数のセッションが使い、`issues` イベントで起きた run の `workflow_run` は、自分の issue 編集が起こしたものでも、ブランチが `main` になる（push や pull_request で起きた run は、そのブランチを持つ）。実際に、自分の issue 編集が起こした CI 18 件を、`main`・送信者・ワークフロー名だけを見て「自分の物ではない」とした実測（#1997、2026-09-18）がある。
+追記（#2372）：受け取り元の探し方、配信モードの詳細、所有の判定の各段、GitHub Notifications の API の表は `procedures/notification-intake.md` へ移した。`rules/notifications/notifications.md` には、毎ターン使う確認の芯と、禁止、手順ファイルを読む場面を残した。決め手にしてはいけない見た目（送信者が自分のアカウント、`main`、ワークフロー名）も常駐で名指した。#1997 のコメント（2026-09-18）の実測がその理由である。同じアカウントで複数のセッションが動いていて、自分の issue 編集が起こした CI 6 run の webhook イベント 18 件を、`main`・送信者・ワークフロー名だけを見て「自分の物ではない」とした。
 
 ---
 

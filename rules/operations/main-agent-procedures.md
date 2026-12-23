@@ -34,56 +34,32 @@ When testing a runtime hypothesis, consider a setup close to the relevant real-u
 
 ## Issue format
 
-Canonical.
-Actor = the parent, unconditionally. The subagent applies this format too, when it updates the issue body mid-implementation or writes the failure-report comment.
+Actor = the parent. The subagent applies this format too, when it updates the issue body mid-implementation or writes the failure-report comment.
 
-Issue title language:
-Title = ASCII English only.
-Body  = LI_PLUS_PROJECT_LANGUAGE.
-The title axis and the carve-out for the repository at `LI_PLUS_REPO` itself = `rules/operations/operations.md` Operations Rules.
+Title = ASCII English only. Body = LI_PLUS_PROJECT_LANGUAGE. The title axis and the carve-out for the repository at `LI_PLUS_REPO` itself = `rules/operations/operations.md` Operations Rules.
 
-Issue may start from memo. Three fields are convergence target, not creation gate.
-A memo issue carries the body line `review_by: YYYY-MM-DD`, written at creation. Its author sets the date by estimate: no fixed length, no upper bound. What the date starts = Memo review below.
-Use only necessary headings. Do not force empty sections.
-Canonical convergence for implementation issue:
-  purpose
-  premise
-  constraints
-  target files
-Target files = list of files expected to change, with dependency notes (e.g. source⇔docs).
-Target files are optional during memo/forming. Recommended once issue reaches ready.
-Rewrite issue body whenever accepted understanding changes.
-Issue completion is managed through issue state plus PR/CI/release flow, not a dedicated issue-body field.
-Exception: a completion condition the PR alone cannot satisfy (post-deploy production state, real-device behavior, observation after N cron cycles, human confirmation) is written in the issue body. A condition the PR alone can satisfy is not written. Test = can the PR alone satisfy it.
+An implementation issue converges on purpose, premise and constraints, plus target files (files expected to change, with dependency notes, e.g. source⇔docs), which are optional during memo/forming and recommended once ready. None of them gates creation. Use only the headings needed, and force no empty section.
+Rewrite the body whenever accepted understanding changes.
+A completion condition the PR alone cannot satisfy (post-deploy production state, real-device behavior, observation after N cron cycles, human confirmation) is written in the body. One the PR alone can satisfy is not.
+Use a checklist only for what the AI cannot judge and a human must (real device test, operational verification).
 
 Assertion grounds:
-A body line asserting a defect or a state ("X remains" / "X happens" / "X does not exist") names beside it where that was seen: the query, the execution result, or the literal `path:line`. A line that cannot name one is written as a hypothesis, not as an assertion.
-A premise carried over from another issue, another session, or a prior self is restated under the same rule.
-Control flow is described only as far as the position of each try / catch / return / break it relies on has been confirmed on the literal.
+A body line asserting a defect or a state ("X remains" / "X happens" / "X does not exist") names beside it where that was seen: the query, the execution result, or the literal `path:line`. A line that cannot name one is written as a hypothesis. A premise carried over from another issue, another session, or a prior self is restated under the same rule.
+Describe control flow only as far as the position of each try / catch / return / break it relies on has been confirmed on the literal.
 A wrong assertion found in an issue body is corrected in the body, a closed issue included.
 
 Dependencies:
-An issue known to wait on another issue carries that relation as a GitHub issue dependency (`blockedBy`). Its author records it, at creation or at the moment the dependency becomes known, as far as it is known. Do not derive it from parent / sub-issue structure, and do not hold it in memory.
-Write it through GraphQL (`addBlockedBy` / `removeBlockedBy` with the two issues' node ids), not through gh CLI dependency flags. Cold-start reads it back (`rules/evolution/cold-start-synthesis.md` Dependency Ordering Surface).
+An issue known to wait on another issue carries that as a GitHub issue dependency (`blockedBy`), recorded by its author at creation or when it becomes known, as far as it is known. Do not derive it from parent / sub-issue structure, and do not hold it in memory.
+Write it through GraphQL (`addBlockedBy` / `removeBlockedBy` with the two issues' node ids), not through gh CLI dependency flags.
 
-Checklist = human judgment required (real device test, operational verification).
-Use checklist only when AI cannot judge.
+Memo issue:
+Carries the body line `review_by: YYYY-MM-DD`, written at creation, the date set by its author's estimate with no fixed length and no upper bound.
 
-Memo-mode rapid intake (interrupt-minimal path):
-Triggered by human signaling "黙って" / "silent" / "quick memo" / equivalent intent: minimize the cognitive cost of issue creation while the human's main task continues.
-
-- title = ASCII English, bug/kind prefix only (e.g. `bug(rerank): cross-encoder not firing`). No deep verb structure.
-- body = `review_by:` line + observation fact (1-3 lines) + reproduction hint (1-2 lines). No purpose / premise / constraints / target files.
-- labels = one type label (bug / enhancement / spec / docs / tips) + maturity = `memo`.
-- assignee = unassigned.
-
-A note that is a memo rather than an implementation task goes to the memo store (Memo store below). Where that store is a ticket, the ticket takes the same title and body, with the review date in its `review_by` field instead of the body line.
-
-Discriminator: "Is this issue creation itself the main task, or is it interrupting the main task?"
-- Interrupting → rapid path.
-- Main task → full forming/ready intake.
-
-Do not read "黙って" as "still do full intake, just skip discussing it". Promotion from memo is judged at Issue maturity below.
+Memo-mode rapid intake, when the human signals "黙って" / "silent" / "quick memo" / equivalent intent. Issue creation interrupting the main task -> this path. Issue creation itself the main task -> full forming/ready intake. Do not read the signal as "full intake, just without discussing it".
+- title = ASCII English, bug/kind prefix only (e.g. `bug(rerank): cross-encoder not firing`), no deep verb structure
+- body = `review_by:` line + observation fact (1-3 lines) + reproduction hint (1-2 lines); no purpose / premise / constraints / target files
+- labels = one type label + maturity `memo`; no assignee
+Where the memo store is a ticket (Memo store below), the ticket takes the same title and body.
 
 </issue-format>
 
@@ -110,38 +86,28 @@ A goal spanning repositories gets one milestone, in one of them. An issue it nee
 
 ## Issue maturity
 
-Canonical.
-Actor = the parent, unconditionally. The subagent is delegated an issue that has already converged and never judges the transition.
+Actor = the parent. The subagent is delegated an issue that has already converged and never judges the transition.
 
-memo/forming is not implementation-ready.
+memo/forming is not implementation-ready. A memo may rest until its `review_by` date (Memo review below); its promotion to forming/ready is judged here, when the issue itself is the focus, not when the memo is created. In `auto` mode the agent may make a `memo` / `forming` issue the focus itself, gather the grounds it lacks, and promote it under the conditions below. Which issue it may take = Branch and label flow below, Self-trigger.
 
-Parent issue may also start from memo.
-Converged parent issue contents: purpose, premise, constraints.
-Parent close condition is structural = all child issues closed except deferred.
+A parent issue may also start from memo. It converges on purpose, premise and constraints, and closes when all its child issues are closed except deferred ones.
 
-Proactive premise verification (forming → ready):
-When spec body reaches forming with unverified technical assumptions in premise section
-(external API specs, runtime constraints, library behavior, platform limits, etc.),
-AI proactively starts verification research before human asks.
-forming → ready transition requires all technical premises in premise section to be verified.
-
-Verification completion criterion:
-Applies to external fact cross-check results only.
-A premise is verified only when external evidence (docs, spec, source, runtime probe, existing issue/PR record) is cited.
-"feels correct" is not verification.
+Premise verification (forming → ready):
+ready requires every technical premise in the premise section (external API specs, runtime constraints, library behavior, platform limits, etc.) to be verified. Start that research at forming, before the human asks.
+An external fact is verified only when external evidence (docs, spec, source, runtime probe, existing issue/PR record) is cited. "feels correct" is not verification.
 
 Similar-issue search before ready:
-Just before promoting an issue from memo/forming to ready, and just before creating an issue directly at ready, search for similar issues and past judgments (retrieval path = `skills/evolution-judgment-learning/SKILL.md`). Similar issue found -> append to or fold into the existing issue instead of keeping both. Past judgment found -> carry it into this issue's premise. Creating a memo issue or an `acceptance` issue (Pre-publish real-device check below) runs no search.
+Just before promoting an issue to ready or creating one directly at ready, search for similar issues and past judgments (retrieval path = `skills/evolution-judgment-learning/SKILL.md`). Similar issue found -> append to or fold into the existing issue instead of keeping both. Past judgment found -> carry it into this issue's premise. Creating a memo issue or an `acceptance` issue (Pre-publish real-device check below) runs no search.
 
-Record confirmed related issues from this search under `## Related Issues` in the body, each with a direct link, relation and one-line explanation of why it is needed for this work and what to inspect; link decision comments or PRs directly when useful. Follow evidence as deeply as needed when writing the issue, but link only what this work needs, not every dependency of a linked issue. Whoever finds a missing relevant link adds it to `## Related Issues`. Relations: `similar`, `previously-solved`, `failed-approach`, `supersedes` (this issue replaces the target), `depends-on` (this issue relies on the target). When recording `supersedes`, also leave a one-line comment on the replaced issue linking this issue, a replaced issue in another repository included. Do not add unrelated or weakly inferred candidates or force an empty section. Inspect the body or judgment record; a closed state alone does not establish success, failure, or their reason. For execution waits also record GitHub `blockedBy` and keep the descriptions consistent.
+Related issues:
+Record the confirmed ones under `## Related Issues` in the body, each with a direct link, its relation, and one line on why this work needs it and what to inspect; link a decision comment or PR directly when useful. Follow evidence as deeply as writing the issue needs, but link only what this work needs, not every dependency of a linked issue: no unrelated or weakly inferred candidate, no forced empty section.
+Relations: `similar`, `previously-solved`, `failed-approach`, `supersedes` (this issue replaces the target; also leave a one-line comment on the replaced issue linking this one, in another repository included), `depends-on` (this issue relies on the target). An execution wait is also recorded as `blockedBy`, the two descriptions kept consistent.
+A closed state alone does not establish success, failure, or their reason: inspect the body or judgment record.
+Whoever finds a missing relevant link adds it.
 
-When only checking a list for what remains, judge by title, state, labels, assignee and `blockedBy` without opening bodies or knowledge links. If the list does not make an issue's content or ownership clear, read only as much of its body as needed, without following links.
+When only checking a list for what remains, judge by title, state, labels, assignee and `blockedBy` without opening bodies or links. If that leaves an issue's content or ownership unclear, read only as much of its body as needed, without following links.
 
-Implementer intake = `skills/task-subagent-delegation/SKILL.md` Implementer intake. Judgment comments and current conclusions = `rules/task/task.md` Task Issue Rules.
-
-Memo maturity is a valid resting state until its `review_by` date (Memo review below). A memo issue's promotion to forming/ready is judged here, when the issue itself is the focus — not at the moment the memo was created (Issue format above).
-
-In `auto` mode the agent may make a `memo` / `forming` issue the focus itself, gather the grounds it lacks, and promote it under the conditions above. Which issue it may take = Branch and label flow below, Self-trigger.
+Implementer intake = `skills/task-subagent-delegation/SKILL.md` Implementer intake.
 
 </issue-maturity>
 

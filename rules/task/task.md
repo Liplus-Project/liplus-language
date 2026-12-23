@@ -48,38 +48,29 @@ Ask human when required information is missing.
 
 ## Task Label Definitions
 
-### Rules
+A label is created with a description.
 
-Description required on creation.
+Status (GitHub issue status field), the source of truth for these states:
+Todo        = delegated and assigned, work not started. The parent writes it at delegation, in the same act as the assignee.
+In progress = work running. The subagent writes it at work start.
+In review   = implementation finished, awaiting the brake, review, merge or close. Every wait on the finished implementation stays here, a human PR review included, and does not become `blocked`. The subagent must write it at every exit, just before reporting to the parent; the main agent, best-effort, at PR open + CI green + self-review pass.
+Done / Not planned = set by GitHub when the issue closes. No agent writes either, nor the status a new issue starts with (none / `Backlog`).
 
-### Responsibilities
-
-Status (GitHub issue status field):
-Todo        = delegated and assigned, work not started. parent: write at the delegation moment, in the same act as the assignee.
-In progress = work started, implementation ongoing. subagent: write at work start.
-In review   = implementation phase finished, awaiting orchestration (brake eval / review / merge / close). subagent: mandate at every exit (just before parent report). main: best-effort at PR open + CI green + self-review pass.
-Done / Not planned = set by GitHub when the issue closes (merge or manual close). No agent writes either.
-
-Write = `gh api -X PATCH repos/{owner}/{repo}/issues/{issue_number} -f status="<name>"`.
+Write = `gh api -X PATCH repos/{owner}/{repo}/issues/{issue_number} -f status="<name>"`, at each moment above, whatever GitHub's automatic transitions have already set.
 Read = `gh api repos/{owner}/{repo}/issues/{issue_number} --jq .status.name`.
 Search = `gh api "search/issues?q=repo:{owner}/{repo}+is:issue+is:open+status:%22<name>%22"`; spaces in `<name>` are written `+`.
-Write the status at each moment above whatever value GitHub's automatic transitions have already set. The status a new issue starts with (none / `Backlog`) is not written by any agent.
-The labels `in-progress` and `review-pending` are retired: do not attach them. Status is the source of truth for those two states, and a residue of either label is not read as state.
+Do not attach the retired labels `in-progress` / `review-pending`, and do not read one as state.
 
-Lifecycle labels:
-waiting        = external dependency wait (CI / dependent issue / environment). pause state. Issue comment with reason is required at transition.
-blocked        = human input wait. stop state. Issue comment with reason is required at transition. Separate from the human's assignment of a judgment request (`rules/operations/main-agent-procedures.md` Judgment request): `blocked` says the work has stopped, the assignment puts the judgment on the human's list. A judgment awaited while the work continues takes the assignment without `blocked`.
+Lifecycle labels, work state: attached only at status `In progress`, which does not change; one at a time; added with an issue comment giving the reason, removed when the pause ends.
+waiting        = external dependency wait (CI / dependent issue / environment). A dependent issue is also recorded as `blockedBy` (`rules/operations/main-agent-procedures.md` Issue format).
+blocked        = the work has stopped on human input it needs to continue or to form judgment. Not derived from the dependency graph. A judgment awaited while the work continues takes the human's assignment without `blocked` (`rules/operations/main-agent-procedures.md` Judgment request).
+
+Subagent and parent both edit the work state (status `In progress` / `In review`, labels `waiting` / `blocked`). Subagent side = `skills/task-subagent-state-labels/SKILL.md`.
+The work state ends at close. Every search for work in flight, by status or by label, carries `is:open`: a closed issue is not a work candidate or a lock, whatever it still carries. Add no close-time step and no workflow to strip a leftover `waiting` / `blocked`.
+
+Lifecycle labels, non-state: the parent's, as is the close operation.
 backlog        = accepted, not yet scheduled
 deferred       = not doing this time, revisit later
-
-Work state = status `In progress` / `In review` + the labels `waiting` / `blocked`. subagent + parent both edit. `waiting` / `blocked` attach only while the status is `In progress`, at most one of the two at a time, and the status stays `In progress` under either. Leaving the pause removes the label. A state may be entered more than once in an issue's life.
-Boundary among the waiting states = what the wait is about. `In review` covers every wait whose subject is the finished implementation, human PR review in `semi_auto` minor / major included; it does not become `blocked`. `blocked` is human input the work needs to continue or to form judgment.
-Relation axis, separate from the work state: which issue the work waits on is the GitHub issue dependency (`blockedBy` / `blocking`), not a label. `blocked` stays the human-input state and is not derived from the dependency graph. `waiting` on a dependent issue is a state as well, and the issue waited on is recorded as a dependency. Who records it = `rules/operations/main-agent-procedures.md` Issue format.
-Scope end = close. The work state applies while the issue is open and stops applying when it closes. A `waiting` / `blocked` label still attached to a closed issue is not a violation. Place no procedure at the close moment to strip it, and build no workflow that strips it.
-Search surface, status and labels uniformly: a work-state query for work in flight carries the open filter. A closed issue is not a work candidate whatever it carries, and an `In progress` residue on it is not a lock (`skills/task-subagent-state-labels/SKILL.md` Actor axis).
-Non-state lifecycle = `backlog` / `deferred`. parent retain.
-Close operation = parent retain.
-Detailed subagent application: see `skills/task-subagent-state-labels/SKILL.md`.
 
 Maturity:
 memo        = issue started as note. Partial sections allowed.

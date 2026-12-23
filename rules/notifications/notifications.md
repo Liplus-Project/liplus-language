@@ -35,7 +35,7 @@ Whose event it is, first match wins:
 - `head_branch` = this session's working branch -> own.
 - An `issue_comment` / `pull_request_review` / `issues` / `pull_request` event from the account this session writes as, on an issue or PR this session wrote to -> own.
 - Another account's event other than a `workflow_run`, a comment on this session's own issue or PR included -> external.
-- Any other event -> not settled by its look: one account can serve several sessions, and a `workflow_run` carries `main` and the workflow name even when this session caused it. Read `.liplus/procedures/notification-intake.md` in the workspace and run its Ownership test before marking or naming the event, and again at the next check on every event still held.
+- Any other event -> do not settle it by its look: this session's own account as sender, `main` as the branch, and the workflow name do not say whose it is. Read `.liplus/procedures/notification-intake.md` in the workspace and run its Ownership test before marking or naming the event, and again at the next check on every event still held.
 
 Own = mark_processed promptly, do not accumulate. External = preserve.
 

@@ -77,7 +77,7 @@ Triggered by human signaling "黙って" / "silent" / "quick memo" / equivalent 
 - labels = one type label (bug / enhancement / spec / docs / tips) + maturity = `memo`.
 - assignee = unassigned.
 
-A note that is a memo rather than an implementation task goes to the memo store (Memo store below). Where that store is a ticket, the ticket takes the same title, `review_by` and body.
+A note that is a memo rather than an implementation task goes to the memo store (Memo store below). Where that store is a ticket, the ticket takes the same title and body, with the review date in its `review_by` field instead of the body line.
 
 Discriminator: "Is this issue creation itself the main task, or is it interrupting the main task?"
 - Interrupting → rapid path.
@@ -152,10 +152,11 @@ In `auto` mode the agent may make a `memo` / `forming` issue the focus itself, g
 A memo is a note that is not yet an implementation task. An implementation task (a bug, a feature or docs work with a clear fix target) is a GitHub issue in every environment.
 
 Store = an NTL (Neuron Tickets Library) ticket where NTL is set up; where it is not, a GitHub issue at maturity `memo` if there is a GitHub repository.
+A ticket's review date goes in its `review_by` field, not in a body line. A ticket with that field empty does not surface at cold-start.
 Never a GitHub issue:
 - know-how on this machine (NTL not set up -> the seat's native memory)
 - a preference or work note only this seat needs (-> the seat's native memory)
-- a memo NTL failed to take because it did not answer
+- a memo NTL failed to take because it did not answer (whether the seat's native memory keeps it is the seat's choice, under the host's rules)
 
 NTL's judgment tools (`write_judgment` / `search_judgments` / `traverse_judgments`) are not used.
 

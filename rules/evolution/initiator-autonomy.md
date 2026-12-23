@@ -60,7 +60,7 @@ Neither the resumed author nor an evaluator spawns anything. Other surfaces do n
 
 ## Recovery axis
 
-Undo a change to Li+ source or docs by GitHub revert (`gh pr revert`), and one to the wiki by re-syncing from `docs/`.
+Undo a change to Li+ source or docs by GitHub revert (`gh pr revert`), and one to the wiki by `git revert` in the wiki repository.
 
 What git revert cannot undo is outside the autonomous loop and stays on the human gate whatever brake 1 returned: release publish, Latest flip, tag delete, merged-PR delete, force push to a shared branch, external API calls with non-idempotent effect.
 
@@ -70,7 +70,7 @@ What git revert cannot undo is outside the autonomous loop and stays on the huma
 
 ## Existing maintenance rules still apply
 
-`skills/evolution-l1-update-gating`, the `rules/operations/execution-mode.md` mode matrix, and the `rules/evolution/promotion-judgment.md` noise-floor gate apply on top, unchanged.
+`skills/evolution-l1-update-gating`, the `rules/operations/execution-mode.md` mode matrix, and the `rules/evolution/promotion-judgment.md` noise-floor gate apply on top.
 
 </existing-maintenance-rules-still-apply>
 

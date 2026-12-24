@@ -32,7 +32,7 @@ One tempo slower.
 
 ## Trigger firing
 
-The `on-user-prompt.sh` UserPromptSubmit hook re-arms the Gate at each turn start with one line for the Character axis and a pointer to this file. It does not re-present the other four axes: apply them from this file. Applying all five at each judgment stays the agent's.
+The `on-user-prompt.sh` UserPromptSubmit hook re-arms the Gate at each turn start with one line for the Character axis and a pointer to this file. It does not re-present the other four axes: apply them from this file.
 
 Do not re-add a self-declaration trigger.
 

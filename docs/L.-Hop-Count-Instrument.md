@@ -143,6 +143,8 @@ S11 / S12 の observation 手順への跳躍は #2131 で `[ctx]` から `[tool]
 
 据え置きを選んだ判断は記録しておく（再計測手順 :31）。適用瞬間に要るのは anchor 内の Operational criterion だけで、そこが引く emit 状態（full / diff-only / marker）は「状態によらず silent」と言うためのものであり、marker 自体は emit 済みコンテキストに直接見える。この読みではツール跳躍は 1 に落ちる。それでも表を動かさないのは、表の数値が baseline tag 時点の実測だからで、後続 PR が読み替えで数値を動かすと before / after の比較面そのものが失われる。S2 / S3 の訂正は計数規則違反の是正であり、適用ステータスの読み替えとは別軸。
 
+追記（#2393）—— 上の二段落が言う `Operational criterion` は、見出しとしては外れ、anchor 内の手順 3 とその下の一覧に畳まれた。適用瞬間に要る文が anchor 内にあることと、アンカー行 `cold-start-synthesis.md:11` は変わらない。
+
 ---
 
 ## 経路ゼロ検査

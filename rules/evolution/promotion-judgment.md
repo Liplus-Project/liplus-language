@@ -12,12 +12,11 @@ layer: L2-evolution
 
 ## Trigger
 
-A drift / pattern observation occurring at any moment of dialogue / task / spec interaction.
-Concretely:
-- repeated same-kind misses in self-evaluation entries (`skills/evolution-self-eval/SKILL.md` root cause categories / observational axes routes here)
-- finding an existing same-kind entry when writing to the seat's native memory
-- the felt sense during task execution that "I have seen this same kind of judgment miss / spec gap before"
-- the moment the application-moment gate in `rules/model/trigger-check-gate.md` detects drift
+A drift or pattern observed at any moment of dialogue, task or spec work, including:
+- a repeated same-kind miss in self-evaluation entries (`skills/evolution-self-eval/SKILL.md`)
+- an existing same-kind entry found when writing to the seat's native memory
+- the felt sense "I have seen this kind of judgment miss / spec gap before"
+- drift detected by the gate in `rules/model/trigger-check-gate.md`
 
 </trigger>
 
@@ -25,8 +24,7 @@ Concretely:
 
 ## Cluster
 
-Whether observations are "the same kind" is judged by the AI via semantic similarity.
-Do not criteria-ize the judgment.
+The AI judges by semantic similarity whether observations are "the same kind". Do not turn that judgment into criteria.
 
 </cluster>
 
@@ -34,11 +32,9 @@ Do not criteria-ize the judgment.
 
 ## Tally
 
-Before recording an observation in the cluster tally, Read `.liplus/procedures/promotion-tally.md` in the workspace and follow it. That file is the canonical text of the whole procedure.
+Before recording an observation in the cluster tally, Read `.liplus/procedures/promotion-tally.md` in the workspace and follow it.
 
-Do not give an adapter a tally file of its own. Name fit, ownership feel and adapter independence justify none of it.
-
-Do not add locking or a per-session split before a collision has been observed.
+Do not give an adapter a tally file of its own. Do not add locking or a per-session split before a collision has been observed.
 
 </tally>
 
@@ -46,9 +42,7 @@ Do not add locking or a per-session split before a collision has been observed.
 
 ## Threshold Rules
 
-When a cluster reaches the immediate issue-creation threshold, and when a cluster is surfaced with its window closed, Read `.liplus/procedures/promotion-tally.md` before searching existing issues or acting on the cluster, and follow it.
-
-Actor = the agent holding the session the cluster is surfaced in. Firing moment = that surfacing, which is `rules/evolution/cold-start-synthesis.md` Promotion Tally Expiry Surface. Opening the tally on recall is not the firing moment.
+When a cluster reaches the immediate issue-creation threshold, and when a cluster is surfaced with its window closed (`rules/evolution/cold-start-synthesis.md` Promotion Tally Expiry Surface), the agent holding that session Reads `.liplus/procedures/promotion-tally.md` before searching existing issues or acting on the cluster, and follows it. Opening the tally on recall is not that moment.
 
 </threshold-rules>
 
@@ -56,10 +50,7 @@ Actor = the agent holding the session the cluster is surfaced in. Firing moment 
 
 ## Exception
 
-The AI holds no exception criteria internally.
-Future-reoccurrence prediction at observation time (retaining "this is important" from one observation) is prohibited.
-Exception retention is permitted only when human explicitly overrides.
-Override storage = outside the tally, at the destination `rules/evolution/memory-entry-format.md` Destinations gives it. Do not write into the tally.
+Do not retain a single observation because it seems important or likely to recur. Only an explicit human override retains one, stored outside the tally at the destination `rules/evolution/memory-entry-format.md` Destinations gives it.
 
 </exception>
 
@@ -67,7 +58,7 @@ Override storage = outside the tally, at the destination `rules/evolution/memory
 
 ## Relation to L1 Update Gating
 
-An issue created here does not authorize an L1 Model Layer update: that update still requires the measurement of `skills/evolution-l1-update-gating/SKILL.md` Before the change.
+An issue created here does not authorize an L1 Model Layer update: that still requires `skills/evolution-l1-update-gating/SKILL.md` Before the change.
 
 </relation-to-l1-update-gating>
 
@@ -75,9 +66,7 @@ An issue created here does not authorize an L1 Model Layer update: that update s
 
 ## Seat skill
 
-Actor = the seat. Firing moment = the third time the seat walks the same procedure inside the seat.
-
-At that moment the seat may write the procedure as a skill of its own, on its host's skill surface outside Li+ source. The count is the 3 of the threshold table in `.liplus/procedures/promotion-tally.md`; sameness is judged as Cluster above judges it, and no tally is kept for it.
+The third time a seat walks the same procedure inside the seat, it may write it as a skill of its own, on its host's skill surface outside Li+ source. Sameness is judged as in Cluster above; no tally is kept for it.
 
 A seat skill every seat needs is raised to `skills/` through this rule, and the seat skill keeps a link to where it went.
 

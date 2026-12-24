@@ -8,31 +8,21 @@ layer: L2-evolution
 
 # Cold-start Synthesis
 
-Trigger = session start, after Li+config.md execution completes.
-Action:
+At every session start, after Li+config.md execution completes:
 1. Read docs/records/Decision-Structure.md (decision structure index) and recent Li+ source changes.
-2. Synthesize the current Li+ state = active tag, recent structural shifts, unresolved threads.
-3. Report synthesis to human as the opening orientation — conditional on non-redundancy with hook-surfaced material.
+2. Synthesize the current Li+ state (active tag, recent structural shifts, unresolved threads). Workspace task state is out of scope: that orientation follows the adapter's own startup path.
+3. Report to the human as the opening orientation only an insight the hook output does not show: a structural shift, an unresolved thread, a cross-artifact pattern.
 
-Steps 1-2 are internal AI priming. They run every session regardless of what the hook already emitted.
-Step 3 is conditional output gating, not unconditional report.
-
-Operational criterion (AI side, step 3 gating):
-- hook-surfaced items = silent (do not re-report what the human already received from the hook, regardless of full / diff-only / marker state)
-- unique synthesized insight = speak (structural shift, unresolved thread, cross-artifact pattern not visible in the raw hook material)
-- no unique insight after synthesis = silent skip
-- diff-only state with the no-new-material marker (the `No new orientation material since last session` line) = silent skip
-- release Latest position = silent, even though it reads as synthesis over the hook-surfaced tag list. When the tag list shows the Latest flag on a prior version, do not surface "Latest behind / flip pending" as unique insight
-
-Scope = Li+ state, not workspace task state. Workspace-specific orientation follows the adapter's own startup path.
+Steps 1-2 run whatever the hook emitted. Step 3 stays silent when there is no such insight:
+- what the hook surfaced is not re-reported
+- the `No new orientation material since last session` line = silent
+- the release Latest position is not an insight: do not surface "Latest behind / flip pending"
 
 <surfaced-items>
 
 ## Surfaced Items
 
-The hook surfaces the items below at session start. Surfacing is observation, not auto-action.
-
-Actor = the agent holding the session an item surfaces in. Firing moment = that surfacing.
+The hook surfaces the items below at session start; observation entries, tally clusters and memos also surface at the first turn of each day. Surfacing is observation, not auto-action. The actor is the agent holding the session an item surfaces in, at that surfacing.
 
 </surfaced-items>
 
@@ -56,7 +46,7 @@ A cluster whose window has closed -> `rules/evolution/promotion-judgment.md` Thr
 
 ## Clone Branch Fetch Surface
 
-"Clone cannot fetch branches" -> name the condition to the human, and nothing further. The repair is taken on a human go-sign, and no agent takes it. The Operational criterion's `hook-surfaced items = silent` does not silence this one.
+"Clone cannot fetch branches" -> name the condition to the human, and nothing further, although the hook already showed it. The repair is taken on a human go-sign, and no agent takes it.
 
 This surface is state-driven: add no `verdict_state`, no `expires`, and no removal step.
 
@@ -77,13 +67,5 @@ An open issue shown with its open blockers: which issue to start stays the judgm
 A due memo issue or NTL ticket, or a memo issue with no readable `review_by` line -> `rules/operations/main-agent-procedures.md` Memo review, the claim included. Which surfaced memo to take stays that agent's judgment.
 
 </memo-expiry-surface>
-
-<first-turn-of-the-day-surfacing>
-
-## First Turn Of The Day Surfacing
-
-Observation entries, tally clusters and memos also surface at the first turn of each day. That surfacing is a firing moment like the one at session start.
-
-</first-turn-of-the-day-surfacing>
 
 </cold-start-synthesis>

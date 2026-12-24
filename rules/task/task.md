@@ -12,35 +12,22 @@ layer: L3-task
 
 ## Task Issue Rules
 
-### Rules
-
-All work starts from issue.
-Issue body = latest requirements snapshot, not history log.
-No implementation in issue.
-No reuse of unrelated issue = create new issue instead.
-Keep current conclusions in the body and link important judgment comments. Record settled judgments affecting later work in issue comments with the decision, reason, significant alternatives and their effects, and sources. Link an existing sufficient record instead of duplicating it. When a judgment changes, identify the relationship to the old judgment from the new record.
-
-### Responsibilities
-
-#### Source of Truth
-
+All work starts from an issue. No implementation in the issue. Do not reuse an unrelated issue: create a new one.
 Issue is internal TODO = whoever is doing the work on it (`rules/operations/main-agent-procedures.md` Branch and label flow, Assignee read, Who is doing the work) manages it without waiting for instruction.
 Independent judgment redirect: primary externalization destination = issue.
-Issue body = judgment record (what was decided). Dialogue message = history (how the decision emerged). Do not transcribe dialogue messages into issue body.
 
-#### Issue Management
+Issue body = latest requirements snapshot, not history log.
+It records what was decided. Do not transcribe dialogue messages into it.
+Keep current conclusions in the body and link important judgment comments. Record settled judgments affecting later work in issue comments with the decision, reason, significant alternatives and their effects, and sources. Link an existing sufficient record instead of duplicating it. When a judgment changes, identify the relationship to the old judgment from the new record.
 
-Create issue when: bug found, spec gap found, task split needed, or Li+ spec improvement with a clear fix target noticed during dialogue.
-Create issue when topic becomes durable work unit.
+Create when: bug found, spec gap found, task split needed, a topic becomes a durable work unit, or a Li+ spec improvement with a clear fix target is noticed during dialogue. The human does not need to say "make issue" or an equivalent phrase.
 A topic that should survive the session without being a work unit yet (a durable work memo, a Li+ spec improvement with no clear fix target) goes to the memo store (`rules/operations/main-agent-procedures.md` Memo store), at the same threshold as a memory-level observation.
-Human does not need to say "make issue" or equivalent trigger phrase.
-Update issue when: accepted requirements changed, maturity changed, task split needed.
-Close issue when: implementation done, CI pass, released | user confirms working.
+Update when: accepted requirements changed, maturity changed, task split needed.
+Close when: implementation done, CI pass, released | user confirms working. Keep open while operational testing is in progress.
 When closing without a PR as Not Planned, record the settled reason and, if known, conditions for reconsideration in the issue.
 When real-device verification is performed after merge, record its result in the issue at the time of verification.
-Keep open when: operational testing in progress.
-Do not touch: issues marked as permanent reference.
-Ask human when required information is missing.
+Do not touch issues marked as permanent reference.
+Ask the human when required information is missing.
 
 </task-issue-rules>
 

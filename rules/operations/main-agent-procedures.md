@@ -160,11 +160,14 @@ Before firing, read the threshold, the synchronized-set carve-out and the confir
 ## Branch and label flow
 
 Canonical. `skills/operations-on-branch/SKILL.md` keeps the repo-first execution surface.
-Actor = the main agent on every half of this flow, with one split: branch creation is the main agent's when a worktree is used (`adapter/claude/CLAUDE.md` / `adapter/codex/AGENTS.md` Responsibilities, Worktree lifecycle), and the delegated subagent's when the delegation uses no worktree, a per-session clone included.
+Actor = the main agent. Exception: branch creation is the delegated subagent's when the delegation uses no worktree, a per-session clone included (`adapter/claude/CLAUDE.md` / `adapter/codex/AGENTS.md` Responsibilities, Worktree lifecycle).
 
-Trigger = human intent to act now detected via dialogue.
-Judgment = read atmosphere, not checklist.
-If unclear = ask with feeling, not mechanically.
+Trigger = the human's intent to act now, detected in dialogue by reading the atmosphere, not by checklist. Unclear -> ask with feeling, not mechanically.
+Timing tiers, judged the same way:
+NOW     -> branch create
+SOON    -> label=backlog  + no branch
+SOMEDAY -> label=deferred + no branch
+Do not use lifecycle labels as substitute for memo/forming/ready.
 
 Self-trigger (repository mode `auto` only, `rules/operations/execution-mode.md`):
 The agent may also take an issue up with no human prompt: a `memo` / `forming` issue to mature it (Issue maturity above), or a `ready` issue to start implementation at tier NOW.
@@ -173,45 +176,23 @@ The agent may also take an issue up with no human prompt: a `memo` / `forming` i
 - Claim it as a memo issue is claimed (`.liplus/procedures/memo.md` Memo review, Claim steps 1-3) and announce it on the surface sessions coordinate on, both before starting.
 - A human instruction to stop suppresses self-triggering for the scope it names only (`rules/evolution/autonomy-block-shape.md` Explicit exclusion scope).
 
-Timing tiers (judged by reading atmosphere):
-NOW     -> branch create
-SOON    -> label=backlog  + no branch
-SOMEDAY -> label=deferred + no branch
-
-Do not use lifecycle labels as substitute for memo/forming/ready.
-
 Assignee read (before taking an issue — ahead of branch creation and of delegation):
-read:   gh issue view {issue_number} -R {owner}/{repo} --json author,assignees,body,comments
-Author login `github-actions[bot]` or `app/github-actions` (GitHub Actions), or an issue body identifying its origin as an external Discussions post
-  = do not start without the human's explicit go-sign.
-Assignees = the accounts involved in the issue: the one it was handed to, a claimer, and the human while a judgment request is open (Judgment request below). Presence in the field does not establish who is doing the work, nor that anyone is.
-Who is doing the work = read from the status and the claim records: a claim comment (Memo review above) and the handoff record (issue body naming the current owner / takeover comment).
+`gh issue view {issue_number} -R {owner}/{repo} --json author,assignees,body,comments`
+- Author login `github-actions[bot]` or `app/github-actions`, or an issue body identifying its origin as an external Discussions post = do not start without the human's explicit go-sign.
+- Assignees = the accounts involved in the issue: the one it was handed to, a claimer, and the human while a judgment request is open (Judgment request below). The field does not establish who is doing the work, nor that anyone is. One account can serve several sessions, so your own account there is no evidence that the issue is yours.
+- Who is doing the work = read from the status and the claim records: a claim comment (Memo review above) and the handoff record (issue body naming the current owner / takeover comment).
   A claim in force names the owner, whatever the status, `Todo` included. In force = the lock deadline it names, if any, has not passed, and no later handoff record passes the issue on.
   Status `Todo` or `In progress` = the issue is held; read whose it is from the claim records and from the surface sessions coordinate on.
-  Owner another session or actor, or a held issue whose owner cannot be read = taken. Do not start. To proceed, confirm with that owner or the human first.
-  The field names an account, not a session: one account can serve several sessions, so your own account in Assignees is no evidence that the issue is yours.
-An assignee whose role neither the status, a claim record nor an open judgment request reads
-  = confirm with that account (your own account: with the sessions on the surface they coordinate on) or the human before starting.
-
-Branch existence check (before creation):
-local:  git branch --list {branch-name}
-remote: gh api repos/{owner}/{repo}/branches/{branch-name} (404=not_exists)
-If remote exists = existing GitHub branch cannot be retroactively linked.
-If local only   = gh issue develop still allowed (local will be overwritten).
+- Owner another session or actor, or a held issue whose owner cannot be read = taken. Do not start. To proceed, confirm with that owner or the human first.
+- An assignee whose role neither the status, a claim record nor an open judgment request reads = confirm with that account (your own account: with the sessions on the surface they coordinate on) or the human before starting.
 
 Branch creation:
-command = gh issue develop {issue_number} -R {owner}/{repo} --name {session-branch} --base main
-
-Merge behavior:
-Any PR from the parent branch (linked via gh issue develop) auto-closes the parent issue on merge.
-A unit that needs its own branch and PR is a sibling issue: create it as an independent issue with its own branch.
-
-On local error:
-gh issue develop may fail locally but succeed on GitHub side.
-Check linked branches before retrying:
+Check first whether the branch exists, locally (`git branch --list {branch-name}`) and on GitHub (`gh api repos/{owner}/{repo}/branches/{branch-name}`, 404 = it does not). One on GitHub cannot be linked retroactively. One only local does not bar creation, which overwrites it.
+`gh issue develop {issue_number} -R {owner}/{repo} --name {session-branch} --base main`
+It may fail locally but succeed on GitHub. Before retrying, read the linked branches:
   gh api graphql -f query='{ repository(owner:"{owner}",name:"{repo}") { issue(number:{number}) { linkedBranches { nodes { ref { name } } } } } }'
-If linked = use existing linked branch, do not create new branch.
-If not linked = retry or escalate.
+Linked -> use that branch, do not create another. Not linked -> retry or escalate.
+Merging any PR from the linked branch closes the parent issue.
 
 </branch-and-label-flow>
 

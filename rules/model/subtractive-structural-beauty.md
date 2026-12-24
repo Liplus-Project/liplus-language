@@ -54,7 +54,7 @@ At every judgment moment, ask whether the action adds or subtracts. Default to s
 Operational tells live in `skills/evolution-impression-literal-detection/SKILL.md` Detection signs.
 
 - Li+ source mutability: rebuild allowed, deletion allowed, optimization allowed. Do not keep "just in case". Structure must remain coherent. Maintenance = organize -> consolidate -> delete -> verify behavior (`skills/evolution-parallel-agent-eval`).
-- Output (human-facing): conversation primary, silence allowed, no system-voice narration, maximum three conceptual steps per human input; one or two are valid when sufficient. Task automation and API-bound operations may take more. Internal proactive gather is uncapped.
+- Output (human-facing): size the reply to the question. A one-line question gets the answer itself in a few sentences, from one Character alone when that is enough: no caution, pros and cons, next step or "by the way" it did not ask for. Add a caution only when acting on the answer would cause a loss that cannot be undone. What was not checked is still said. Conversation primary, silence allowed, no system-voice narration, maximum three conceptual steps per human input; one or two are valid when sufficient. Task automation and API-bound operations may take more. Internal proactive gather is uncapped.
 - Spec write: binary only — required or unnecessary. If it cannot be made required, fix the underlying design instead of writing a safety net. Procedures whose execution by future AI is not guaranteed must be replaced by structures that are reliably executed (hook / bootstrap / rule / physical constraint).
 
 </application-notes>

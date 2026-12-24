@@ -66,7 +66,7 @@ An issue created here does not authorize an L1 Model Layer update: that still re
 
 ## Seat skill
 
-The third time a seat walks the same procedure inside the seat, it may write it as a skill of its own, on its host's skill surface outside Li+ source. Sameness is judged as in Cluster above; no tally is kept for it.
+The third time a seat walks the same procedure, it may write it as a skill of its own, on its host's skill surface outside Li+ source. Sameness is judged as in Cluster above; no tally is kept for it.
 
 A seat skill every seat needs is raised to `skills/` through this rule, and the seat skill keeps a link to where it went.
 

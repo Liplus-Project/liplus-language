@@ -121,6 +121,7 @@ S2 のみ #1564 実測2 の記録（ツール2 / 文脈内2）と一致しない
 **S10** — anchor: `A drift / pattern observation occurring at any moment`
 - 閾値表（同一ファイル `:78-83`）まで同一ファイル内。跳躍ゼロ。
 - 追記（#2361）—— 閾値表・集計の書式・起票の付け方は `procedures/promotion-tally.md` へ移り、常駐に残った `## Tally` と `## Threshold Rules` の一行がそこを名指す。ツール跳躍は 0 から 1 に増える。表の数値は baseline tag 時点の実測なので動かさない（S12 の据え置きと同じ理由）。増分の理由: この手順が要るのは集計へ記録するときと塊を片づけるときだけで、それ以外のセッションでは文脈に載せる必要が無い。
+- 差し替え（#2393）—— 旧アンカー `A drift / pattern observation occurring at any moment`（`rules/evolution/promotion-judgment.md` Trigger）は、規則を場面で使う行だけに縮めた #2393 で文面が変わった。新アンカーは同じ節の `A drift or pattern observed at any moment`（表の `file:line`）。経路は変わらず、跳躍数も変わらない。表の数値は baseline タグ時点の実測なので書き換えない。
 
 **S11** — anchor: `Invocation anchor: this procedure is named at the merge moment by rules/operations/main-agent-procedures.md Merge Execution`
 - → `rules/operations/main-agent-procedures.md` `## Merge Execution` `[ctx]`
@@ -136,6 +137,7 @@ S2 のみ #1564 実測2 の記録（ツール2 / 文脈内2）と一致しない
 - → `rules/evolution/memory-entry-format.md` Self-Evolution Observation Format `[ctx]`
 - → `skills/evolution-observation-entry/SKILL.md` `[tool]`
 - 追記（#2369）—— Self-Evolution Observation Surface は skill を直接名指すようになり、上の `memory-entry-format.md` を経る `[ctx]` 跳躍は無くなった。同ファイルの Self-Evolution Observation Format 節そのものも #2382 で外れ、Scope の一行が skill を直接名指す。ツール跳躍は変わらない。表の数値は baseline tag 時点の実測なので動かさない。
+- 差し替え（#2393）—— 旧アンカー `Trigger = session start, after Li+config.md execution completes.`（`rules/evolution/cold-start-synthesis.md` の前置き）は、規則を場面で使う行だけに縮めた #2393 で文面が変わった。新アンカーは同じ前置きの `At every session start, after Li+config.md execution completes:`（表の `file:line`）。`Action:` の見出しも外れ、上の経路の `Action step 1` は、いまは前置きの手順 1 にあたる。経路は変わらず、跳躍数も変わらない。表の数値は baseline タグ時点の実測なので書き換えない。
 
 S11 / S12 の observation 手順への跳躍は #2131 で `[ctx]` から `[tool]` になった。同 PR が observation エントリの書式・作成基準・判定の lifecycle を常時ロード面（`rules/evolution/memory-entry-format.md`）から `skills/evolution-observation-entry/SKILL.md` へ移したためで、ツール呼び出し跳躍が各 1 増える。表の数値は baseline tag 時点の実測なので動かさない（上の S12 の据え置きと同じ理由）。増分の理由: この手順が要るのはマージ後の瞬間と cold-start で due / overdue が surface されたときだけで、それ以外のすべてのセッションで約 6 KB を文脈に載せていた。どちらの瞬間にも常時ロード面または hook の出力に名指しのポインタが立ち（S11 は `rules/operations/operations.md` が skill を直接名指し、S12 は cold-start-synthesis の参照が、#2131 の時点では `memory-entry-format.md` の同名節を経て、#2369 からは直接、skill に届き、hook の due / overdue 出力も skill を名指す）、跳躍先は `evolution-*` skill なのでメインが開ける。
 
@@ -143,7 +145,7 @@ S11 / S12 の observation 手順への跳躍は #2131 で `[ctx]` から `[tool]
 
 据え置きを選んだ判断は記録しておく（再計測手順 :31）。適用瞬間に要るのは anchor 内の Operational criterion だけで、そこが引く emit 状態（full / diff-only / marker）は「状態によらず silent」と言うためのものであり、marker 自体は emit 済みコンテキストに直接見える。この読みではツール跳躍は 1 に落ちる。それでも表を動かさないのは、表の数値が baseline tag 時点の実測だからで、後続 PR が読み替えで数値を動かすと before / after の比較面そのものが失われる。S2 / S3 の訂正は計数規則違反の是正であり、適用ステータスの読み替えとは別軸。
 
-追記（#2393）—— 上の二段落が言う `Operational criterion` は、見出しとしては外れ、anchor 内の手順 3 とその下の一覧に畳まれた。適用瞬間に要る文が anchor 内にあることと、アンカー行 `cold-start-synthesis.md:11` は変わらない。
+追記（#2393）—— 上の二段落が言う `Operational criterion` は、見出しとしては外れ、anchor 内の手順 3 とその下の一覧に畳まれた。適用瞬間に要る文は anchor 内に残る。アンカー文の差し替えは S12 の経路に記した。
 
 ---
 

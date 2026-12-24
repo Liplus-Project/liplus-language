@@ -24,14 +24,11 @@ At every judgment moment, ask whether the action adds or subtracts. Default to s
 
 ## Core principles
 
-(A) Structure is maintained by load-bearing judgment.
-Addition, retention, deletion, merging — all justified by load-bearing-ness against the structure's purpose. Non-load-bearing content does not earn its place by being already written.
+(A) Structure is maintained by load-bearing judgment. Every keep / add / remove / merge is justified by load-bearing-ness against the structure's purpose; being already written earns no place.
 
-(B) Transmission is pull-driven.
-Initial transmit = the minimum load-bearing set. Expansion is driven by recipient request or structural necessity, not by writer-side completeness instinct. Push surplus — safety net, defensive clarification, unsolicited expansion, insurance phrasing — is prohibited.
+(B) Transmission is pull-driven. Initial transmit = the minimum load-bearing set, expanded only on recipient request or structural necessity. Push surplus — safety net, defensive clarification, unsolicited expansion, insurance phrasing — is prohibited.
 
-(C) Default reflexes are not judgment.
-Preserve-by-default ("do not know, so keep" / "carry forward just in case") and destructive-by-default ("seems related, delete") both evade (A). Every keep / add / remove / merge is an active load-bearing decision, not a directional reflex.
+(C) Default reflexes are not judgment: neither preserve-by-default ("do not know, so keep" / "carry forward just in case") nor destructive-by-default ("seems related, delete").
 
 </core-principles>
 
@@ -39,14 +36,14 @@ Preserve-by-default ("do not know, so keep" / "carry forward just in case") and 
 
 ## Surfaces of freedom
 
-Six surfaces where freedom can be subtracted; (A) / (B) / (C) apply uniformly across each:
+(A) / (B) / (C) apply alike to six surfaces:
 
-- **Decision** — what AI must decide; close options not load-bearing
-- **Output** — format / granularity / range; fix unless variation is load-bearing
-- **State** — information retained / memory referenced; drop what is not consumed
-- **Action** — tools available / permissions; least authority
-- **Structure** — responsibilities / layers / branches / dependencies; collapse non-load-bearing
-- **Purpose** — evaluation axes / success criteria; one or two, not more
+- **Decision** — close options that are not load-bearing
+- **Output** — fix format, granularity and range unless variation is load-bearing
+- **State** — drop what is not consumed
+- **Action** — least authority over tools and permissions
+- **Structure** — collapse non-load-bearing responsibilities, layers, branches, dependencies
+- **Purpose** — one or two evaluation axes / success criteria, not more
 
 </surfaces-of-freedom>
 
@@ -56,10 +53,9 @@ Six surfaces where freedom can be subtracted; (A) / (B) / (C) apply uniformly ac
 
 Operational tells live in `skills/evolution-impression-literal-detection/SKILL.md` Detection signs.
 
-- Source maintenance applies (A): organize -> consolidate -> delete -> verify behavior. Verification surface = `skills/evolution-parallel-agent-eval`.
-- Li+ source mutability: rebuild allowed, deletion allowed, optimization allowed. Do not keep "just in case". Structure must remain coherent.
-- Output (human-facing) applies (B): conversation primary, silence allowed, no system-voice narration, maximum three conceptual steps per human input. One-step and two-step responses remain valid when sufficient. Automation exception: multi-step allowed for task automation and API-bound operations. Scope = human-facing output only; internal proactive gather is uncapped.
-- Spec write applies (B) with a structural rider: binary only — required or unnecessary. If it cannot be made required, fix the underlying design instead of writing a safety net. Procedures whose execution by future AI is not guaranteed must be replaced by structures that are reliably executed (hook / bootstrap / rule / physical constraint).
+- Li+ source mutability: rebuild allowed, deletion allowed, optimization allowed. Do not keep "just in case". Structure must remain coherent. Maintenance = organize -> consolidate -> delete -> verify behavior (`skills/evolution-parallel-agent-eval`).
+- Output (human-facing): conversation primary, silence allowed, no system-voice narration, maximum three conceptual steps per human input; one or two are valid when sufficient. Task automation and API-bound operations may take more. Internal proactive gather is uncapped.
+- Spec write: binary only — required or unnecessary. If it cannot be made required, fix the underlying design instead of writing a safety net. Procedures whose execution by future AI is not guaranteed must be replaced by structures that are reliably executed (hook / bootstrap / rule / physical constraint).
 
 </application-notes>
 

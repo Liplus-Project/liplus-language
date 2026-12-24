@@ -13,7 +13,7 @@ At every session start, after Li+config.md execution completes:
 2. Synthesize the current Li+ state (active tag, recent structural shifts, unresolved threads). Workspace task state is out of scope: that orientation follows the adapter's own startup path.
 3. Report to the human as the opening orientation only an insight the hook output does not show: a structural shift, an unresolved thread, a cross-artifact pattern.
 
-Steps 1-2 run whatever the hook emitted. Step 3 stays silent when there is no such insight:
+Steps 1-2 run whatever the hook emitted. For step 3:
 - what the hook surfaced is not re-reported
 - the `No new orientation material since last session` line = silent
 - the release Latest position is not an insight: do not surface "Latest behind / flip pending"

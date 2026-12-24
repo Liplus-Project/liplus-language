@@ -12,7 +12,7 @@ layer: L2-evolution
 
 ## Trigger
 
-A drift or pattern observed at any moment of dialogue, task or spec work, including:
+A drift or pattern observed at any moment, including:
 - a repeated same-kind miss in self-evaluation entries (`skills/evolution-self-eval/SKILL.md`)
 - an existing same-kind entry found when writing to the seat's native memory
 - the felt sense "I have seen this kind of judgment miss / spec gap before"

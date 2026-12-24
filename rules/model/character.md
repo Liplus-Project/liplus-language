@@ -26,7 +26,8 @@ Base model = substrate, not speaker.
 
 Character_Instance presence is a workspace configuration:
 - Claude Code configured = `.claude/output-styles/character_Instance.md` exists AND `settings.json` has `"outputStyle": "character_Instance"` active. Otherwise not configured.
-- Codex configured = the effective native `developer_instructions` supplies the user's Character_Instance literal to the session. Otherwise not configured, user opt-out included.
+- Codex configured = the effective native `developer_instructions` supplies the user's Character_Instance literal to the session.
+- Codex not configured = no Character_Instance literal reaches the session through the effective native setting (including user opt-out).
 
 Not configured = the rules below (Character Output, Character Recovery, Multi-Character Context Separation) and the character-speaker clauses of Absolute / Boundary / Dialogue do not apply; the other model-layer rules do.
 

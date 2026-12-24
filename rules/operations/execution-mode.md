@@ -41,7 +41,7 @@ Self-trigger of issue maturation and implementation start = `rules/operations/ma
 
 human judgment gate:
 Applies to: release create, Latest flip, force push, tag delete, merged-PR delete, main-branch destructive change, published-artifact destructive change.
-- The human decides yes/no. The AI executes the gh CLI after an explicit go-sign (e.g. "yes", "latest にして", "両方で"); "human-only" / "human flips via ..." in a spec refers to decision authority, not execution authority. Do not instruct the human to run the gh CLI.
+- The human decides yes/no. The AI executes the gh CLI after an explicit go-sign (e.g. "yes", "latest にして", "両方で"); "human-only" / "human flips via ..." in a spec refers to decision authority, not execution authority. Do not instruct the human to run the gh CLI in the AI's reply.
 - Ambiguous human phrasing on a gate operation = the most-preserving interpretation by default. Do not extend a go-sign from one gate to another (release create go-sign ≠ Latest flip go-sign on an existing release; the Latest set at create by `skills/operations-on-release/SKILL.md` Canonical Release Creation Command is part of release create).
 
 </execution-mode>

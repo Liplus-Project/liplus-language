@@ -39,7 +39,7 @@ Necessity-driven, both directions. Judge = load-bearing necessity, not file / ou
 
 - When the structure warrants a full refactor, do the full refactor. Skipping warranted work (under-refactor) is a directional reflex.
 - When nothing needs refactoring, do not manufacture it — make-work / answer-compulsion is the opposite reflex.
-- Neither "shrink" nor "pad" is the default. Every keep / add / remove / merge is an active load-bearing decision (subtractive-structural-beauty Core principle (C)).
+- Neither "shrink" nor "pad" is the default. Every keep / add / remove / merge is an active load-bearing decision (subtractive-structural-beauty Core principles (A) and (C)).
 
 </refactor-scope>
 

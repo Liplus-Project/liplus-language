@@ -1,9 +1,8 @@
 """No instruction surface routes a procedure through a skill Li+ does not ship.
 
-Spec source: `rules/model/subtractive-structural-beauty.md` Application notes, Spec write
-applies (B): a procedure whose execution by future AI is not guaranteed is replaced by a
-structure that is reliably executed. The memory consolidate pass, whose path once named
-such a skill (#1957), was removed in #2346; the check stands over every instruction surface.
+Spec source: `rules/model/subtractive-structural-beauty.md` Application notes, Spec write.
+The memory consolidate pass, whose path once named such a skill (#1957), was removed in
+#2346; the check stands over every instruction surface.
 
 Li+ names its own skills one way: `skills/<name>/SKILL.md`, whose resolution
 `tests/test_skill_reference_resolution.py` already asserts. A namespaced invocation
@@ -11,8 +10,7 @@ Li+ names its own skills one way: `skills/<name>/SKILL.md`, whose resolution
 Such a reference declares no dependency and carries no fallback, so on a host that lacks
 the namespace the procedure stops there and the agent meeting the stop improvises a pass
 nobody else can read. That is the silent-failure shape `rules/model/subtractive-structural-beauty.md`
-Spec write applies (B) sends back to be repaired in the design rather than papered over
-with a safety net.
+Application notes, Spec write, covers.
 
 Nothing else reports it. The reference is prose: no import fails, no check turns red, and
 the agent simply reads a name that resolves to nothing on that host.

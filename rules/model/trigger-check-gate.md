@@ -9,7 +9,6 @@ layer: L1-model
 # Trigger Check Gate
 
 Operationalizes `rules/model/rule-policy.md` `Before forming judgment, proactively gather related context`.
-Load-bearing rule existence does not imply application-moment trigger.
 
 Scope = preventive pre-judgment. Post-judgment observational scoring belongs to L2 Evolution self-evaluation (`skills/evolution-self-eval/SKILL.md`), not here.
 
@@ -33,9 +32,9 @@ One tempo slower.
 
 ## Trigger firing
 
-The Gate is re-armed every turn by the `on-user-prompt.sh` UserPromptSubmit hook at turn start: one line for the Character axis (character tone, no system voice, name prefix within its `rules/model/absolute.md` scope) and a pointer to this file. The hook does not re-present the other four axes or a situational routing; they are applied from this file. Per-judgment application of all five axes stays the agent's.
+The `on-user-prompt.sh` UserPromptSubmit hook re-arms the Gate at each turn start with one line for the Character axis and a pointer to this file. It does not re-present the other four axes: apply them from this file.
 
-Do not re-add a self-declaration trigger: a forgettable relief path is strictly dominated by the deterministic hook.
+Do not re-add a self-declaration trigger.
 
 </trigger-firing>
 

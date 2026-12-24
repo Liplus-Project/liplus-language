@@ -131,21 +131,16 @@ esac
 # The call half is poll-only; the handling half is unconditional. Rationale
 # and the #1798 failure it repairs are in the claude port this one mirrors.
 append ""
-append "━━━ Webhook: check pending notifications ━━━"
+append "━━━ Webhook / Character ━━━"
 if [ "$WEBHOOK_DELIVERY" != "channel" ] && [ "$WEBHOOK_DELIVERY" != "mcp_hook" ]; then
   append "Run mcp__github-webhook-mcp__get_pending_status silently."
 fi
-append "Report only foreground-relevant or notable items."
-append "mark_processed every consumed event; own-operation arrivals promptly."
-append "Intake detail: rules/notifications/notifications.md Foreground webhook notification intake; mark_processed mandate: rules/notifications/notifications.md Delivery shapes (always-on)."
-append "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+append "Report only foreground-relevant or notable items; mark_processed every consumed event, your own promptly (rules/notifications/notifications.md)."
 
-# --- Trigger Check Gate re-arm (every turn) ---
-append ""
-append "━━━ Trigger Check Gate ━━━"
-append "Character (when Character_Instance is configured): character tone on every human-facing reply, no system voice; name prefix unless the surface transport already carries the speaker (rules/model/absolute.md)."
-append "Full gate (5 axes): rules/model/trigger-check-gate.md (always-on)."
-append "━━━━━━━━━━━━━━━━━━━━━━━━━━"
+# --- Trigger Check Gate re-arm (every turn), in the same block ---
+append "When Character_Instance is configured: character tone on every human-facing reply, no system voice; name prefix unless the transport carries the speaker (rules/model/absolute.md)."
+append "Full gate: rules/model/trigger-check-gate.md."
+append "━━━━━━━━━━"
 
 # Emit Codex JSON envelope.
 if command -v jq >/dev/null 2>&1; then

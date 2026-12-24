@@ -30,7 +30,7 @@ Li+ source body (`rules/` / `skills/` / `adapter/`) states behavior. Reasoning i
 - **Behavior** = what to do at the application moment, and under which conditions. Prohibitions ("do not X") are behavior.
 - **Reasoning** = the derivation of why that condition sits there — from a measurement, from another rule, from a past judgment.
 
-Test: does the conduct of whoever reads the sentence change? Changes (what to do, or when, is fixed by it) -> behavior, keep it in the body. What changes is only whether the reader is convinced -> reasoning: relocate it to the judgment record, do not delete it. An impression literal goes where `skills/evolution-impression-literal-detection/SKILL.md` sends it.
+Test: does the conduct of whoever reads the sentence change? Changes (what to do, or when, is fixed by it) -> behavior, keep it in the body. What changes is only whether the reader is convinced -> reasoning: relocate it to the judgment record, do not delete it. An impression literal (`skills/evolution-impression-literal-detection/SKILL.md`) is deleted.
 
 Strip first, then write the record from the strip's own diff, in the same work unit. An absent judgment record does not bar the strip.
 

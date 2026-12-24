@@ -131,7 +131,7 @@ esac
 # The call half is poll-only; the handling half is unconditional. Rationale
 # and the #1798 failure it repairs are in the claude port this one mirrors.
 append ""
-append "━━━ Webhook / Character ━━━"
+append "━━━ Webhook: check pending notifications / Character ━━━"
 if [ "$WEBHOOK_DELIVERY" != "channel" ] && [ "$WEBHOOK_DELIVERY" != "mcp_hook" ]; then
   append "Run mcp__github-webhook-mcp__get_pending_status silently."
 fi

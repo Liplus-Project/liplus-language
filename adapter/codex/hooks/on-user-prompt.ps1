@@ -173,7 +173,7 @@ if ($webhookDelivery -and
 # The call half is poll-only; the handling half is unconditional. Rationale
 # and the #1798 failure it repairs are in the claude port this one mirrors.
 [void]$sb.AppendLine('')
-[void]$sb.AppendLine('━━━ Webhook / Character ━━━')
+[void]$sb.AppendLine('━━━ Webhook: check pending notifications / Character ━━━')
 # -cne (not -ne): PowerShell comparison is case-insensitive by default, while
 # the `!=` in the two .sh ports is not. Without the c-prefix, `Mcp_Hook`
 # suppressed the call half here and emitted it there (#1804).

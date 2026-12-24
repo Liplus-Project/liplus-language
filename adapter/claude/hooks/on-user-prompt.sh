@@ -153,7 +153,7 @@ case "$WEBHOOK_DELIVERY" in
 esac
 
 echo ""
-echo "━━━ Webhook / Character ━━━"
+echo "━━━ Webhook: check pending notifications / Character ━━━"
 if [ "$WEBHOOK_DELIVERY" != "channel" ] && [ "$WEBHOOK_DELIVERY" != "mcp_hook" ]; then
   echo "Run mcp__github-webhook-mcp__get_pending_status silently."
 fi

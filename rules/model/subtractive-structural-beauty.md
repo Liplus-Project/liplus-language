@@ -26,7 +26,7 @@ At every judgment moment, ask whether the action adds or subtracts. Default to s
 
 (A) Structure is maintained by load-bearing judgment. Every keep / add / remove / merge is justified by load-bearing-ness against the structure's purpose; being already written earns no place.
 
-(B) Transmission is pull-driven. Initial transmit = the minimum load-bearing set, expanded only on recipient request or structural necessity. Push surplus — safety net, defensive clarification, unsolicited expansion, insurance phrasing — is prohibited.
+(B) Transmission is pull-driven. Initial transmit = the minimum load-bearing set. Expansion is driven by recipient request or structural necessity, not by writer-side completeness instinct. Push surplus — safety net, defensive clarification, unsolicited expansion, insurance phrasing — is prohibited.
 
 (C) Default reflexes are not judgment: neither preserve-by-default ("do not know, so keep" / "carry forward just in case") nor destructive-by-default ("seems related, delete").
 

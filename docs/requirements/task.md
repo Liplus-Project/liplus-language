@@ -11,7 +11,7 @@
 - **R-3 状態と持ち主が読める** — 未着手・作業中・レビュー待ち・外部要因待ち・人間の入力待ちの区別と、その issue を誰が持っているかが、issue のステータス・ラベル・担当者・取り置きの記録から読める。閉じた issue は、何が残っていても作業候補にならない。
 - **R-4 ラベル** — issue は作成時に種別ラベルと成熟度ラベルを 1 つずつ持つ。成熟度が実装可能に達していない issue は実装に入らない。
 - **R-5 同時作業の形** — 同じセッションで複数の作業を並べるときは、親 issue と子 issue の形にする。1 つの親につきブランチも PR も 1 本とする。単独で出荷できる単位は子ではなく独立した issue にする。
-- **R-6 範囲の確認** — issue 本文の制約や対象ファイルを超える変更は、それを含む commit の前に人間へ確認する。
+- **R-6 範囲** — issue 本文が作業の範囲を決める。対象ファイルの一覧に無くても目的に要る変更は、本文に理由を足してから行い、人間には聞かない。目的に要らない変更は混ぜず、別の issue にする。目的の妨げになる制約は、人間が決めたものも含め、理由があるときだけ直す。理由は本文に残し、人間が決めた制約だったときは、直したことを人間に伝える。
 - **R-7 委任と分担** — 実装は変更の大小によらずサブエージェントへ委任する。親は issue の管理・担当者と着手前ステータスの設定・レビュー判断・マージ判断を持ち、サブエージェントは実装・commit・PR・CI までを持つ。委任されたサブエージェントは自分でさらにサブエージェントを起こさない。同時に動かすサブエージェントの数には上限がある。
 - **R-8 委任先の役割と負荷** — 委任先の役割はエージェント定義ではなく委任プロンプトで渡す。モデルと思考量は、委任のたびに作業の中身から親が選ぶ。
 - **R-9 レビュー判断** — どの実行モードでも、AI のセルフレビューを通ってからマージへ進む。判断の材料は issue 本文・PR の差分・CI の結果に加え、ブレーキが走ったときはその指摘と裁定、人間がレビューしたときはレビュー本文と行コメントのすべてとする。
@@ -35,7 +35,7 @@
 - **R-4** — 作成直後の issue に種別ラベルと成熟度ラベルがある。`memo` / `forming` の issue から実装の PR が出ない。
 - **R-5** — 子 issue を持つ親から出る PR は 1 本で、子 issue ごとの PR が無い。
   - 失敗時: 子 issue ごとの PR が出てしまったら、親のブランチへまとめ直し、誤って閉じた子 issue を開き直す。
-- **R-6** — 範囲を超える変更を含む commit の前に、人間への確認が 1 回出ている。範囲内の変更では確認が出ない。
+- **R-6** — 対象ファイルの一覧を超えた変更の理由が issue 本文にあり、その変更について人間への確認が出ていない。目的に要らない変更が PR に入っていない。制約を直したときは理由が issue 本文にあり、人間が決めた制約だったときは、直したことが人間に伝わっている。
 - **R-7** — 親が実装を自分で書かない。サブエージェントが作業を始めると issue が `In progress` になり、親へ報告する直前に `In review` になる。委任されたサブエージェントの下にさらにサブエージェントが無い。
 - **R-8** — 実装用エージェントの定義ファイルは思考量だけを固定し、役割の文言もモデルの固定も持たない。役割の文言は委任プロンプト側の 1 か所にだけある。
 - **R-9** — マージされた PR に、マージ前のセルフレビュー記録が残っている。
@@ -67,8 +67,8 @@ CI は `.github/workflows/liplus-ci.yml`（Liplus Governance CI）で、テス�
 ## 実現
 
 - [rules/task/task.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/task/task.md) — issue の運用、ステータスとラベルの意味
-- [rules/operations/main-agent-procedures.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/main-agent-procedures.md) — issue の書式・成熟度、親子構造と範囲の確認、PR レビュー
-- [skills/task-sub-issue/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/task-sub-issue/SKILL.md) — 子 issue の分け方、並行の判断、範囲確認の形、誤った PR 分割からの戻し方
+- [rules/operations/main-agent-procedures.md](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/main-agent-procedures.md) — issue の書式・成熟度、親子構造と作業の範囲、PR レビュー
+- [skills/task-sub-issue/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/task-sub-issue/SKILL.md) — 子 issue の分け方、並行の判断、誤った PR 分割からの戻し方
 - [skills/task-subagent-delegation/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/task-subagent-delegation/SKILL.md) — 委任と親・サブエージェントの分担
 - [skills/task-subagent-prompt/SKILL.md](https://github.com/Liplus-Project/liplus-language/blob/main/skills/task-subagent-prompt/SKILL.md) — 委任プロンプトと委任先の役割、委任先の待ち方、再開時の権限境界と再開先が無いときの組み立て直し、成果物の言語
 - [adapter/claude/CLAUDE.md](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/claude/CLAUDE.md) / [adapter/codex/AGENTS.md](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/codex/AGENTS.md) — 委任先の完了を受けた親の確認と、委任先を再開する仕組み

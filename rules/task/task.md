@@ -27,7 +27,6 @@ Close when: implementation done, CI pass, released | user confirms working. Keep
 When closing without a PR as Not Planned, record the settled reason and, if known, conditions for reconsideration in the issue.
 When real-device verification is performed after merge, record its result in the issue at the time of verification.
 Do not touch issues marked as permanent reference.
-Ask the human when required information is missing.
 
 </task-issue-rules>
 

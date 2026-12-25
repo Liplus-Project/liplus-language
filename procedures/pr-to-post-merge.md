@@ -53,7 +53,7 @@ if execution_mode == semi_auto:
   Type-gated human check.
   patch -> no human gate. Self-review pass -> proceed to Merge Execution below.
   minor / major -> human check required after self-review pass (procedure = `skills/task-pr-review-judgment/SKILL.md` Review approval check).
-  Version type is the same judgment axis used at release (see `rules/operations/release-version-rule.md`). AI proposes type at PR creation time; on unclear, default to the safer side (minor) and ask human.
+  Version type is the same judgment axis used at release (see `rules/operations/release-version-rule.md`). AI proposes type at PR creation time; on unclear, write minor, without asking the human.
 
   Per-PR exception (content-based axis) = `rules/operations/execution-mode.md` `semi_auto mode:`. Read it there before waiving the human check.
 

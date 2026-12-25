@@ -144,7 +144,7 @@ Claim only the memo about to be reviewed, before starting. A claim comment on an
 
 ## Sub-issue rules
 
-Actor = the parent on every judgment below. Scope boundary also binds the subagent implementing the issue.
+Actor = the parent on every judgment below. Scope boundary also binds the subagent implementing the issue: it reports to the parent each change left for a separate issue and each human-decided constraint it changed, and the parent files the issue and tells the human.
 
 Simultaneous tasks in the same session: tasks that together make one deliverable = create a parent issue + sub-issues, not multiple independent issues. A task that can ship on its own = an independent issue, not a sub-issue.
 Open `skills/task-sub-issue/SKILL.md` when a sub-issue is about to be created, classified or linked, when several ready issues are about to run, and when per-sub-issue PRs already exist on a parent.

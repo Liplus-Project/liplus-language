@@ -48,14 +48,14 @@
 | S1 | self-evolution PR が CI green → 次に何を走らせるか | `rules/evolution/initiator-autonomy.md:49` | 3 | 0 |
 | S2 | subagent 完了 → 親の次の行動 | `adapter/claude/CLAUDE.md:47` | 1 | 0 |
 | S3 | webhook イベント到着 → 処理と `mark_processed` | `adapter/claude/CLAUDE.md:140` | 2 | 0 |
-| S4 | sub-issue が親の本文範囲を超える | `rules/operations/main-agent-procedures.md:191` | 1 | 0 |
+| S4 | sub-issue が親の本文範囲を超える | `rules/operations/main-agent-procedures.md:153` | 1 | 0 |
 | S5 | L1 evaluator の判定基準そのもの | `rules/evolution/initiator-autonomy.md:47` | 1 | 0 |
 | S6 | patch / minor / major の分類 | `rules/operations/release-version-rule.md:25` | 0 | 0 |
 | S7 | Li+update 実行要否の判定 | `adapter/claude/CLAUDE.md:9` | 0 | 0 |
 | S8 | memory 書き込み直前の persistence 判定 | `adapter/claude/CLAUDE.md:118` | 1 | 1 |
 | S9 | 判断が settle した → 判断記録を書く | `rules/task/task.md:21` | 2 | 1 |
 | S10 | drift / pattern を観測 → 昇格の閾値判定 | `rules/evolution/promotion-judgment.md:15` | 0 | 0 |
-| S11 | merge 完了直後 → L1 変更の短窓観察 | `rules/operations/main-agent-procedures.md:296` | 1 | 1 |
+| S11 | merge 完了直後 → L1 変更の短窓観察 | `rules/operations/main-agent-procedures.md:233` | 1 | 1 |
 | S12 | session 開始 → cold-start synthesis | `rules/evolution/cold-start-synthesis.md:11` | 2 | 1 |
 | | **合計** | | **14** | **4** |
 
@@ -95,6 +95,7 @@ S2 のみ #1564 実測2 の記録（ツール2 / 文脈内2）と一致しない
 - 差し替え（#2136）—— 旧アンカー `Sub-issue work exceeding parent body literal ... requires dialogue confirm`（`rules/task/task.md`）は、同じ行いを常時ロードで持つ `rules/operations/main-agent-procedures.md` Sub-issue rules の写しとして #2136 で外れた。新アンカーは到達先そのもの `Issue body literal is the scope boundary. ... fire a dialogue confirm`（表の `file:line`）。上の跳躍数は baseline タグ時点の実測なので書き換えない。
 - 追記（#2138）—— アンカー文は `rules/operations/main-agent-procedures.md` Sub-issue rules に文面のまま残る（アンカーの差し替えではない）。閾値、同期集合の carve-out、confirm の形、literal に当たらない発火の禁止、PR レビュー時の発火の却下は `skills/task-sub-issue/SKILL.md` Scope-exceed dialogue confirm へ移り、アンカーの直後の 1 行がそこを名指す。#2136 以降の到達先は常時ロード面の内側（ツール跳躍 0）だったので、confirm を実際に出すまでの経路はツール跳躍が 1 増える（baseline の値 1 と同じ数に戻る）。表の数値は baseline タグ時点の実測なので書き換えない。増分の理由: 発火条件（どの literal を越えたら、どの時点で）は常時ロードに残るので、発火は skill の自動起動の想起に依存しない。skill を開くのは発火すると決めた後、confirm の形と carve-out を読むときだけで、その 1 行が名指す。これらの詳細が要るのは発火の場面だけで、それ以外のすべてのセッションで約 1.5 KB を文脈に載せていた。跳躍先は `task-*` skill なのでメインが開ける。
 - 追記（#2209）—— #1764 で skill 側に残ったポインタ節（`skills/operations-on-sub-issue/SKILL.md` Sub-issue Rules）は #2209 で削除した。経路はアンカーの直後の 1 行が `skills/task-sub-issue/SKILL.md` を名指す形のままで、跳躍数は変わらない。表の数値は baseline タグ時点の実測なので書き換えない。
+- 差し替え（#2408）—— 旧アンカー `Issue body literal is the scope boundary. ... fire a dialogue confirm` は、範囲を超えるときの確認をやめた #2408 で外れ、到達先の `skills/task-sub-issue/SKILL.md` Scope-exceed dialogue confirm も節ごと削除した。適用瞬間は残り、することは「目的に要る変更は本文に理由を足して進める、要らない変更は別の issue にする、人間が決めた制約を破るときだけ聞く」になった。新アンカーは同じ節の `The issue body is the scope boundary.`（表の `file:line`）。することはアンカーの直後に完結しており、新しい経路はツール跳躍 0・文脈内跳躍 0 である。表の数値は baseline タグ時点の実測なので書き換えない。
 
 **S5** — anchor: `brake 2 (L1 only)`
 - → `adapter/claude/agents/l1-gate-eval.md` `[tool]`

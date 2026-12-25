@@ -144,14 +144,14 @@ Claim only the memo about to be reviewed, before starting. A claim comment on an
 
 ## Sub-issue rules
 
-Actor = the parent on every judgment below. The subagent is the actor that detects a scope exceed mid-implementation, and has no dialogue surface to fire the confirm on.
+Actor = the parent on every judgment below. Scope boundary also binds the subagent implementing the issue.
 
 Simultaneous tasks in the same session: tasks that together make one deliverable = create a parent issue + sub-issues, not multiple independent issues. A task that can ship on its own = an independent issue, not a sub-issue.
-Open `skills/task-sub-issue/SKILL.md` when a sub-issue is about to be created, classified or linked, when several ready issues are about to run, when a scope-exceed confirm is about to fire, and when per-sub-issue PRs already exist on a parent.
+Open `skills/task-sub-issue/SKILL.md` when a sub-issue is about to be created, classified or linked, when several ready issues are about to run, and when per-sub-issue PRs already exist on a parent.
 
-Scope-exceed dialogue confirm:
-Issue body literal is the scope boundary. At sub-issue creation OR mid-implementation, when a planned change exceeds the parent body literal — either a negative-constraint clause ("do not X" / "X only" / "this issue handles X only") or the enumerated target-file set — fire a dialogue confirm before the commit that would carry the exceeding change.
-Before firing, read the threshold, the synchronized-set carve-out and the confirm shape at `skills/task-sub-issue/SKILL.md` Scope-exceed dialogue confirm.
+Scope boundary:
+The issue body is the scope boundary. A change its purpose needs beyond the listed target files: update the body with the reason, then make it. A change its purpose does not need: a separate issue.
+A change that would break a constraint the human decided is asked first.
 
 </sub-issue-rules>
 
@@ -221,7 +221,7 @@ Actor of the self-review = the parent in `auto` / `semi_auto`, the subagent in `
 
 AI self-review is mandatory in every mode, and its outcome is posted with `gh pr review {pr} -R {owner}/{repo} --comment`.
 Local-only success does not close review.
-Version type unclear -> minor, and ask the human.
+Version type unclear -> write minor, without asking the human.
 A confirmation embedded in a human's APPROVED comment ("did you also do X?") is an additional gate: respond to it in the same session.
 
 </pr-review>

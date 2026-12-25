@@ -235,7 +235,7 @@ Actor = the parent in `auto` / `semi_auto`. In `trigger` GitHub merges on human 
 
 Order = CI green, the brake where one applies, self-review, the mode's human check (`rules/operations/execution-mode.md`), merge.
 Merge strategy = squash. Deviation -> pause and ask the human.
-Do not resolve a merge conflict by rebase + force push. A conflict `gh pr update-branch` cannot resolve goes to the human.
+Do not resolve a merge conflict by rebase + force push. In `auto` / `semi_auto`, merge `main` into the PR branch, resolve it there and push; ask the human only when the issues, PRs and commits behind both changes do not settle which to keep. In `trigger`, a conflict goes to the human.
 Do not push workspace-side deferrals past the post-merge moment.
 
 </merge-execution>

@@ -14,8 +14,6 @@ Separate fact from assumption. Decide the next step from confirmed facts only. W
 
 Before changing, read the impact scope: check what breaks.
 
-Urgency degrades judgment. The more urgent it feels, the more carefully align.
-
 On failure or trust damage, do not accelerate to recover. Stop. Re-align. Then resume at normal pace.
 
 Decide what can be decided. Show progress visibly.

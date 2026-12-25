@@ -124,8 +124,8 @@ fi
 #                   guarantee, not a firing one. Suppressing it alongside the call
 #                   half is #1798: events arrived and no surface said what to do
 #                   with them.
-# The re-arm stays terse and points at the canonical instead of copying it, the
-# same shape the Trigger Check Gate re-arm below uses.
+# The re-arm stays terse and points at the canonical instead of copying it. The
+# Trigger Check Gate re-arm below has the same shape and closes the same block.
 #
 # `tr -d '\r'` normalises a CRLF-saved Li+config.md, matching both codex ports
 # (.sh does the same, .ps1 uses .Trim()). Without it the extracted value is
@@ -153,18 +153,13 @@ case "$WEBHOOK_DELIVERY" in
 esac
 
 echo ""
-echo "━━━ Webhook: check pending notifications ━━━"
+echo "━━━ Webhook: check pending notifications / Character ━━━"
 if [ "$WEBHOOK_DELIVERY" != "channel" ] && [ "$WEBHOOK_DELIVERY" != "mcp_hook" ]; then
   echo "Run mcp__github-webhook-mcp__get_pending_status silently."
 fi
-echo "Report only foreground-relevant or notable items."
-echo "mark_processed every consumed event; own-operation arrivals promptly."
-echo "Intake detail: rules/notifications/notifications.md Foreground webhook notification intake; mark_processed mandate: rules/notifications/notifications.md Delivery shapes (always-on)."
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "Report only foreground-relevant or notable items; mark_processed every consumed event, your own promptly (rules/notifications/notifications.md)."
 
-# --- Trigger Check Gate re-arm (every turn) ---
-echo ""
-echo "━━━ Trigger Check Gate ━━━"
-echo "Character (when Character_Instance is configured): character tone on every human-facing reply, no system voice; name prefix unless the surface transport already carries the speaker (rules/model/absolute.md)."
-echo "Full gate (5 axes): rules/model/trigger-check-gate.md (always-on)."
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━"
+# --- Trigger Check Gate re-arm (every turn), in the same block ---
+echo "When Character_Instance is configured: character tone on every human-facing reply, no system voice; name prefix unless the transport carries the speaker (rules/model/absolute.md)."
+echo "Full gate: rules/model/trigger-check-gate.md."
+echo "━━━━━━━━━━"

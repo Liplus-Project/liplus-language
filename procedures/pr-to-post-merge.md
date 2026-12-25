@@ -100,11 +100,10 @@ Pre-merge mergeable state check (direct-merge path only):
   gh pr view {pr} -R {owner}/{repo} --json mergeStateStatus --jq '.mergeStateStatus'
   CLEAN -> proceed to merge.
   BEHIND -> gh pr update-branch {pr} -R {owner}/{repo} -> restart [CI Loop] from step1.
-  CONFLICTING -> attempt non-destructive update: gh pr update-branch {pr} -R {owner}/{repo}
-    if it succeeds: restart [CI Loop] from step1
-    if it fails on merge conflict: comment on issue -> escalate to human.
-      Do not fall back to rebase + force push: force push is an unconditional human judgment gate
-      (`rules/operations/main-agent-procedures.md` Human confirmation required).
+  DIRTY (conflicts with main) -> the parent resumes the implementation subagent (no resume target held -> spawns a fresh one, which reads the issue, the PR and its thread, and the branch commits first), which fetches, merges origin/main into the PR branch, resolves the conflict, commits, and pushes without force -> restart [CI Loop] from step1.
+    Read the issues, PRs and commits behind both changes before choosing what to keep. They do not settle it -> git merge --abort, then ask the human (`rules/operations/main-agent-procedures.md` Judgment request).
+    After CI green and before the merge: a brake already done -> run its next round on the new head (`skills/evolution-parallel-agent-eval/SKILL.md` Procedure); a self-review already done -> redo it on what the resolution changed.
+    Do not rebase + force push: force push is an unconditional human judgment gate (`rules/operations/main-agent-procedures.md` Human confirmation required).
   BLOCKED or UNKNOWN -> wait and recheck (GitHub may still be computing)
 
 Merge strategy:

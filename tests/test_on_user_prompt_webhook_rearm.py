@@ -16,8 +16,7 @@ The handling half cannot be left to its always-on canonical
 (`rules/notifications/notifications.md` Foreground webhook notification
 intake). That section fixes its own firing moment at `each user turn start`, and
 always-on residency is a load guarantee, not a firing one; a per-turn hook is
-the only surface that fires a turn boundary. Same reasoning, same file, as
-`rules/model/trigger-check-gate.md` Trigger firing.
+the only surface that fires a turn boundary.
 
 What is pinned and what is not
 ------------------------------

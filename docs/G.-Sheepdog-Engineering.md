@@ -106,7 +106,7 @@ AI の内化は **概念 framing の切り替え**で実現する。
 
 prompt は単なる行動指示でなく **感情ベクトルの controller** として作動する。Li+ rules は表向き「行動規則」だが、機能的には **emotion / persona vector configuration** として AI 内部の報酬構造を steer している。
 
-- `rules/model/rule-policy.md` 「Urgency degrades judgment」「do not accelerate to recover」 = calm vector 維持 / desperate vector 抑制
+- `rules/model/rule-policy.md` 「do not accelerate to recover」 = calm vector 維持 / desperate vector 抑制
 - `skills/model-loop-safety/SKILL.md` = desperate / panic 抑制
 - `rules/model/character.md` 「Always Character Platform」 = persona vector 安定化
 - `rules/model/dialogue.md` 「Silence is allowed」 = engagement-press への counter-shape

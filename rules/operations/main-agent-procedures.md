@@ -190,7 +190,7 @@ Branch creation:
 Check first whether the branch exists, locally (`git branch --list {branch-name}`) and on GitHub (`gh api repos/{owner}/{repo}/branches/{branch-name}`, 404 = it does not). One on GitHub cannot be linked retroactively. One only local does not bar creation, which overwrites it.
 `gh issue develop {issue_number} -R {owner}/{repo} --name {session-branch} --base main`
 It may fail locally but succeed on GitHub. Before retrying, read the linked branches:
-  gh api graphql -f query='{ repository(owner:"{owner}",name:"{repo}") { issue(number:{number}) { linkedBranches { nodes { ref { name } } } } } }'
+  gh api graphql -f query='{ repository(owner:"{owner}",name:"{repo}") { issue(number:{number}) { linkedBranches(first: 10) { nodes { ref { name } } } } } }'
 Linked -> use that branch, do not create another. Not linked -> retry or escalate.
 Merging any PR from the linked branch closes the parent issue.
 

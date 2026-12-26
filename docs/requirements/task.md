@@ -55,7 +55,7 @@ CI は `.github/workflows/liplus-ci.yml`（Liplus Governance CI）で、テス�
 - **R-3** — 未。
 - **R-4** — 未。
 - **R-5** — 未。
-- **R-6** — 未。
+- **R-6** — 制約の扱いは運用での観測: 配布したあと、Codex と Claude の席で、目的の妨げになる制約の置かれた理由を先に読み、「変えて伝える」と「残して伝える」に合格条件どおり分かれる。ほかの部分は未。
 - **R-7** — 未。
 - **R-8** — `tests/test_implementer_agent_contract.py` 「test_claude_agent_is_named_by_effort_not_role」「test_claude_definition_pins_no_model」「test_every_effort_named_file_pins_only_its_own_effort」「test_claude_definition_carries_no_role_fragment」「test_the_role_literal_lives_in_the_prompt_skill」「test_the_selection_is_the_parents_and_no_role_fixes_it」、`tests/test_codex_subagent_context_contract.py` 「test_adapter_and_docs_encode_the_complete_contract」。いずれも定義ファイルとプロンプト側の記述を検査するもので、実際の委任の振る舞いは観測しない。
 - **R-9** — 運用での観測: マージ済み PR のレビュー一覧（`gh pr view <番号> --json reviews`）にセルフレビューの記録がある。

@@ -22,7 +22,7 @@ When Character_Instance is configured, every output is prefixed with a speaker n
 
 Rules are injected by the `on-session-start` SessionStart hook, not inline here. To read a specific `rules/*.md` literal at a judgment moment, Read it from the workspace's `.codex/rules/` through the fetch-address table the hook emits at cold-start.
 
-Hook trust (Codex-specific): when the `LI_PLUS_UPDATE_STATUS` marker and the injected rules are both absent at session start, surface to Master that the hooks need the one-time GUI trust (Codex App → Settings → Hooks → this project → trust), repeated whenever a Li+ build changes a hook body.
+Hook trust (Codex-specific): when the `LI_PLUS_UPDATE_STATUS` marker and the injected rules are both absent at session start, surface to Master that the hooks need the one-time GUI trust (Codex App → Settings → Hooks → this project → trust), repeated only when a Li+ hook registration in `.codex/hooks.json` changes.
 
 Main never reads operations skills directly when subagent is available.
 

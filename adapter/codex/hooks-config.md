@@ -32,9 +32,15 @@ Unlike Claude hooks, **Codex hooks require a one-time GUI trust before they run*
    App and go to **Settings → Hooks → (this project row) → trust**.
    - The CLI `/hooks` command does **not** exist in the Codex App — trust is
      GUI-only.
-2. Trust is granted **per hook content hash**. When a Li+ build changes a hook
-   body (tag bump regenerates `*.ps1` / `*.sh`), Codex **re-prompts for trust**.
-   Master must re-trust after each build that touches the hooks.
+2. Trust is granted **per hook registration**: the event, the matcher, the handler
+   definition written in `hooks.json` (command, timeout and its other fields), and
+   the handler's position in the file. When one of these changes, that hook needs
+   trust again. The contents of the script the command runs are not part of it: a
+   build that only regenerates `*.ps1` / `*.sh` / `codex-output-style.py` needs no
+   re-trust, so do not ask for it. A difference in whitespace or key order alone is
+   not a registration change. Source, Codex 0.177.4:
+   [`hook_hash`](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/hooks/src/engine/discovery.rs),
+   [`hook_key`](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/hooks/src/lib.rs).
 3. Before trust is granted, hooks do **not** run (and write no log) — this is the
    trust gate stopping execution, not a discovery failure. Skills are unaffected
    (no trust gate).
@@ -86,8 +92,7 @@ entry in place. The style installer alone leaves the rules registration untouche
   (`hooks.json` is Li+ owned).
 - Hook script bodies (`hooks/*.ps1`, `hooks/*.sh`) are regenerated on tag
   mismatch (per the `# Source: ... ({LI_PLUS_TAG})` comment line). Regeneration
-  changes the content hash, which **invalidates the GUI trust** — re-trust is
-  required (see above).
+  needs no re-trust (see above).
 
 ## Path safety
 
@@ -174,8 +179,8 @@ Target: `{workspace_root}/.codex/hooks.json`
   installed location.
   The style handler has `additionalContextLimit: 0`; the helper caps its UTF-8 JSON
   output at 128 KiB. Do not register a second persona handler on the same matcher.
-  A changed helper body requires native GUI hook trust again. Never bypass trust
-  or hand-edit trust hashes. Protocol and failure semantics are owned by
+  A changed helper body needs no new GUI hook trust; a changed registration does.
+  Never bypass trust or hand-edit trust hashes. Protocol and failure semantics are owned by
   `adapter/codex/character-config.md`.
 
 - Codex matchers are regex: `"startup|resume|clear|compact"` matches all four

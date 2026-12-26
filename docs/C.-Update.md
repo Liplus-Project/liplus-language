@@ -250,7 +250,7 @@ Codex ホストでは Phase 4 claude branch と同型に adapter / rules / skill
 - hook は `.codex/hooks/`（`*.ps1` が Windows ネイティブ主経路 + `*.sh` POSIX フォールバック）に配置し、`.codex/hooks.json` で登録
 - subagent の定義ファイルは置かない。Codex の子は組み込みエージェントとして spawn し、役割の説明は spawn プロンプトが、`model` と `reasoning_effort` は spawn 呼び出しが運ぶ（#2176）。本 branch は `.codex/agents/` に何も書かず、何も消さない。以前の build が置いた `implementer.toml` / `brake-evaluator.toml` / `dialogue-evaluator.toml` は既存ワークスペースに残るが、どの spawn も名指さないため不活性である。片付けはそのワークスペースを運用する人の手に残る
 
-**Codex hook trust 前提条件（ユーザーへ明示）:** Codex の hook は実行前に一度だけ GUI trust が必要（Codex App → 設定 → フック → 当該プロジェクト → 信頼する）。build が hook 本体を変えるたびに再 trust が必要（trust は内容ハッシュ単位）。trust 前は SessionStart の rules 注入と毎ターンの gate 再注入が無音で何もしない。bootstrap は hook ファイルを書くが trust は付与できないため、Phase 6 完了報告で GUI trust を案内する。詳細は [D. Installation](D.-Installation) を参照。
+**Codex hook trust 前提条件（ユーザーへ明示）:** Codex の hook は実行前に一度だけ GUI trust が必要（Codex App → 設定 → フック → 当該プロジェクト → 信頼する）。再 trust が要るのは `.codex/hooks.json` の登録（コマンド、matcher、timeout など）が変わったときで、hook 本体が変わっただけなら要らない。trust 前は SessionStart の rules 注入と毎ターンの gate 再注入が無音で何もしない。bootstrap は hook ファイルを書くが trust は付与できないため、初めて登録したときと登録が変わったときに Phase 6 完了報告で GUI trust を案内する。詳細は [D. Installation](D.-Installation) を参照。
 
 **4x.0. アダプター置換前のキャラ保持**
 
@@ -298,18 +298,18 @@ Codex ホストでは Phase 4 claude branch と同型に adapter / rules / skill
   - `adapter/codex/hooks-config.md` — `.codex/hooks.json` の JSON ブロックをリテラルで保持（`config.toml [hooks]` 代替スニペットも併記）
   - `adapter/codex/hooks/*.ps1`（Windows ネイティブ主経路）+ `adapter/codex/hooks/*.sh`（POSIX フォールバック）
   - Python >=3.11 の `scripts/codex_output_style.py` を `.codex/hooks/codex-output-style.py` として byte-faithful 導入・内容更新する。この helper の出力上限は 128 KiB。スタイル用インストーラー単体では規則用の登録は変わらない。
-- 導入・更新時に、SessionStart の規則用とスタイル用の各コマンドに整数の `additionalContextLimit: 0` があることを確認する。旧版でこの欄がなかった場合も、既存の規則用登録に追加する。無関係な登録は保持する。登録やフック本体の更新後は GUI trust を再確認する。resolve 成功だけで trust 済みとしない。
+- 導入・更新時に、SessionStart の規則用とスタイル用の各コマンドに整数の `additionalContextLimit: 0` があることを確認する。旧版でこの欄がなかった場合も、既存の規則用登録に追加する。無関係な登録は保持する。登録の更新後は GUI trust を再確認する。resolve 成功だけで trust 済みとしない。
 - **`.ps1` のバイト忠実コピー（重要）:** `.ps1` は BOM 付き UTF-8（先頭 3 バイト `EF BB BF`）。これを呼び出す Windows PowerShell 5.1 は BOM 無しの非 ASCII `.ps1` を誤読する。`.ps1` は生バイトでコピーし、BOM を剥がす / 付け直す / 改行を書き換えるテキスト変換を通さない。インストール後、各 `.ps1` が `EF BB BF` で始まることを検証する（`.sh` は BOM 無し LF 終端 UTF-8、こちらもそのままコピー）
 - hook 本体の `{LI_PLUS_TAG}` 置換: `# Source: ... ({LI_PLUS_TAG})` 行の token を解決済みターゲットタグへ置換。BOM とその他バイトを保つためバイトレベルの token 置換で行う（token は ASCII、置換は先頭 BOM に触れない）
 - `.codex/hooks.json` の `{WORKSPACE_ROOT}` 置換: Codex の hook は絶対パスが必要（`$CLAUDE_PROJECT_DIR` 相当が無い）。`.codex/hooks.json` 内の `{WORKSPACE_ROOT}` をすべて絶対 workspace パスへ置換。スペースを含むパスは quote（テンプレートは `-File` 引数を既に quote 済み）
 - `{workspace_root}/.codex/hooks.json` は Li+ 所有（compare-and-overwrite）:
   - 存在しない → `adapter/codex/hooks-config.md` の JSON ブロックから生成（`{WORKSPACE_ROOT}` 置換済み）。`{workspace_root}/.codex/hooks/` を作成し `adapter/codex/hooks/*.ps1`・`*.sh` をバイト忠実にコピー
   - 存在し内容が byte 一致 → スキップ
-  - 存在し内容が異なる → テンプレートで上書き（ユーザー固有の Codex 設定は Li+ 非所有の `{workspace_root}/.codex/config.toml` に置く。hook を TOML 配置したい場合は `config.toml [hooks]` スニペットが代替。hooks.json と TOML を両用しない＝二重登録になる）
+  - 存在し内容が異なる → テンプレートで上書き。上書きの前に Li+ の登録を JSON として見比べ、変わったかどうかを 6.2 で使う（ユーザー固有の Codex 設定は Li+ 非所有の `{workspace_root}/.codex/config.toml` に置く。hook を TOML 配置したい場合は `config.toml [hooks]` スニペットが代替。hooks.json と TOML を両用しない＝二重登録になる）
   - SessionStart は単一の regex matcher `startup|resume|clear|compact`（Codex の matcher は regex、1 エントリで 4 ソースを網羅）。rules 注入 + cold-start 素材はどのセッション入口でも発火
 - `{workspace_root}/.codex/hooks/*.{ps1,sh}` の tag 追跡再生成:
   - 既存ファイルの `# Source: ... (build-...)` 行のタグを確認。一致でスキップ、不一致 / タグなしで再コピー（バイト忠実 .ps1 + `{LI_PLUS_TAG}` 置換）
-  - 再生成は hook 内容ハッシュを変えるため Codex の GUI trust を**無効化**する。完了報告で再 trust を案内する
+  - 再生成しても Codex の GUI trust は有効なままなので、これを理由に再 trust を頼まない
 - `on-session-start` が Codex の rules 注入 + Cold-start Synthesis 素材 emitter。`rules/**/*.md`、および `docs/records/Decision-Structure.md` と `skills/*/SKILL.md` を、clone の working tree ではなく、adapter 自身のインストール済み sentinel タグに固定した LI_PLUS_REPO clone の `git archive` 抽出から読む（sentinel タグが解決できない場合や抽出に失敗した場合は working tree にフォールバック）。api モードでは Claude 版と同じく `{workspace_root}/.liplus-extract/{sentinel タグ}/` から読み、無ければ GitHub の tarball から埋める。rules の literal を `additionalContext` で注入（Claude の `.claude/rules/` 常時フォルダの Codex 代替）+ update-status marker（LI_PLUS_UPDATE_STATUS、startup matcher 限定）+ language contract marker（LI_PLUS_BASE_LANGUAGE / LI_PLUS_PROJECT_LANGUAGE、全 matcher）+ diff-only cold-start 素材。synthesis は hook ではなく Character_Instance を介して AI が行う
 - `.sh` ファイルに実行権限を付与（`.ps1` は `powershell -File` 経由で呼ばれるため実行ビット不要）
 
@@ -370,10 +370,11 @@ URL から owner / repository name は parse して抽出する（gh CLI integra
 
 **6.1. 更新同期完了を報告する。**
 
-**6.2. runtime=codex のみ — 一度きりの GUI hook trust を案内する**
+**6.2. runtime=codex のみ — GUI hook trust を案内する（条件付き）**
+
+案内するのは、この実行で Li+ の hook を初めて登録したときと、Li+ の hook の登録を変えたときだけ（スタイル用インストーラーは自分の登録の変化を `trust_required` で返す）。
 
 - Codex App を開き hook を trust するよう案内する（設定 → フック → 当該プロジェクト → 信頼する）。trust 付与までは SessionStart の rules 注入と毎ターンの Trigger Check Gate 再注入が走らない（Phase 4 codex 冒頭、step-by-step は [D. Installation](D.-Installation)）。
-- 本 bootstrap が hook 本体を再生成した場合（tag bump）、trust の再付与が必要なことを伝える（trust は内容ハッシュ単位）。
 
 ---
 

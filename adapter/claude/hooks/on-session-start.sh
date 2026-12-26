@@ -200,8 +200,7 @@ LIPLUS_DIR="$PROJECT_ROOT/$LI_PLUS_REPO_NAME"
 #     began; the functions run, the run is recorded, and the hook exits at the
 #     end of this block, before the pre-bootstrap guard and every other step.
 # The body stays inside this hook file rather than a sourced helper, as in the
-# codex ports, where native hook trust is granted to a hook file's content
-# (adapter/codex/hooks-config.md) and a sourced file would run outside it.
+# codex ports.
 
 emit_section() {
   local banner="$1"

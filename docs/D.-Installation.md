@@ -200,7 +200,7 @@ Claude の hook と違い、**Codex の hook は実行前に一度だけ GUI で
 
 1. bootstrap が `.codex/hooks.json` と `.codex/hooks/*` を書いた後、**Codex App → 設定 (Settings) → フック (Hooks) → 当該プロジェクトの行 → 信頼する (trust)** をトグルします。
    - CLI の `/hooks` コマンドは **Codex App には存在しません**。trust は GUI 専用です。
-2. trust は **hook の内容ハッシュ単位**です。Li+ の build 更新で hook 本体が変わる（tag bump で `*.ps1` / `*.sh` が再生成される）たびに、Codex は **再度 trust を要求**します。build 更新のたびに再 trust してください。
+2. trust は **hook の登録単位**です。`.codex/hooks.json` の登録（イベント、matcher、コマンドや timeout などの定義、並び順）が変わると、その hook は **もう一度 trust が必要**です。呼び出される hook 本体（`*.ps1` / `*.sh` など）が Li+ の build 更新で変わっただけなら、再 trust は要りません。
 3. trust 前は hook は走らず、ログも書かれません（＝発見失敗ではなく trust ゲートでの停止）。skill は trust ゲートの影響を受けません（trust 不要で発火）。
 
 trust が無いと SessionStart の rules 注入と毎ターンの Trigger Check Gate 再注入が無音で何もしません＝Codex 上の Li+「常時オン」挙動の硬い前提条件です。

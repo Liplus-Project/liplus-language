@@ -49,6 +49,7 @@ def install(source: Path, workspace: Path, *, apply: bool = False) -> dict:
     if not isinstance(groups, list):
         raise MigrationBlocked("Invalid SessionStart registration")
     desired = registration(workspace)
+    registration_changed = True
     found = []
     for group in groups:
         for index, handler in enumerate(group.get("hooks", [])):
@@ -60,6 +61,7 @@ def install(source: Path, workspace: Path, *, apply: bool = False) -> dict:
         group, index, previous = found[0]
         if group.get("matcher") != "startup|resume|clear|compact" or previous not in (desired, old.get("handler")):
             raise MigrationBlocked("Modified output-style registration requires resolution")
+        registration_changed = previous != desired
         group["hooks"][index] = desired
     else:
         group = next((g for g in groups if g.get("matcher") == "startup|resume|clear|compact"), None)
@@ -110,7 +112,7 @@ def install(source: Path, workspace: Path, *, apply: bool = False) -> dict:
                 path.write_bytes(originals[path])
         raise
     return dict(report, status="installed", applied=True, backups=saved,
-                trust_required=bool(changes))
+                trust_required=registration_changed)
 
 
 def main() -> int:

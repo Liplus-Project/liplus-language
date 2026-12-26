@@ -304,11 +304,22 @@ class InstallationFixture(BaseStyleFixture):
         self.assertEqual(style["additionalContextLimit"], 0)
         self.assertEqual(len(updated["SessionStart"][0]["hooks"]), 2)
         self.assertEqual(self.config.read_bytes(), config)
-        self.assertFalse(install_handler(source, self.root, apply=True)["changed"])
+        repeated = install_handler(source, self.root, apply=True)
+        self.assertFalse(repeated["changed"])
+        self.assertFalse(repeated["trust_required"])
         next_source = self.root / "next-helper.py"
         next_source.write_bytes(source.read_bytes() + b"\n# fixture revision\n")
-        install_handler(next_source, self.root, apply=True)
+        body_only = install_handler(next_source, self.root, apply=True)
+        self.assertIn(str(self.helper), body_only["changed"])
+        self.assertFalse(body_only["trust_required"])
         self.assertEqual(self.helper.read_bytes(), next_source.read_bytes())
+        manifest = self.root / ".codex/state/liplus-output-style.json"
+        older_hooks, older_record = json.loads(hooks.read_bytes()), json.loads(manifest.read_bytes())
+        for handler in (older_hooks["hooks"]["SessionStart"][0]["hooks"][1], older_record["handler"]):
+            handler["timeout"] = 5
+        hooks.write_text(json.dumps(older_hooks), encoding="utf-8")
+        manifest.write_text(json.dumps(older_record), encoding="utf-8")
+        self.assertTrue(install_handler(next_source, self.root, apply=True)["trust_required"])
         self.assertEqual(json.loads(hooks.read_bytes())["hooks"]["SessionStart"][0]["hooks"][0], rules_handler)
         self.helper.write_bytes(b"user modified")
         with self.assertRaises(MigrationBlocked):

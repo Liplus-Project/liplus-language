@@ -109,7 +109,8 @@ interprets control JSON only after command exit 0;
 a nonzero hook exit is a failed handler whose stop flag is not interpreted.
 Resolve errors keep exit 1. This transport difference makes the explicit hook
 stop decision available to the host.
-Changed hook bytes need native GUI trust again. Do not bypass trust or edit hashes.
+A changed hook registration needs native GUI trust again; changed helper bytes alone
+do not. Do not bypass trust or edit hashes.
 
 ## Explicit one-time migration
 

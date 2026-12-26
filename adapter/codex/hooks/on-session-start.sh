@@ -184,8 +184,7 @@ LIPLUS_DIR="$PROJECT_ROOT/$LI_PLUS_REPO_NAME"
 # defined here as functions ahead of every other step, so that one
 # body serves the SessionStart run (every matcher) and the first-turn-of-the-day
 # run on-user-prompt.sh starts with the argument `date-surfaces`. The body stays
-# inside this hook file: native hook trust is granted to a hook file's content
-# (adapter/codex/hooks-config.md), and a sourced helper would run outside it.
+# inside this hook file rather than a sourced helper.
 
 # A candidate qualifies as MEMORY_DIR only when it holds at least one file that
 # some MEMORY_DIR consumer reads. Directory existence alone is not the criterion:

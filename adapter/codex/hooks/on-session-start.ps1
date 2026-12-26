@@ -167,8 +167,7 @@ $liplusDir = Join-Path $projectRoot $liplusRepoName
 # defined here as functions ahead of every other step, so that one
 # body serves the SessionStart run (every matcher) and the first-turn-of-the-day
 # run on-user-prompt.ps1 starts with the argument `date-surfaces`. The body stays
-# inside this hook file: native hook trust is granted to a hook file's content
-# (adapter/codex/hooks-config.md), and a sourced helper would run outside it.
+# inside this hook file rather than a sourced helper.
 
 # A candidate qualifies as $memoryDir only when it holds at least one file that
 # some $memoryDir consumer reads. Directory existence alone is not the criterion:

@@ -377,11 +377,12 @@ claude branch surface-for-surface, agents excepted (#1502 real-device-verified C
 
 Codex hook trust precondition (surface to the user, do not silently assume):
 Codex hooks require a one-time GUI trust (Codex App -> Settings -> Hooks -> this
-project -> trust) before they run, and re-trust whenever a build changes a hook
-body (trust is per content hash). Until trusted, the SessionStart rules injection
+project -> trust) before they run, and again when their registration changes; a
+changed hook body alone needs none (`adapter/codex/hooks-config.md` One-time GUI
+trust requirement). Until trusted, the SessionStart rules injection
 and the per-turn gate re-arm silently do nothing. Bootstrap writes the hook files
-but cannot grant trust; the completion report (Phase 6) must instruct the user to
-grant trust in the GUI. See `docs/D.-Installation.md` for the step-by-step.
+but cannot grant trust; the completion report asks the user for it under the
+condition in 6.2. See `docs/D.-Installation.md` for the step-by-step.
 
 4x.0. Resolve character delivery before adapter replacement:
 - First validate project style state using the output-style helper without a
@@ -595,8 +596,8 @@ is expressed via the skill-name prefix convention (e.g. `evolution-judgment-lear
   on startup/resume/clear/compact. Update an older Li+ rules entry in place,
   including when the field is absent. Preserve unrelated handlers. The style
   installer alone does not update the rules entry. The style helper bounds its
-  UTF-8 output to 128 KiB. Recheck native GUI trust after registration or body
-  changes. Never bypass trust or edit hashes. Resolve metadata is not proof of trust.
+  UTF-8 output to 128 KiB. Recheck native GUI trust after registration changes.
+  Never bypass trust or edit hashes. Resolve metadata is not proof of trust.
 - BYTE-FAITHFUL .ps1 copy (CRITICAL): the `.ps1` files are UTF-8 WITH BOM
   (first three bytes EF BB BF). Windows PowerShell 5.1 — the interpreter the
   `commandWindows` line invokes — misparses BOM-less non-ASCII `.ps1`. Copy the
@@ -627,7 +628,9 @@ is expressed via the skill-name prefix convention (e.g. `evolution-judgment-lear
     Normalization applies to both sides before comparison and covers two points only:
     CRLF -> LF, and presence or absence of a trailing newline. Nothing else is normalized —
     a difference in whitespace, key order, indentation or any value falls to the branch below.
-  - If it exists and content differs: overwrite with the rendered template.
+  - If it exists and content differs: overwrite with the rendered template. Before
+    overwriting, compare the Li+ registrations on both sides as parsed JSON; 6.2 needs
+    whether one changed.
     (User-specific Codex settings belong in {workspace_root}/.codex/config.toml,
     which Li+ does not own; see adapter/codex/hooks-config.md File ownership
     boundary. If the user prefers TOML placement of hooks, the config.toml
@@ -642,9 +645,7 @@ is expressed via the skill-name prefix convention (e.g. `evolution-judgment-lear
   - If tag matches current target tag: skip (up to date).
   - If tag differs or is absent: regenerate by re-copying adapter/codex/hooks/*
     (byte-faithful .ps1 copy + {LI_PLUS_TAG} token substitution as above).
-  - Regeneration changes the hook content hash, which INVALIDATES the Codex GUI
-    trust. The completion report must remind the user to re-trust after any build
-    that regenerated a hook.
+  - Regeneration leaves the Codex GUI trust in place; do not ask for re-trust on it.
 - on-session-start is the Codex rules-injection + Cold-start Synthesis material
   emitter. It reads every `rules/**/*.md`, plus `docs/records/Decision-Structure.md` and
   `skills/*/SKILL.md`, from a `git archive` extraction of the LI_PLUS_REPO
@@ -710,10 +711,11 @@ Dependencies: all prior phases.
 
 6.1. Report completion.
 
-6.2. runtime=codex only — surface the one-time GUI hook trust requirement:
+6.2. runtime=codex only — ask for GUI hook trust only when this run registered the Li+
+hooks for the first time or changed a Li+ hook registration (what counts as a change =
+`adapter/codex/hooks-config.md` One-time GUI trust requirement; the style installer
+reports its own registration as `trust_required`). Otherwise do not ask:
 - Instruct the user to open the Codex App and grant hook trust
   (Settings -> Hooks -> this project -> trust). Until trusted, the SessionStart
   rules injection and the per-turn Trigger Check Gate re-arm do not run (see
   Phase 4 codex intro; full step-by-step in `docs/D.-Installation.md`).
-- If this bootstrap regenerated any hook body (tag bump), note that trust must be
-  re-granted (trust is per content hash).

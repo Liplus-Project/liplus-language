@@ -38,7 +38,9 @@ Unlike Claude hooks, **Codex hooks require a one-time GUI trust before they run*
    trust again. The contents of the script the command runs are not part of it: a
    build that only regenerates `*.ps1` / `*.sh` / `codex-output-style.py` needs no
    re-trust, so do not ask for it. A difference in whitespace or key order alone is
-   not a registration change.
+   not a registration change. Source, Codex 0.177.4:
+   [`hook_hash`](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/hooks/src/engine/discovery.rs),
+   [`hook_key`](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/hooks/src/lib.rs).
 3. Before trust is granted, hooks do **not** run (and write no log) — this is the
    trust gate stopping execution, not a discovery failure. Skills are unaffected
    (no trust gate).

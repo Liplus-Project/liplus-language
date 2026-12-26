@@ -714,7 +714,7 @@ Dependencies: all prior phases.
 6.2. runtime=codex only — ask for GUI hook trust only when this run registered the Li+
 hooks for the first time or changed a Li+ hook registration (what counts as a change =
 `adapter/codex/hooks-config.md` One-time GUI trust requirement; the style installer
-reports its own registration as `trust_required`). Otherwise do not ask:
+reports its own registration as `trust_required`):
 - Instruct the user to open the Codex App and grant hook trust
   (Settings -> Hooks -> this project -> trust). Until trusted, the SessionStart
   rules injection and the per-turn Trigger Check Gate re-arm do not run (see

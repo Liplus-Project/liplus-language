@@ -372,7 +372,7 @@ URL から owner / repository name は parse して抽出する（gh CLI integra
 
 **6.2. runtime=codex のみ — GUI hook trust を案内する（条件付き）**
 
-案内するのは、この実行で Li+ の hook を初めて登録したときと、Li+ の hook の登録を変えたときだけ（スタイル用インストーラーは自分の登録の変化を `trust_required` で返す）。どちらでもなければ頼まない。
+案内するのは、この実行で Li+ の hook を初めて登録したときと、Li+ の hook の登録を変えたときだけ（スタイル用インストーラーは自分の登録の変化を `trust_required` で返す）。
 
 - Codex App を開き hook を trust するよう案内する（設定 → フック → 当該プロジェクト → 信頼する）。trust 付与までは SessionStart の rules 注入と毎ターンの Trigger Check Gate 再注入が走らない（Phase 4 codex 冒頭、step-by-step は [D. Installation](D.-Installation)）。
 

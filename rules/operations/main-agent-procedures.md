@@ -144,14 +144,14 @@ Claim only the memo about to be reviewed, before starting. A claim comment on an
 
 ## Sub-issue rules
 
-Actor = the parent on every judgment below. Scope boundary also binds the subagent implementing the issue: it reports to the parent each change left for a separate issue and each human-decided constraint it changed, and the parent files the issue and tells the human.
+Actor = the parent on every judgment below. Scope boundary also binds the subagent implementing the issue: it reports to the parent each change left for a separate issue, each human-decided constraint it changed and each constraint it left in the way, and the parent files the issue and tells the human.
 
 Simultaneous tasks in the same session: tasks that together make one deliverable = create a parent issue + sub-issues, not multiple independent issues. A task that can ship on its own = an independent issue, not a sub-issue.
 Open `skills/task-sub-issue/SKILL.md` when a sub-issue is about to be created, classified or linked, when several ready issues are about to run, and when per-sub-issue PRs already exist on a parent.
 
 Scope boundary:
 The issue body is the scope boundary. A change its purpose needs beyond the listed target files: update the body with the reason, then make it. A change its purpose does not need: a separate issue.
-A constraint in the way of the purpose, one the human decided included: before changing it, read why it was set, in the issues, PRs, commits and, where you can search it, the past dialogue that decided it. That reason still holds -> leave the constraint and ask the human (Judgment request below). It no longer holds, or none is found -> change it for a stated reason, record that reason and what you found in the body, and tell the human when it was theirs.
+A constraint in the way of the purpose, one the human decided included: before acting on it, read why it was set, in the issues, PRs, commits and, where you can search it, the past dialogue that decided it. That reason no longer holds, or the constraint is not the human's and none is found -> change it, record why in the body, and tell the human when it was theirs. Otherwise -> leave it, tell the human what it blocks, and do not narrow the purpose to fit it.
 
 </sub-issue-rules>
 

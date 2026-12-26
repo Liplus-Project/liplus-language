@@ -151,7 +151,7 @@ Open `skills/task-sub-issue/SKILL.md` when a sub-issue is about to be created, c
 
 Scope boundary:
 The issue body is the scope boundary. A change its purpose needs beyond the listed target files: update the body with the reason, then make it. A change its purpose does not need: a separate issue.
-A constraint in the way of the purpose, one the human decided included: before acting on it, read why it was set, in the issues, PRs, commits and, where you can search it, the past dialogue that decided it. That reason no longer holds, or the constraint is not the human's and none is found -> change it, record why in the body, and tell the human when it was theirs. Otherwise -> leave it, tell the human what it blocks, and do not narrow the purpose to fit it.
+A constraint in the way of the purpose, one the human decided included: before acting on it, read why it was set, in the issues, PRs, commits and, where you can search it, the past dialogue that decided it. That reason no longer holds, or the constraint is not the human's and none is found -> change it, record why in the body, and tell the human when it was theirs. Otherwise -> leave it, do not narrow the purpose to fit it, and tell the human which part of the purpose stays unmet.
 
 </sub-issue-rules>
 

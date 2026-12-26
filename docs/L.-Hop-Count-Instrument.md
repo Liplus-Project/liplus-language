@@ -4,7 +4,7 @@
 
 計測対象は **規則の適用瞬間に、必要な literal に到達するまでのファイル遷移数**。同一タグに対して同じ数値を再現する静的到達性の計数であり、実行時計測ではない。
 
-**baseline tag = `build-2026-07-28.5`**（commit `6e616cb`）。以下の**跳躍数**はすべてこのタグ時点の実測。表中の行番号のみ、本 instrument を導入した PR（#1586-#1589）のマージ後の位置に合わせてある — 同 PR はいずれのシナリオでもツール呼び出し跳躍を変えていない。
+**baseline tag = `build-2026-07-28.5`**（commit `6e616cb`）。以下の**跳躍数**はすべてこのタグ時点の実測。表の起点欄は現行ソースの位置を示す。現行の起点が廃止されたシナリオは、起点欄に廃止を示す。本 instrument を導入した PR（#1586-#1589）では、いずれのシナリオでもツール呼び出し跳躍は変わっていない。
 
 ---
 
@@ -47,12 +47,12 @@
 |---|---|---|---:|---:|
 | S1 | self-evolution PR が CI green → 次に何を走らせるか | `rules/evolution/initiator-autonomy.md:49` | 3 | 0 |
 | S2 | subagent 完了 → 親の次の行動 | `adapter/claude/CLAUDE.md:47` | 1 | 0 |
-| S3 | webhook イベント到着 → 処理と `mark_processed` | `adapter/claude/CLAUDE.md:140` | 2 | 0 |
+| S3 | webhook イベント到着 → 処理と `mark_processed` | `adapter/claude/CLAUDE.md:141` | 2 | 0 |
 | S4 | sub-issue が親の本文範囲を超える | `rules/operations/main-agent-procedures.md:153` | 1 | 0 |
-| S5 | L1 evaluator の判定基準そのもの | `rules/evolution/initiator-autonomy.md:47` | 1 | 0 |
+| S5 | L1 evaluator の判定基準そのもの | 廃止（#1808） | 1 | 0 |
 | S6 | patch / minor / major の分類 | `rules/operations/release-version-rule.md:25` | 0 | 0 |
 | S7 | Li+update 実行要否の判定 | `adapter/claude/CLAUDE.md:9` | 0 | 0 |
-| S8 | memory 書き込み直前の persistence 判定 | `adapter/claude/CLAUDE.md:118` | 1 | 1 |
+| S8 | memory 書き込み直前の persistence 判定 | `adapter/claude/CLAUDE.md:119` | 1 | 1 |
 | S9 | 判断が settle した → 判断記録を書く | `rules/task/task.md:21` | 2 | 1 |
 | S10 | drift / pattern を観測 → 昇格の閾値判定 | `rules/evolution/promotion-judgment.md:15` | 0 | 0 |
 | S11 | merge 完了直後 → L1 変更の短窓観察 | `rules/operations/main-agent-procedures.md:233` | 1 | 1 |

@@ -492,7 +492,7 @@ condition in 6.2. See `docs/D.-Installation.md` for the step-by-step.
   reported as needed. `blocked` names no file: find the rule files that differ from both their recorded hash
   and the source, or that sit unrecorded at a source path with other content, and show them to the human.
   Only for a file the human agreed to give up, move it out of `.codex/rules/` and run this step again. No
-  such file -> tell the human that the character state (4x.0), the record or a link stopped it.
+  such file -> tell the human that the update stopped and that the cause is not identified.
 - Mirror all `rules/**/*.md` except `model/character_Instance.md`, retaining each
   relative path and byte content. The native character is user owned and is not
   reintroduced via the mirror. The helper verifies style/disabled or native read-back and leaves

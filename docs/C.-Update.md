@@ -266,7 +266,7 @@ Codex ホストでは Phase 4 claude branch と同型に adapter / rules / skill
 
 - 正本は `Li+update.md` 4x.0r。タグ解決した source の helper を実行し、style/disabled または legacy native 保存確認後に character_Instance.md を除く rules をコピーする。所有 manifest に従って更新・stale 削除し、無関係な追加 md と native execution-policy を保持する。既定は read-only plan、書込前 backup と読戻し・失敗時復旧を行う。
 - 4x.0 が 4x.1 へ進めると判断したあと、4x.1 の前に行う。`--apply` が `installed` を返したときだけ 4x.1 へ進む。`blocked` のとき、または helper が動かないときは、そこで更新を止める。sentinel のタグが前のまま残るので、次のセッションでも更新が要ると示される
-- `blocked` はファイル名を示さない。記録のハッシュとも本家とも違うファイルと、記録に無いのに本家と同じ場所にあって中身の違うファイルを探し、人間に示す。手放してよいと答えたものだけを `.codex/rules/` の外へ移し、この手順をもう一度行う。当てはまるファイルが無ければ、キャラの状態（4x.0）・記録・リンクのどれかで止まったと人間に伝える
+- `blocked` はファイル名を示さない。記録のハッシュとも本家とも違うファイルと、記録に無いのに本家と同じ場所にあって中身の違うファイルを探し、人間に示す。手放してよいと答えたものだけを `.codex/rules/` の外へ移し、この手順をもう一度行う。当てはまるファイルが無ければ、更新が止まったことと、原因は特定できていないことを人間に伝える
 
 **4x.1. アダプターの bootstrap**
 

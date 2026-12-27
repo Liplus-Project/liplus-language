@@ -364,7 +364,7 @@ first pass の旧文 "The parent then runs brake 1 at the position fixed by `rul
 
 **判断** — issue を作るときに版番号のマイルストーンを必ず付け、リリースのあとに消す仕組みを撤去した（2026-06-08、[#1475](https://github.com/Liplus-Project/liplus-language/issues/1475)、[#1476](https://github.com/Liplus-Project/liplus-language/pull/1476)）。
 
-**理由** — マイルストーンの機能のうち、締切・残り作業の推移・人手の配分の管理は人間のチームを前提にしたもので、AI が進める開発では働かないと判断した。残る役目は、どのリリースに何が入ったかをまとめることだけで、それはリリースノート、PR の `Closes`、commit の issue 番号からも分かる。必須をやめて、まとめる役目だけを残す縮小案もあったが、同じことが分かる仕組みを重ねて持つ理由が無いので、撤去を選んだ。6〜7 週間マイルストーンを作らなくても、リリースも issue の追跡も困らなかった。
+**理由** — マイルストーンの機能のうち、締切・残り作業の推移・人手の配分の管理は人間のチームを前提にしたもので、AI が進める開発では働かないと判断した。残る役目は、どのリリースに何が入ったかをまとめることだけで、それはリリースノート、PR の `Closes`、commit の issue 番号からも分かる。調査の issue などを必須から外して仕組みは残す縮小案（[#1427](https://github.com/Liplus-Project/liplus-language/issues/1427) の案 A）もあったが、同じことが分かる仕組みを重ねて持つ理由が無いので、撤去を選んだ。6〜7 週間マイルストーンを作らなくても、リリースも issue の追跡も困らなかった。
 
 **前提** — リリースノート、PR の `Closes`、commit の issue 番号の 3 つで、リリースの中身をたどれること。撤去してよかったかは、文書の上ではなく実際の運用で確かめる（[master-verification-at-runtime-not-spec](https://github.com/Liplus-Project/liplus-language/wiki/master-verification-at-runtime-not-spec)）。前提が崩れたら見直す。
 

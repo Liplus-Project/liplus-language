@@ -129,7 +129,7 @@ def install(source: Path, workspace: Path, host: str, tag: str, approve: tuple =
 
     originals: dict = {}  # workspace-relative path -> bytes on disk (None = absent)
     changes: dict = {}  # workspace-relative path -> new bytes (None = remove)
-    overwritten = []  # differed from the source, with no record telling an edit from an old version
+    overwritten = []  # replaced though different, with no record telling an edit from an old version
     released = []  # edited, retired from the source, approved: stays as the user's
     conflicts = []
     for name, (directory, pattern) in HOSTS[host].items():
@@ -167,7 +167,8 @@ def install(source: Path, workspace: Path, host: str, tag: str, approve: tuple =
                     kind = "edited" if digest(existing) != owned[relative] else None
                 elif first and has_layer(existing):
                     kind = None
-                    overwritten.append(key)
+                    if target is not None:
+                        overwritten.append(key)
                 else:
                     kind = "unowned"
                 if kind and key not in approve:

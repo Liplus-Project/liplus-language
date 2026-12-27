@@ -137,8 +137,9 @@ class WorkspaceCopiesTest(unittest.TestCase):
         self.user(character, owned("custom character"))
         report = self.run_install()
         self.assertEqual(self.bytes_of(SKILL), owned("a 1"))
-        self.assertEqual(report["overwritten_without_record"],
-                         sorted([SKILL, ".claude/skills/retired/SKILL.md", ".claude/rules/old/retired.md"]))
+        self.assertEqual(report["overwritten_without_record"], [SKILL])
+        self.assertEqual(report["removed"],
+                         [".claude/rules/old/retired.md", ".claude/skills/retired/SKILL.md"])
         backup = Path(report["backup"])
         self.assertEqual((backup / "claude/skills/task-a/SKILL.md").read_bytes(), owned("older or edited"))
         self.assertEqual((backup / "claude/skills/retired/SKILL.md").read_bytes(), owned("retired"))

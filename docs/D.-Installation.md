@@ -223,7 +223,7 @@ trust が無いと SessionStart の rules 注入と毎ターンの Trigger Check
 - `LI_PLUS_MODE=api` は clone を置かず、対象タグの tree を GitHub から取得して `.liplus-extract/<タグ>/` に展開します。生成される内容と hook の振る舞いは `clone` と同じです
 - local webhook fallback を使うなら `LI_PLUS_MODE=clone` を推奨します。bundled helper は `liplus-language/` clone を前提にします
 - Windows環境では `python3` コマンドがMicrosoft Storeスタブになっている場合があります。hookテンプレートは `command -v` で `python3` → `python` の順にフォールバック解決します
-- 更新は rules・skills・手順ファイルの写しを Python のスクリプトで入れます。写しを手で直していると、更新は何も変えずに止まってそのファイル名を示します。直した内容を使い続けるなら、別の名前の rule や skill に移してください
+- 更新は rules・skills・手順ファイルの写しを Python のスクリプトで入れます。写しを手で直していると、更新は何も変えずに止まってそのファイル名を示します。ただし、写しの記録（`.liplus/state/workspace-copies.json`）がまだ無い最初の更新では、直したかどうかを区別できないため、止まらずに新しい版に替え、本家に無くなったものは消します。もとの中身は `.liplus/state/workspace-copies-backup-<id>/` に残り、中身が違って替えたファイルと消したファイルを完了報告で示します。直した内容を使い続けるなら、別の名前の rule や skill に移してください
 
 ---
 

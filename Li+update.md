@@ -200,8 +200,8 @@ Adapter, rules, skills, and hooks generation. Rules/skills generation doubles as
   source still has it. Any other file is the user's: it is left untouched, and stops the run only when a source
   file needs its path. Replaced and removed files are backed up first under
   `.liplus/state/workspace-copies-backup-<id>/`; a failed save restores them.
-- `status` = `installed` / `unchanged`: go on to 4c.1. Keep `overwritten_without_record`, `released` and
-  `backup` for 6.1.
+- `status` = `installed` / `unchanged`: go on to 4c.1. Keep `overwritten_without_record`, `removed`,
+  `released` and `backup` for 6.1.
 - `status` = `blocked`: no file was changed (`unrestored` aside). Stop the update here, before 4c.1: the adapter sentinel
   keeps its old tag, so the update stays reported as needed. Show the human `reason` and every path in
   `files` with its `kind`:
@@ -691,7 +691,8 @@ Dependencies: Phase 2 (gh CLI authenticated, repository schema resolved).
 Dependencies: all prior phases.
 
 6.1. Report completion. Name the files 4c.0 / 4x.0c listed in `overwritten_without_record` (they differed from
-the new version, and without a record a local edit cannot be told from an old version), those in `released`,
+the new version, and without a record a local edit cannot be told from an old version), those in `removed` (Li+
+no longer has them; on a first run without a record they may have carried a local edit), those in `released`,
 and the backup path. An update stopped by `blocked` is reported as stopped, not as complete.
 
 6.2. runtime=codex only — ask for GUI hook trust only when this run registered the Li+

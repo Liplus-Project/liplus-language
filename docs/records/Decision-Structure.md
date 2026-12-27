@@ -5,6 +5,8 @@
 
 **新しい書き込みは行わない（#2257）。** 固まった判断の一次記録は issue のコメントである（`rules/task/task.md` の Task Issue Rules）。既存のエントリは消さず、読むだけのものとして残す。エントリの追加・編集・削除はせず、issue へ一括で移すこともしない。
 
+**一覧の行に「正本」のリンクがあるエントリは、リンク先の docs の節が正本である（#2324）。** その Wiki のページは当時の原文として残る。行の Wiki へのリンクは外さない。
+
 ---
 
 ## 位置づけ
@@ -69,7 +71,7 @@ github-rag-mcp の `search` のセマンティック検索を `type: "wiki_doc"`
 | ファイル | 所在 | 用途 |
 |----------|------|------|
 | `Decision-Structure.md` | docs/ + wiki | エントリの index（本ファイル）。docs/ は cold-start hook 用、wiki は nav 用 |
-| `<topic>.md` | wiki のみ | 個別の判断構造（kebab-case トピック名、prefix なし） |
+| `<topic>.md` | wiki のみ（一覧の行に「正本」のリンクがあるものは、docs の節が正本） | 個別の判断構造（kebab-case トピック名、prefix なし） |
 
 ファイル名は **kebab-case のトピック名のみ**（例: `wiki-sync-sidebar-integrity-check.md`）。順序を示す prefix は持たず、順序は本 index と `_Sidebar.md` が示す。
 
@@ -84,8 +86,8 @@ wiki 内の閲覧は wiki sidebar の「判断構造」セクション、また�
 | [`layer-reorg-rationale`](https://github.com/Liplus-Project/liplus-language/wiki/layer-reorg-rationale) | L1-L6 レイヤー再編の意図と、L5/L6 に rules/ サブディレクトリが無い理由 |
 | [`github-app-user-to-server-token-expiration`](https://github.com/Liplus-Project/liplus-language/wiki/github-app-user-to-server-token-expiration) | GitHub App の User-to-server token expiration 地雷と Opt-out 判断 |
 | [`sheepdog-engineering-concept`](https://github.com/Liplus-Project/liplus-language/wiki/sheepdog-engineering-concept) | シープドッグエンジニアリング命名と思想の確定（ハーネスの先） |
-| [`prerelease-tag-recovery-procedure`](https://github.com/Liplus-Project/liplus-language/wiki/prerelease-tag-recovery-procedure) | 「プレリリースタグ」解釈と release 復元手順 |
-| [`release-flip-drift-patterns`](https://github.com/Liplus-Project/liplus-language/wiki/release-flip-drift-patterns) | release / Latest flip 時の過剰拡張・過剰委縮 drift パターン spec 補助記録 |
+| [`prerelease-tag-recovery-procedure`](https://github.com/Liplus-Project/liplus-language/wiki/prerelease-tag-recovery-procedure) | 「プレリリースタグ」解釈と release 復元手順（正本: [Operations の記録](https://github.com/Liplus-Project/liplus-language/blob/main/docs/records/operations.md#prerelease-tag-recovery-procedure)） |
+| [`release-flip-drift-patterns`](https://github.com/Liplus-Project/liplus-language/wiki/release-flip-drift-patterns) | release / Latest flip 時の過剰拡張・過剰委縮 drift パターン spec 補助記録（正本: [Operations の記録](https://github.com/Liplus-Project/liplus-language/blob/main/docs/records/operations.md#release-flip-drift-patterns)） |
 | [`li-plus-long-term-vision-feedback-only`](https://github.com/Liplus-Project/liplus-language/wiki/li-plus-long-term-vision-feedback-only) | Li+ 長期 vision（human 明言「フィードバックだけで」）と event-driven substrate |
 | [`master-role-as-client-architect`](https://github.com/Liplus-Project/liplus-language/wiki/master-role-as-client-architect) | human の役割 = client + architect、programmer は AI（git author ≠ content author） |
 | [`current-architecture-as-concession`](https://github.com/Liplus-Project/liplus-language/wiki/current-architecture-as-concession) | 現行アーキテクチャは譲歩 — Claude Code 特化 + 責務分割の経緯 |
@@ -117,8 +119,8 @@ wiki 内の閲覧は wiki sidebar の「判断構造」セクション、また�
 | [`li-plus-always-on-footprint-load-bearing`](https://github.com/Liplus-Project/liplus-language/wiki/li-plus-always-on-footprint-load-bearing) | Li+ always-on footprint は load-bearing — 文脈圧縮候補3つ（operations→skill / operations→hook / CLAUDE.md dedup）を構造的理由で却下、always-on は #1102 受容 tradeoff。#1800 で射程を限定 = 却下3件は常時ロード面を**移す**案についてであり、面の**内側**に非 load-bearing な記述が残っていないかは本 entry の軸ではない（判定は `rules/model/liplus-coding-rule.md` Body States Behavior と `always-on-duplication-removal-direction` が持つ）。同時に footprint の増加そのものは再評価条件に加えない判定 = 却下3件の理由がどれも計測量を参照しておらず、閾値を跨いでも1件も動かないため。`rules-hold-criteria-not-provenance` が残していた未解決点（一般命題への scope 限定の要否）への回答でもある |
 | [`l1-brake2-root-criteria-evaluator`](https://github.com/Liplus-Project/liplus-language/wiki/l1-brake2-root-criteria-evaluator) | L1 brake 2 の座を Master 人間レビューから Li+ 根本評価基準の専用プロンプト subagent 評価者へ移行（#1477）— PASS = Master 承認の代替 / DEVIATION = merge 不可、並走期間なし、評価者プロンプト自体が `layer: L1-model` で brake 2 の内側、Human = final judge は別軸で不変 |
 | [`parallel-subagent-eval-model-floor`](https://github.com/Liplus-Project/liplus-language/wiki/parallel-subagent-eval-model-floor) | subagent のモデル方針（#1482、#1532 で opus 級から sonnet 級へ更新、#1554 で適用範囲を用途で二分）— per-call `model` 明示指定で sonnet 級床を固定するのは brake 1 / brake 2 評価者のみ（暗黙親継承禁止 / doubt→sonnet fallback、`haiku` は床未満として禁止）。一般委譲と `dialogue-evaluator` は `model` を省略して親モデルを継承する（禁止理由「sub-floor な親が評価の床を下げる」は評価者固有であり、一般委譲では親モデルを継ぐことが意図）。custom-agent frontmatter ピン留めは judge/probe 混在ゆえ不採用（per-call は context / identity 面を変えない非対称が根拠）。`model` 軸のこの判断は #1968 の後も不変であり、そこで追加されたのは judge 型専用の定義ファイルによる **effort** 床（`medium`）である——同 entry Conclusion の「judge 型専用エージェントとしての将来採用までは否定しない」に当たる（probe 型は定義ファイル無しのまま） |
-| [`release-version-rule-always-on-relocation`](https://github.com/Liplus-Project/liplus-language/wiki/release-version-rule-always-on-relocation) | Release Version Rule (patch/minor/major 判定基準) を release-時 skill から `rules/operations/release-version-rule.md` (always-on) へ単一ソース移設（#1484）— PR #1483 の実誤分類で手続き的リマインダ 2 つの不発火が実証され、procedure-vs-structure binary に従い構造へ置換。意味論 byte 保存、再掲全廃 |
-| [`milestone-subsystem-removal`](https://github.com/Liplus-Project/liplus-language/wiki/milestone-subsystem-removal) | milestone サブシステム（作成時必須 + release 時 delete）の撤去判断（#1475/#1476、2026-06-08）— release grouping は release `--generate-notes` ⇄ PR `Closes` ⇄ commit issue番号 で冗長、6-7週ゼロ運用で無破綻＝load-bearing でなかった existence proof。縮小でなく撤去（subtractive-structural-beauty A）、precedent-only inertia 理由を構造的撤去へ置換 |
+| [`release-version-rule-always-on-relocation`](https://github.com/Liplus-Project/liplus-language/wiki/release-version-rule-always-on-relocation) | Release Version Rule (patch/minor/major 判定基準) を release-時 skill から `rules/operations/release-version-rule.md` (always-on) へ単一ソース移設（#1484）— PR #1483 の実誤分類で手続き的リマインダ 2 つの不発火が実証され、procedure-vs-structure binary に従い構造へ置換。意味論 byte 保存、再掲全廃（正本: [Operations の記録](https://github.com/Liplus-Project/liplus-language/blob/main/docs/records/operations.md#release-version-rule-always-on-relocation)） |
+| [`milestone-subsystem-removal`](https://github.com/Liplus-Project/liplus-language/wiki/milestone-subsystem-removal) | milestone サブシステム（作成時必須 + release 時 delete）の撤去判断（#1475/#1476、2026-06-08）— release grouping は release `--generate-notes` ⇄ PR `Closes` ⇄ commit issue番号 で冗長、6-7週ゼロ運用で無破綻＝load-bearing でなかった existence proof。縮小でなく撤去（subtractive-structural-beauty A）、precedent-only inertia 理由を構造的撤去へ置換（正本: [Operations の記録](https://github.com/Liplus-Project/liplus-language/blob/main/docs/records/operations.md#milestone-subsystem-removal)） |
 | [`hook-driven-gate-trigger`](https://github.com/Liplus-Project/liplus-language/wiki/hook-driven-gate-trigger) | 5軸 Trigger Check Gate の再 arm を想起依存の自己宣言 substrate から毎ターン UserPromptSubmit hook の決定論的注入へ移行（#1493、candidate B #1414-#1415 撤去）— procedure-vs-structure binary 適用、5軸コア無変更、deterministic は再 arm に scope（mid-turn 精度は `skills/evolution-self-eval` 観測） |
 | [`dynamic-workflows-non-adoption`](https://github.com/Liplus-Project/liplus-language/wiki/dynamic-workflows-non-adoption) | host 機能 dynamic workflows の Li+ 非採用 — 完了窓が観測者役を強制し character + source-check 認証を剥がす（#1430） |
 | [`ace-context-engineering-non-adoption`](https://github.com/Liplus-Project/liplus-language/wiki/ace-context-engineering-non-adoption) | ACE (arXiv 2510.04618) の Li+ 非採用 — 公理は収束だが convergent-not-derived の検算止まり、輸入不要 |

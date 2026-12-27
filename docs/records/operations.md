@@ -2,7 +2,7 @@
 
 Operations レイヤー（`rules/operations/*.md`、`skills/operations-*/SKILL.md`）の各規定の理由と移設の経緯。#2322 で旧 Operations レイヤー仕様書を削除したときに、そこにしか無かった分を移した。
 
-「リリースとマイルストーンの判断」のほかは、旧ページの節から、理由・経緯・実測の文を手を加えずに移した。各節の出典行は節の頭に書く。文中の「本書」「本節」「上」「下」は移す前のページを指す。振る舞いの正本は各節が名指す `rules/` / `skills/` / `adapter/` にあり、要求は `docs/requirements/` にある。
+「リリースとマイルストーンの判断」の節は書き方が違い、その節の頭に書く。ほかの節は次のとおり。旧ページの節から、理由・経緯・実測の文を手を加えずに移した。各節の出典行は節の頭に書く。文中の「本書」「本節」「上」「下」は移す前のページを指す。振る舞いの正本は各節が名指す `rules/` / `skills/` / `adapter/` にあり、要求は `docs/requirements/` にある。
 
 ---
 
@@ -317,7 +317,7 @@ first pass の旧文 "The parent then runs brake 1 at the position fixed by `rul
 
 ## リリースとマイルストーンの判断
 
-判断構造のエントリ 4 件を #2324 で移した。上の節と違い、原文を写さずに、判断とその理由、今の決まりの場所、後の判断に絞って書き直した。この 4 件はここが正本で、Wiki のページは当時の原文として残る。
+判断構造のエントリ 4 件を #2324 で移した。原文を写さずに、判断とその理由、今の決まりの場所、後の判断に絞って書き直した。出典の原文へのリンクは各項の終わりにある。この 4 件はここが正本で、Wiki のページは当時の原文として残る。
 
 ### prerelease-tag-recovery-procedure
 
@@ -352,9 +352,11 @@ first pass の旧文 "The parent then runs brake 1 at the position fixed by `rul
 
 **理由** — 基準はリリースのときに読む skill にあったが、最初に使うのは PR を作るときだった。そのため要約だけを見て判定することになり、[#1483](https://github.com/Liplus-Project/liplus-language/pull/1483) で patch を minor と誤った。「大きな変更」という条件の見落としである。書く前に基準を読めという注意は当時すでに 2 か所にあり、どちらも働かなかった。そこで注意を足す案を採らず、置き場所を変えた。基準の意味は変えていない。
 
+**前提** — いつも読み込ませる費用は、それが実際に働く決まりなら受け入れる、という判断（[li-plus-always-on-footprint-load-bearing](https://github.com/Liplus-Project/liplus-language/wiki/li-plus-always-on-footprint-load-bearing)）に依る。この前提が崩れたら、置き場所を見直す。
+
 **今の決まり** — [`rules/operations/release-version-rule.md`](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/release-version-rule.md)。
 
-**後の判断** — 置き換えた判断は無い。移したときに release の skill に残した参照は、常に読み込まれる規則への案内は要らないとして、のちに外した（上の「リリース作成の skill を躓きの集合から組み直した」）。
+**後の判断** — 置き換えた判断は無い。移したときに release の skill に残した参照は、常に読み込まれる規則への案内は要らないとして、のちに外した（このページの「リリース作成の skill を躓きの集合から組み直した」）。
 
 原文: [release-version-rule-always-on-relocation](https://github.com/Liplus-Project/liplus-language/wiki/release-version-rule-always-on-relocation)
 
@@ -363,6 +365,8 @@ first pass の旧文 "The parent then runs brake 1 at the position fixed by `rul
 **判断** — issue を作るときに版番号のマイルストーンを必ず付け、リリースのあとに消す仕組みを撤去した（2026-06-08、[#1475](https://github.com/Liplus-Project/liplus-language/issues/1475)、[#1476](https://github.com/Liplus-Project/liplus-language/pull/1476)）。
 
 **理由** — マイルストーンの機能のうち、締切・残り作業の推移・人手の配分の管理は人間のチームを前提にしたもので、AI が進める開発では働かないと判断した。残る役目は、どのリリースに何が入ったかをまとめることだけで、それはリリースノート、PR の `Closes`、commit の issue 番号からも分かる。6〜7 週間マイルストーンを作らなくても、リリースも issue の追跡も困らなかった。
+
+**前提** — リリースノート、PR の `Closes`、commit の issue 番号の 3 つで、リリースの中身をたどれること。撤去してよかったかは、文書の上ではなく実際の運用で確かめる（[master-verification-at-runtime-not-spec](https://github.com/Liplus-Project/liplus-language/wiki/master-verification-at-runtime-not-spec)）。前提が崩れたら見直す。
 
 **今の決まり** — [`rules/operations/main-agent-procedures.md`](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/main-agent-procedures.md) の Milestones。
 

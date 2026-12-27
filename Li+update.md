@@ -477,7 +477,50 @@ condition in 6.2. See `docs/D.-Installation.md` for the step-by-step.
 - After 4x.0 lets 4x.1 proceed, and before it, do 4c.0 with `--host codex`. It installs
   `skills/<name>/SKILL.md` -> `.agents/skills/<name>/SKILL.md` and `procedures/*.md` ->
   `.liplus/procedures/`; the record, the result and what a `blocked` stops are the same, with 4x.1 in the
-  place of 4c.1. The rules have their own installer (4x.1r).
+  place of 4c.1. The rules have their own installer (4x.0r).
+
+4x.0r. Install .codex/rules/ (recursive, ownership-tracked mirror):
+- After 4x.0 lets 4x.1 proceed, and before 4x.1, run
+  `scripts/install_codex_rules.py` from `{resolved_source_root}` (Python 3.11+):
+  `--source {resolved_source_root}/rules --workspace {workspace_root}
+  --config {workspace_root}/.codex/config.toml --native-state style|present|disabled`.
+  The default is a read-only plan; `--apply` performs installation after checking
+  ownership. For a character inherited from another effective native layer,
+  supply `--effective-instructions <private-UTF-8-file>` and remove it after use.
+- Go on to 4x.1 only when the `--apply` run returned `status` = `installed`. On `blocked`, or when the
+  script does not run, stop the update here: the adapter sentinel keeps its old tag, so the update stays
+  reported as needed. `blocked` names no file: find the rule files that differ from both their recorded hash
+  and the source, or that sit unrecorded at a source path with other content, and show them to the human.
+  Only for a file the human agreed to give up, move it out of `.codex/rules/` and run this step again. No
+  such file -> tell the human that the update stopped and that the cause is not identified.
+- Mirror all `rules/**/*.md` except `model/character_Instance.md`, retaining each
+  relative path and byte content. The native character is user owned and is not
+  reintroduced via the mirror. The helper verifies style/disabled or native read-back and leaves
+  config bytes unchanged, reporting only their SHA256, paths and status.
+- Ownership record = `.codex/state/liplus-rules.json` (relative markdown paths
+  plus installed hashes). Only recorded, unmodified Li+ files can be replaced
+  or retired. Byte-identical unowned files can be adopted; conflicting unowned
+  or modified files stop installation without mutation. Native execution-policy
+  files and unrecorded additional rules are preserved. An old character rule
+  byte-identical (line endings aside) to the current or an earlier distributed
+  template can be backed up and removed after native read-back;
+  a custom copy already preserved verbatim in effective native instructions
+  can also be backed up and retired. Divergent custom content requires
+  preservation/ownership resolution before removal.
+- Before mutations, save unique byte-faithful rule/manifest backups under
+  `.codex/state/rules-backup-<id>/`. Recheck inputs, read back saved rules, then
+  atomically save the manifest; restore touched rules on save failure. Repeated
+  installation is a no-op when contents match. Do not infer ownership from the
+  whole `.codex/rules/` directory or delete unrecorded files/empty directories.
+- SessionStart's rules injection, cold-start rule anchor, fetch-address table
+  and rule keyword scan read this installed tree; skills/docs still use the
+  resolved source. Before injection on every matcher, validate the ownership
+  manifest and the file presence of every recorded rule, including the anchor.
+  A missing or invalid manifest, an unrecorded anchor, or a missing recorded rule
+  requires this step again, without partial injection or a fallback to a shared
+  clone's working tree. This presence check does not compare content hashes.
+  Rules are still hook-injected;
+  `.codex/rules/` is not claimed to be a Codex automatic Markdown loader.
 
 4x.1. Bootstrap adapter:
 - target = {workspace_root}/AGENTS.md, source = adapter/codex/AGENTS.md
@@ -514,43 +557,6 @@ condition in 6.2. See `docs/D.-Installation.md` for the step-by-step.
   (identity / startup contract). The full rule set arrives via the
   SessionStart hook injection (4x.3), not inline, to stay under Codex's
   `project_doc_max_bytes` (default 32 KiB).
-
-4x.1r. Install .codex/rules/ (recursive, ownership-tracked mirror):
-- After 4x.0 validates the selected style/disabled state or preserves legacy native,
-  run `scripts/install_codex_rules.py` from `{resolved_source_root}` (Python 3.11+):
-  `--source {resolved_source_root}/rules --workspace {workspace_root}
-  --config {workspace_root}/.codex/config.toml --native-state style|present|disabled`.
-  The default is a read-only plan; `--apply` performs installation after checking
-  ownership. For a character inherited from another effective native layer,
-  supply `--effective-instructions <private-UTF-8-file>` and remove it after use.
-- Mirror all `rules/**/*.md` except `model/character_Instance.md`, retaining each
-  relative path and byte content. The native character is user owned and is not
-  reintroduced via the mirror. The helper verifies style/disabled or native read-back and leaves
-  config bytes unchanged, reporting only their SHA256, paths and status.
-- Ownership record = `.codex/state/liplus-rules.json` (relative markdown paths
-  plus installed hashes). Only recorded, unmodified Li+ files can be replaced
-  or retired. Byte-identical unowned files can be adopted; conflicting unowned
-  or modified files stop installation without mutation. Native execution-policy
-  files and unrecorded additional rules are preserved. An old character rule
-  byte-identical (line endings aside) to the current or an earlier distributed
-  template can be backed up and removed after native read-back;
-  a custom copy already preserved verbatim in effective native instructions
-  can also be backed up and retired. Divergent custom content requires
-  preservation/ownership resolution before removal.
-- Before mutations, save unique byte-faithful rule/manifest backups under
-  `.codex/state/rules-backup-<id>/`. Recheck inputs, read back saved rules, then
-  atomically save the manifest; restore touched rules on save failure. Repeated
-  installation is a no-op when contents match. Do not infer ownership from the
-  whole `.codex/rules/` directory or delete unrecorded files/empty directories.
-- SessionStart's rules injection, cold-start rule anchor, fetch-address table
-  and rule keyword scan read this installed tree; skills/docs still use the
-  resolved source. Before injection on every matcher, validate the ownership
-  manifest and the file presence of every recorded rule, including the anchor.
-  A missing or invalid manifest, an unrecorded anchor, or a missing recorded rule
-  requires this step again, without partial injection or a fallback to a shared
-  clone's working tree. This presence check does not compare content hashes.
-  Rules are still hook-injected;
-  `.codex/rules/` is not claimed to be a Codex automatic Markdown loader.
 
 4x.3. Bootstrap hooks:
 - Install/update the independent output-style handler with

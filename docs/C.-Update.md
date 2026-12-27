@@ -259,8 +259,14 @@ Codex ホストでは Phase 4 claude branch と同型に adapter / rules / skill
 
 **4x.0c. skills・手順ファイルの写しの導入**
 
-- 4x.0 が 4x.1 へ進めると判断したあと、4x.1 の前に、4c.0 を `--host codex` で行う。対象は `skills/<name>/SKILL.md` → `.agents/skills/<name>/SKILL.md` と、`procedures/*.md` → `.liplus/procedures/`。記録・止まり方・承認は 4c.0 と同じ。rules は 4x.1r の専用インストーラーが扱う
+- 4x.0 が 4x.1 へ進めると判断したあと、4x.1 の前に、4c.0 を `--host codex` で行う。対象は `skills/<name>/SKILL.md` → `.agents/skills/<name>/SKILL.md` と、`procedures/*.md` → `.liplus/procedures/`。記録・止まり方・承認は 4c.0 と同じ。rules は 4x.0r の専用インストーラーが扱う
 - `.liplus/procedures/` は `.codex/rules/` の外なので、SessionStart の規則注入には載らない
+
+**4x.0r. `.codex/rules/` の導入**
+
+- 正本は `Li+update.md` 4x.0r。タグ解決した source の helper を実行し、style/disabled または legacy native 保存確認後に character_Instance.md を除く rules をコピーする。所有 manifest に従って更新・stale 削除し、無関係な追加 md と native execution-policy を保持する。既定は read-only plan、書込前 backup と読戻し・失敗時復旧を行う。
+- 4x.0 が 4x.1 へ進めると判断したあと、4x.1 の前に行う。`--apply` が `installed` を返したときだけ 4x.1 へ進む。`blocked` のとき、または helper が動かないときは、そこで更新を止める。sentinel のタグが前のまま残るので、次のセッションでも更新が要ると示される
+- `blocked` はファイル名を示さない。記録のハッシュとも本家とも違うファイルと、記録に無いのに本家と同じ場所にあって中身の違うファイルを探し、人間に示す。手放してよいと答えたものだけを `.codex/rules/` の外へ移し、この手順をもう一度行う。当てはまるファイルが無ければ、更新が止まったことと、原因は特定できていないことを人間に伝える
 
 **4x.1. アダプターの bootstrap**
 
@@ -268,10 +274,6 @@ Codex ホストでは Phase 4 claude branch と同型に adapter / rules / skill
 - sentinel 判定ロジックは 4c.1 と同一（存在しなければ新規、sentinel ありタグ一致でスキップ、不一致で section 差し替え、sentinel なしでユーザー確認）。差し替え時の legacy webhook trailer migration も4c.1と同一で、旧 section が heading を持たない時だけ、連続する byte-exact legacy trailer を `Li+ END` 直後から除去し、canonical sentinel 外のユーザー作成 suffix を保持する
 - 生成 AGENTS.md にキャラ定義・代替項目・参照リンクを残さない。ネイティブ設定は利用者所有のまま更新で再生成しない
 - 32 KiB 上限: ルートの AGENTS.md は最小コア（identity / 起動契約）のみを保持。rules 全体は 4x.3 の SessionStart hook 注入で届くため inline しない（Codex の `project_doc_max_bytes` 既定 32 KiB を超えないため）
-
-**4x.1r. `.codex/rules/` の導入**
-
-- 正本は `Li+update.md` 4x.1r。タグ解決した source の helper を実行し、style/disabled または legacy native 保存確認後に character_Instance.md を除く rules をコピーする。所有 manifest に従って更新・stale 削除し、無関係な追加 md と native execution-policy を保持する。既定は read-only plan、書込前 backup と読戻し・失敗時復旧を行う。
 
 **4x.3. hooks の bootstrap**
 
@@ -351,7 +353,7 @@ URL から owner / repository name は parse して抽出する（gh CLI integra
 
 **6.1. 更新同期完了を報告する。**
 
-4c.0 / 4x.0c が、記録の無い状態で中身の違うファイルを替えていれば、そのファイル名と控えの場所を示す（利用者の書き換えか前の版かを区別できないため）。本家から無くなって消したファイルと、利用者のものとして残したファイルも、それぞれ分けて示す。4c.0 / 4x.0c で止まった更新は、完了ではなく停止として報告する。
+4c.0 / 4x.0c が、記録の無い状態で中身の違うファイルを替えていれば、そのファイル名と控えの場所を示す（利用者の書き換えか前の版かを区別できないため）。本家から無くなって消したファイルと、利用者のものとして残したファイルも、それぞれ分けて示す。4c.0 / 4x.0c / 4x.0r で止まった更新は、完了ではなく停止として報告する。
 
 **6.2. runtime=codex のみ — GUI hook trust を案内する（条件付き）**
 

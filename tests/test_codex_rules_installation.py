@@ -1,4 +1,4 @@
-"""Fixtures for the installed mirror specified in Li+update.md 4x.1r."""
+"""Fixtures for the installed mirror specified in Li+update.md 4x.0r."""
 
 from pathlib import Path
 import json

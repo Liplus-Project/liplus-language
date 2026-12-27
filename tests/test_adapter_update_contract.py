@@ -121,6 +121,14 @@ class AdapterUpdateContractTest(unittest.TestCase):
         self.assertEqual(update.count("byte-exact legacy trailer"), 2)
         self.assertEqual(update.count("preserve that suffix verbatim"), 2)
 
+    def test_workspace_copies_are_installed_before_the_adapter_sentinel(self) -> None:
+        update = (ROOT / "Li+update.md").read_text(encoding="utf-8")
+        for copies, adapter in (("4c.0", "4c.1"), ("4x.0c", "4x.1"), ("4x.0r", "4x.1")):
+            with self.subTest(step=copies):
+                self.assertEqual(update.count(f"\n{copies}. "), 1)
+                self.assertEqual(update.count(f"\n{adapter}. "), 1)
+                self.assertLess(update.index(f"\n{copies}. "), update.index(f"\n{adapter}. "))
+
 
 if __name__ == "__main__":
     unittest.main()

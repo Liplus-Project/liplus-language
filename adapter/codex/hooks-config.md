@@ -242,7 +242,7 @@ matcher = "Bash"
 ## Hook script sources
 
 Rules injection, the cold-start anchor and fetch-address table use the installed
-`.codex/rules/` mirror from `Li+update.md` 4x.1r. Before injection on every matcher,
+`.codex/rules/` mirror from `Li+update.md` 4x.0r. Before injection on every matcher,
 the ownership manifest must be valid and record the anchor; every recorded rule
 must exist as a file. A missing or invalid manifest, an unrecorded anchor, or a
 missing recorded rule emits `LI_PLUS_UPDATE_STATUS=needed reason=installed-rules-missing`

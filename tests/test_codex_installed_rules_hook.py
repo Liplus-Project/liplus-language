@@ -1,4 +1,4 @@
-"""Process fixtures for Li+update.md 4x.1r installed rules reads."""
+"""Process fixtures for Li+update.md 4x.0r installed rules reads."""
 
 import json
 import unittest

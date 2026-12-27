@@ -338,7 +338,7 @@ first pass の旧文 "The parent then runs brake 1 at the position fixed by `rul
 - **広げすぎ** — 実装を任された合図を、リリースや Latest の切り替えまで続いていると読む。しるし: 一つの「OK」で何段も進めたくなる。曖昧な言葉を、いちばん先へ進める意味に取りたくなる。訂正が続いたあとで挽回したくなる。
 - **縮みすぎ** — 訂正された直後に、判断だけでなく実行まで人間に返す。しるし: 「人間の手で」と書きかける。人間への返答に `gh` のコマンドを書きかける。任されたことにも許可を求め始める。
 
-**理由** — 決めるのは人間、実行するのは AI という 2 つの軸を混ぜると、どちらの向きにも外れる。両方が実際に起きたので、軸の区別と判断ゲートの一覧を規則に入れた（[#1183](https://github.com/Liplus-Project/liplus-language/pull/1183)）。それでも判断の瞬間に外れることがあり、しるしだけをこの記録に置いた。
+**理由** — 原因は向きごとに違う。広げすぎは、人間に喜ばれたい傾きと、進んできた勢いから起きる。縮みすぎは、訂正を「今までのやり方の全否定」と受け取り、反対の端まで直しすぎることから起きる。両方が実際に起きたので、決めるのは人間で実行するのは AI という区別と、判断ゲートの一覧を規則に入れた（[#1183](https://github.com/Liplus-Project/liplus-language/pull/1183)）。それでも判断の瞬間に外れることがあり、しるしだけをこの記録に置いた。
 
 **今の決まり** — [`rules/operations/execution-mode.md`](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/execution-mode.md) の human judgment gate（人間が可否を決めて AI が実行する、1 つのゲートへの合図を別のゲートへ広げない、曖昧な言い方は最も多くを残す意味に読む）と、[`rules/operations/main-agent-procedures.md`](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/main-agent-procedures.md) の Human confirmation required。
 
@@ -362,10 +362,10 @@ first pass の旧文 "The parent then runs brake 1 at the position fixed by `rul
 
 **判断** — issue を作るときに版番号のマイルストーンを必ず付け、リリースのあとに消す仕組みを撤去した（2026-06-08、[#1475](https://github.com/Liplus-Project/liplus-language/issues/1475)、[#1476](https://github.com/Liplus-Project/liplus-language/pull/1476)）。
 
-**理由** — この仕組みの役目は、どのリリースに何が入ったかをまとめることだけだった。それはリリースノート、PR の `Closes`、commit の issue 番号からも分かる。6〜7 週間マイルストーンを作らなくても、リリースも issue の追跡も困らなかった。
+**理由** — マイルストーンの機能のうち、締切・残り作業の推移・人手の配分の管理は人間のチームを前提にしたもので、AI が進める開発では働かないと判断した。残る役目は、どのリリースに何が入ったかをまとめることだけで、それはリリースノート、PR の `Closes`、commit の issue 番号からも分かる。6〜7 週間マイルストーンを作らなくても、リリースも issue の追跡も困らなかった。
 
 **今の決まり** — [`rules/operations/main-agent-procedures.md`](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/main-agent-procedures.md) の Milestones。
 
-**後の判断** — [#2252](https://github.com/Liplus-Project/liplus-language/issues/2252) で、人間が決めた目標を示すものとしてマイルストーンを入れた。付けるかどうかは任意で、名前は版番号ではなく目標にする。撤去した仕組みを戻したものではなく、リリースをまとめる役目は今も持たない。違いは [M. Issue-driven AI Development](https://github.com/Liplus-Project/liplus-language/blob/main/docs/M.-Issue-driven-AI-Development.md) の「以前の Milestone 撤去との違い」にある。
+**後の判断** — [#2252](https://github.com/Liplus-Project/liplus-language/issues/2252) で、人間が決めた目標を示すものとしてマイルストーンを入れた。付けるかどうかは任意で、名前は版番号ではなく目標にする。撤去した仕組みを戻したものではなく、リリースをまとめる役目は今も持たない。違いは [M. Issue-driven AI Development](https://github.com/Liplus-Project/liplus-language/blob/main/docs/M.-Issue-driven-AI-Development.md) の「以前の Milestone 撤去（#1475 / #1427）との違い」にある。
 
 原文: [milestone-subsystem-removal](https://github.com/Liplus-Project/liplus-language/wiki/milestone-subsystem-removal)

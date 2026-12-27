@@ -53,7 +53,7 @@ issue から始まった作業を、ブランチ・commit・PR・CI・マージ�
 - **R-13** — 判断ゲートに当たる操作のどれもが、人間の明示の合図のあとに実行されている。AI の返答に、人間へコマンドの実行を頼む文が無い。
 - **R-14** — PR とリリースに書かれた種別が同じ基準で付いており、観測できる影響の無い変更が minor になっていない。minor と major に人間の確定がある。
 - **R-15** — Latest のリリースが常に 1 つあり、それが実機確認を通った最新のリリースである。作られたリリースのそれぞれに、全項目に印が付き開いた blockedBy の無い、閉じた受入テスト issue がある。合格の記録の識別子とタグが公開するものと一致するときだけリリースが公開され、合わない・足りない・見つからないときは何も公開されず、下書きが残らない。公開されたあとに添付やビルドをするワークフローが無い。新しく作られた prerelease が無い。リリース本文が生成されたノートで、空でない。完了の報告に、Latest の切り替えや実機確認や合図の催促への言及が無い。
-- **R-16** — リリースのたびに Wiki が docs と一致し、サイドバーから公開ページのすべてに届く。
+- **R-16** — リリースのたびに Wiki が docs と一致し、サイドバーから公開ページのすべてに届く。docs の節を正本とする判断構造の記録は、目次の行に Wiki と docs の両方のリンクがあり、Wiki のページが元のまま残っている。
   - 失敗時: 分類できないページ、壊れた対応表、既存ページの乗っ取りがあれば、同期は Wiki を変えずに止まり、該当のページを名指す。
 - **R-17** — 振る舞いを変えるマージ済み PR が、満たす要求とその確かめ方の更新を同じ PR に持っている。要求仕様に、実装の言い回しの写しが無い。
 - **R-18** — 本番に届いた自走の完了報告が、デプロイ後のログの観測（定期実行なら最初の 1 回）のあとに出ている。
@@ -80,7 +80,7 @@ CI は `.github/workflows/liplus-ci.yml`（Liplus Governance CI）で、テス�
 - **R-13** — 未。
 - **R-14** — 未。
 - **R-15** — 運用での観測: `gh release list` で Latest が 1 つだけ示される。Li+ 自身の公開は `tests/test_release_verified.py` 「test_a_matching_record_drafts_attaches_then_publishes_as_latest」「test_a_config_whose_sha256_differs_publishes_nothing」「test_a_tag_on_another_commit_publishes_nothing」「test_a_record_for_an_earlier_candidate_publishes_nothing」「test_the_release_is_started_by_hand_and_takes_no_commit_or_hash_input」「test_no_workflow_acts_after_a_release_is_published」ほか。本物の GitHub の上では、v1.20.7 の[公開の実行](https://github.com/Liplus-Project/liplus-language/actions/runs/51957257679)で、合格の記録と照らしてから下書き・添付・公開の順に進み、Latest になった。合わないときに本物の GitHub の上で止まることは未。ほかのリポジトリの公開の経路は、それぞれのリポジトリの要件が持つ。
-- **R-16** — `tests/test_wiki_sync_unclassified_guard.py` 「test_a_non_empty_unclassified_set_exits_non_zero」「test_every_escalated_page_is_named」「test_nothing_on_the_wiki_is_deleted」、`tests/test_wiki_sync_source_ref.py` 「test_content_is_mirrored_from_the_ref_not_the_stale_tree」「test_map_errors_leave_the_wiki_unchanged」「test_a_map_cannot_take_over_an_unknown_existing_page」、`tests/test_wiki_sidebar_head.py` 「test_every_published_page_is_in_the_head」「test_every_head_target_is_a_published_page」。リリースのたびに同期が走ったかは観測しない。
+- **R-16** — `tests/test_wiki_sync_unclassified_guard.py` 「test_a_non_empty_unclassified_set_exits_non_zero」「test_every_escalated_page_is_named」「test_nothing_on_the_wiki_is_deleted」、`tests/test_wiki_sync_source_ref.py` 「test_content_is_mirrored_from_the_ref_not_the_stale_tree」「test_map_errors_leave_the_wiki_unchanged」「test_a_map_cannot_take_over_an_unknown_existing_page」、`tests/test_wiki_sidebar_head.py` 「test_every_published_page_is_in_the_head」「test_every_head_target_is_a_published_page」。リリースのたびに同期が走ったかは観測しない。docs の節を正本とする判断構造の記録の、目次のリンクと Wiki のページは未。
 - **R-17** — 未。
 - **R-18** — 未。
 - **R-19** — 未。

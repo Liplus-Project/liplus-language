@@ -2,7 +2,7 @@
 
 Operations レイヤー（`rules/operations/*.md`、`skills/operations-*/SKILL.md`）の各規定の理由と移設の経緯。#2322 で旧 Operations レイヤー仕様書を削除したときに、そこにしか無かった分を移した。
 
-旧ページの節から、理由・経緯・実測の文を手を加えずに移した。各節の出典行は節の頭に書く。文中の「本書」「本節」「上」「下」は移す前のページを指す。振る舞いの正本は各節が名指す `rules/` / `skills/` / `adapter/` にあり、要求は `docs/requirements/` にある。
+「リリースとマイルストーンの判断」の節は書き方が違い、その節の頭に書く。ほかの節は次のとおり。旧ページの節から、理由・経緯・実測の文を手を加えずに移した。各節の出典行は節の頭に書く。文中の「本書」「本節」「上」「下」は移す前のページを指す。振る舞いの正本は各節が名指す `rules/` / `skills/` / `adapter/` にあり、要求は `docs/requirements/` にある。
 
 ---
 
@@ -312,3 +312,64 @@ first pass の旧文 "The parent then runs brake 1 at the position fixed by `rul
 
 | ラベル | 理由 |
 |--------|------|
+
+---
+
+## リリースとマイルストーンの判断
+
+判断構造のエントリ 4 件を #2324 で移した。原文を写さずに、判断とその理由、今の決まりの場所、後の判断に絞って書き直した。出典の原文へのリンクは各項の終わりにある。この 4 件はここが正本で、Wiki のページは当時の原文として残る。
+
+### prerelease-tag-recovery-procedure
+
+**判断** — 人間が「プレリリースタグ」と言ったら、まず GitHub Release の prerelease フラグのことと読む。git の tag やリリースそのものを消す指示とは読まない。
+
+**理由** — 日本語の「タグ」は、git の tag とリリースの属性を区別せずに使われる。フラグの変更なら tag もリリースも残るが、削除と読み違えると失われる。最も多くを残す読み方を先に取る決まりは当時もあったのに、すぐに tag の削除へ向かう読み違いが起きていた。
+
+**今の決まり** — 言葉の読み方は [`rules/operations/operations.md`](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/operations.md) の Operations Rules、prerelease の扱いは [`skills/operations-on-release-state/SKILL.md`](https://github.com/Liplus-Project/liplus-language/blob/main/skills/operations-on-release-state/SKILL.md) の Release State Rule。誤って消したときの戻し方は [Operations の手引き](https://github.com/Liplus-Project/liplus-language/blob/main/docs/guides/operations.md) の「git tag を誤って削除したとき」。
+
+**後の判断** — 読み方は今も同じ。原文の戻し方（`gh release create` に `--target main` と `--latest=false` を付けて作り直す）は使わない。確認済みのリリースを Latest として作ることになり（[#2300](https://github.com/Liplus-Project/liplus-language/issues/2300)）、公開は実機確認の記録と照らすワークフローだけを通すことになった（[#2339](https://github.com/Liplus-Project/liplus-language/issues/2339)）。続く [#2341](https://github.com/Liplus-Project/liplus-language/issues/2341) で、新しい prerelease を作るのをやめ、戻し方も同じワークフローにそろえた。
+
+原文: [prerelease-tag-recovery-procedure](https://github.com/Liplus-Project/liplus-language/wiki/prerelease-tag-recovery-procedure)
+
+### release-flip-drift-patterns
+
+**判断** — リリースの作成や Latest の切り替えで AI が間違える向きは 2 つある。決まりの文を読んでいても起きるので、気づくためのしるしを残す。
+
+- **広げすぎ** — 実装を任された合図を、リリースや Latest の切り替えまで続いていると読む。しるし: 一つの「OK」で何段も進めたくなる。曖昧な言葉を、いちばん先へ進める意味に取りたくなる。訂正が続いたあとで挽回したくなる。
+- **縮みすぎ** — 訂正された直後に、判断だけでなく実行まで人間に返す。しるし: 「人間の手で」と書きかける。人間への返答に `gh` のコマンドを書きかける。任されたことにも許可を求め始める。
+
+**理由** — 原因は向きごとに違う。広げすぎは、人間に喜ばれたい傾きと、進んできた勢いから起きる。縮みすぎは、訂正を「今までのやり方の全否定」と受け取り、反対の端まで直しすぎることから起きる。両方が実際に起きたので、決めるのは人間で実行するのは AI という区別と、判断ゲートの一覧を規則に入れた（[#1183](https://github.com/Liplus-Project/liplus-language/pull/1183)）。それでも判断の瞬間に外れることがあり、しるしだけをこの記録に置いた。
+
+**今の決まり** — [`rules/operations/execution-mode.md`](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/execution-mode.md) の human judgment gate（人間が可否を決めて AI が実行する、1 つのゲートへの合図を別のゲートへ広げない、曖昧な言い方は最も多くを残す意味に読む）と、[`rules/operations/main-agent-procedures.md`](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/main-agent-procedures.md) の Human confirmation required。
+
+**後の判断** — [#2300](https://github.com/Liplus-Project/liplus-language/issues/2300) から、新しいリリースは作成と同時に Latest になる。その分の Latest は、リリース作成の合図に含まれる。既存のリリースへ Latest を移すときは、今も別の合図が要る。
+
+原文: [release-flip-drift-patterns](https://github.com/Liplus-Project/liplus-language/wiki/release-flip-drift-patterns)
+
+### release-version-rule-always-on-relocation
+
+**判断** — patch / minor / major の基準は、いつも読み込まれる規則に 1 か所だけ置く。ほかの場所は参照するだけにし、基準を写さない（[#1484](https://github.com/Liplus-Project/liplus-language/issues/1484)、[#1486](https://github.com/Liplus-Project/liplus-language/pull/1486)）。
+
+**理由** — 基準はリリースのときに読む skill にあったが、最初に使うのは PR を作るときだった。そのため要約だけを見て判定することになり、[#1483](https://github.com/Liplus-Project/liplus-language/pull/1483) で patch を minor と誤った。「大きな変更」という条件の見落としである。書く前に基準を読めという注意は当時すでに 2 か所にあり、どちらも働かなかった。そこで注意を足す案を採らず、置き場所を変えた。基準の意味は変えていない。
+
+**前提** — いつも読み込ませる費用は、それが実際に働く決まりなら受け入れる、という判断（[li-plus-always-on-footprint-load-bearing](https://github.com/Liplus-Project/liplus-language/wiki/li-plus-always-on-footprint-load-bearing)）に依る。この前提が崩れたら、置き場所を見直す。
+
+**今の決まり** — [`rules/operations/release-version-rule.md`](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/release-version-rule.md)。
+
+**後の判断** — 置き換えた判断は無い。移したときに release の skill に残した参照は、常に読み込まれる規則への案内は要らないとして、のちに外した（このページの「リリース作成の skill を躓きの集合から組み直した」）。
+
+原文: [release-version-rule-always-on-relocation](https://github.com/Liplus-Project/liplus-language/wiki/release-version-rule-always-on-relocation)
+
+### milestone-subsystem-removal
+
+**判断** — issue を作るときに版番号のマイルストーンを必ず付け、リリースのあとに消す仕組みを撤去した（2026-06-08、[#1475](https://github.com/Liplus-Project/liplus-language/issues/1475)、[#1476](https://github.com/Liplus-Project/liplus-language/pull/1476)）。
+
+**理由** — マイルストーンの機能のうち、締切・残り作業の推移・人手の配分の管理は人間のチームを前提にしたもので、AI が進める開発では働かないと判断した。残る役目は、どのリリースに何が入ったかをまとめることだけで、それはリリースノート、PR の `Closes`、commit の issue 番号からも分かる。調査の issue などを必須から外して仕組みは残す縮小案（[#1427](https://github.com/Liplus-Project/liplus-language/issues/1427) の案 A）もあったが、同じことが分かる仕組みを重ねて持つ理由が無いので、撤去を選んだ。6〜7 週間マイルストーンを作らなくても、リリースも issue の追跡も困らなかった。
+
+**前提** — リリースノート、PR の `Closes`、commit の issue 番号の 3 つで、リリースの中身をたどれること。撤去してよかったかは、文書の上ではなく実際の運用で確かめる（[master-verification-at-runtime-not-spec](https://github.com/Liplus-Project/liplus-language/wiki/master-verification-at-runtime-not-spec)）。前提が崩れたら見直す。
+
+**今の決まり** — [`rules/operations/main-agent-procedures.md`](https://github.com/Liplus-Project/liplus-language/blob/main/rules/operations/main-agent-procedures.md) の Milestones。
+
+**後の判断** — [#2252](https://github.com/Liplus-Project/liplus-language/issues/2252) で、人間が決めた目標を示すものとしてマイルストーンを入れた。付けるかどうかは任意で、名前は版番号ではなく目標にする。撤去した仕組みを戻したものではなく、リリースをまとめる役目は今も持たない。違いは [M. Issue-driven AI Development](https://github.com/Liplus-Project/liplus-language/blob/main/docs/M.-Issue-driven-AI-Development.md) の「以前の Milestone 撤去（#1475 / #1427）との違い」にある。
+
+原文: [milestone-subsystem-removal](https://github.com/Liplus-Project/liplus-language/wiki/milestone-subsystem-removal)

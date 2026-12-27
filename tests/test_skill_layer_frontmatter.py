@@ -1,16 +1,15 @@
 """Asserts that each `skills/<name>/SKILL.md` in this checkout carries a `layer:` key
 inside its frontmatter.
 
-Claim source: `Li+update.md` 4c.3 and 4x.2 (stale skill removal), mirrored in
-`docs/C.-Update.md`. Those steps take a `layer:` key in a target `SKILL.md` frontmatter
-as the mark of a Li+-placed skill and delete only marked directories.
+Claim source: `Li+update.md` 4c.0 and 4x.0c, mirrored in `docs/C.-Update.md`. In a
+workspace with no ownership record yet, those steps take a `layer:` key in a target
+`SKILL.md` frontmatter as the mark of a Li+-placed skill.
 
-Intent: keep that mark on Li+ skills, so the stale removal still reaches a Li+ skill
-whose source is later removed (#2233).
+Intent: keep that mark on Li+ skills, so the first recorded update still replaces an
+installed Li+ skill, and still removes one whose source is gone (#2233, #2359).
 
-The same mark is checked on each `procedures/*.md` in this checkout (#2353): `Li+update.md`
-4c.3a and 4x.2a take a `layer:` key in a procedure file's frontmatter as the mark of a
-Li+-placed file, and delete only marked files.
+The same mark is checked on each `procedures/*.md` in this checkout (#2353), which the
+same steps read in the same way.
 
 Observed here: the frontmatter block between the opening and closing `---` lines of
 each `skills/*/SKILL.md` in this checkout holds a line starting with `layer:` and a

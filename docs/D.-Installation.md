@@ -191,6 +191,7 @@ CODEX ホストでは bootstrap が以下を生成します（Claude の `.claud
 | `.codex/hooks.json` | hook 登録ファイル。絶対パスで `.codex/hooks/*` を指す（Codex には `$CLAUDE_PROJECT_DIR` 相当が無いため） |
 | `.codex/agents/*.toml` | Li+ は生成しません（#2176）。Codex の subagent は組み込みエージェントとして spawn し、役割の説明・`model`・`reasoning_effort` は呼ぶたびに渡します。以前の build が置いた `implementer.toml` / `brake-evaluator.toml` / `dialogue-evaluator.toml` は更新しても消えずに残りますが、どこからも呼ばれないため働きません。不要なら手で削除してください |
 | `.codex/state/` | cold-start diff-only 出力の state。gitignore 同梱 |
+| `.liplus/state/` | skills と手順ファイルの写しの記録と控え。Claude Code と同じ場所。gitignore 同梱 |
 
 キャラ設定の配置例・profile の版差・公式資料は [`adapter/codex/character-config.md`](../adapter/codex/character-config.md) にあります。共通指示と無関係な設定を保持し、既存 config への追記は差分の確認・承認後に行います。有効設定にキャラがあれば再生成しません。不在なら再更新でも提案し、明示 opt-out は保持します。旧 AGENTS の literal 不在だけで拒否とは判断しません。ネイティブ設定の読込には project trust が必要で、次 session で届くことを確認します。下の hook trust は別の条件です。
 
@@ -222,6 +223,7 @@ trust が無いと SessionStart の rules 注入と毎ターンの Trigger Check
 - `LI_PLUS_MODE=api` は clone を置かず、対象タグの tree を GitHub から取得して `.liplus-extract/<タグ>/` に展開します。生成される内容と hook の振る舞いは `clone` と同じです
 - local webhook fallback を使うなら `LI_PLUS_MODE=clone` を推奨します。bundled helper は `liplus-language/` clone を前提にします
 - Windows環境では `python3` コマンドがMicrosoft Storeスタブになっている場合があります。hookテンプレートは `command -v` で `python3` → `python` の順にフォールバック解決します
+- 更新は rules・skills・手順ファイルの写しを Python のスクリプトで入れます。写しを手で直していると、更新は何も変えずに止まってそのファイル名を示します。ただし、写しの記録（`.liplus/state/workspace-copies.json`）がまだ無い最初の更新では、直したかどうかを区別できないため、止まらずに新しい版に替え、本家に無くなったものは消します。もとの中身は `.liplus/state/workspace-copies-backup-<id>/` に残り、中身が違って替えたファイルと消したファイルを完了報告で示します。直した内容を使い続けるなら、別の名前の rule や skill に移してください
 
 ---
 

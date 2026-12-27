@@ -185,6 +185,36 @@ Runtime-specific integration. Branch by detected runtime.
 Adapter, rules, skills, and hooks generation. Rules/skills generation doubles as layer loading
 (the host reads generated rules/ and skills/ files every turn, so explicit reads are unnecessary).
 
+4c.0. Install the copies of rules, skills and procedure files:
+- Run, before any other step of this branch (`python` where `python3` does not run):
+  `python3 {resolved_source_root}/scripts/install_workspace_copies.py --source {resolved_source_root}
+  --workspace {workspace_root} --host claude --tag {target_tag}`
+  Do not copy, edit or delete these files by hand. Without Python, tell the human and stop the update here.
+- What it installs, byte for byte:
+  - `rules/**/*.md` -> `.claude/rules/`, relative paths kept, except `model/character_Instance.md` (4c.2).
+  - `skills/<name>/SKILL.md` -> `.claude/skills/<name>/SKILL.md`.
+  - `procedures/*.md` -> `.liplus/procedures/`, the same place for both hosts.
+- Record = `.liplus/state/workspace-copies.json`: per installed root, the source tag and each file's path and
+  hash. Only a recorded, unedited file is replaced or removed. A root with no record yet takes a `layer:` key
+  in the frontmatter as Li+'s mark instead. A recorded file that was edited stops the run, whether or not the
+  source still has it. Any other file is the user's: it is left untouched, and stops the run only when a source
+  file needs its path. Replaced and removed files are backed up first under
+  `.liplus/state/workspace-copies-backup-<id>/`; a failed save restores them.
+- `status` = `installed` / `unchanged`: go on to 4c.1. Keep `overwritten_without_record`, `removed`,
+  `released` and `backup` for 6.1.
+- `status` = `blocked`: no file was changed (`unrestored` aside). Stop the update here, before 4c.1: the adapter sentinel
+  keeps its old tag, so the update stays reported as needed. Show the human `reason` and every path in
+  `files` with its `kind`:
+  - `edited` (differs from what Li+ installed) / `unowned` (not Li+'s, at a path Li+ needs): ask whether each
+    may be given up for the new version. Only for the paths the human agreed to, run again with
+    `--approve <path>` for each: an approved file is backed up and replaced; one the source no longer has
+    stays where it is as the user's. Content to keep in use goes to a rule or skill under another name.
+  - `linked` (a link leads elsewhere, or the path is not a file): the human resolves it. It takes no approval.
+  - No `files`: `reason` alone says what stopped it. An unreadable record is deleted only when the human agrees;
+    the next run is then a first run without a record.
+  - `unrestored`: a save failed and these files could not be put back. Restore them from the backup `reason`
+    names.
+
 4c.1. Bootstrap adapter:
 - target = {workspace_root}/.claude/CLAUDE.md, source = adapter/claude/CLAUDE.md
 - Replace {LI_PLUS_TAG} in all generated content with the resolved target tag from Phase 3.
@@ -215,15 +245,7 @@ Adapter, rules, skills, and hooks generation. Rules/skills generation doubles as
        exactly one webhook heading for the migrated layout.
   c. If target file exists but does not contain "Li+ BEGIN": ask user -- append Li+ section or skip?
 
-4c.2. Generate .claude/rules/ files (recursive directory mirror):
-- If {workspace_root}/.claude/rules/ does not exist: create directory.
-- For each `*.md` in LI_PLUS_REPO/rules/ (recursive, including files under `model/`, `evolution/`, `task/`, `operations/`, `notifications/` subdirectories), EXCLUDING `rules/model/character_Instance.md` (handled separately below as Create-only):
-  - Preserve the relative path from LI_PLUS_REPO/rules/ in the target.
-    (e.g., `rules/model/absolute.md` -> `.claude/rules/model/absolute.md`)
-  - If target file does not exist or source tag differs from current target tag:
-    Copy source contents; source already has `globs:` + `alwaysApply: true` + `layer:` frontmatter.
-    Create target subdirectory if needed.
-  - If source tag matches: skip.
+4c.2. Generate the character definition (the rules themselves = 4c.0):
 - Generate character_Instance.md (Character Instance) — output-styles slot:
   - Source body = LI_PLUS_REPO/rules/model/character_Instance.md (rules-format frontmatter stripped; body shared with codex adapter).
   - Target = {workspace_root}/.claude/output-styles/character_Instance.md.
@@ -237,27 +259,6 @@ Adapter, rules, skills, and hooks generation. Rules/skills generation doubles as
     - If Target exists: skip (Create-only).
   - Create {workspace_root}/.claude/output-styles/ subdirectory if needed.
   - No tag-based overwrite. User customizations are preserved across updates.
-- Remove stale rules: for each file in {workspace_root}/.claude/rules/ (recursive) that no longer exists at the corresponding path in LI_PLUS_REPO/rules/ and whose path relative to {workspace_root}/.claude/rules/ is not "model/character_Instance.md", delete it. Also remove empty subdirectories after deletion. (The "model/character_Instance.md" exempt is retained as a safety net for the rare "both legacy and Target exist" case left untouched by migration.)
-
-4c.3. Generate .claude/skills/ files (flat directory mirror):
-- If {workspace_root}/.claude/skills/ does not exist: create directory.
-- For each `<name>/SKILL.md` directly under LI_PLUS_REPO/skills/ (FLAT, no subdirectories):
-  - Target = `.claude/skills/<name>/SKILL.md`.
-  - Create target subdirectory if needed.
-  - Copy source verbatim (source already has Claude Code skill frontmatter).
-  - If source tag matches: skip.
-- Remove stale skills: for each `<name>/` directory in `.claude/skills/` that no longer exists in LI_PLUS_REPO/skills/ and whose `<name>/SKILL.md` frontmatter carries a `layer:` key (Li+-placed), recursively delete it.
-  A directory with no `SKILL.md`, or whose `SKILL.md` frontmatter has no `layer:` key, is not Li+'s: leave it untouched.
-
-Note: Claude Code's skill discovery does NOT recurse into subdirectories under `.claude/skills/`. Skill names must be unique at the flat level. Layer attribution is expressed via prefix convention in the skill name (e.g. `evolution-judgment-learning`).
-
-4c.3a. Generate .liplus/procedures/ files:
-- If {workspace_root}/.liplus/procedures/ does not exist: create directory.
-- For each `*.md` directly under LI_PLUS_REPO/procedures/: copy it verbatim to
-  `.liplus/procedures/<name>.md`. If source tag matches: skip.
-- Remove stale procedures: for each `*.md` in `.liplus/procedures/` that no longer exists in
-  LI_PLUS_REPO/procedures/ and whose frontmatter carries a `layer:` key (Li+-placed), delete it.
-  A file whose frontmatter has no `layer:` key is not Li+'s: leave it untouched.
 
 4c.4. Bootstrap hooks:
 - Source files:
@@ -472,6 +473,12 @@ condition in 6.2. See `docs/D.-Installation.md` for the step-by-step.
   `.claude/output-styles` content, then link the selected artifact and select its
   stem. Do not overwrite existing Claude files or create a second persona delivery.
 
+4x.0c. Install the copies of skills and procedure files:
+- After 4x.0 lets 4x.1 proceed, and before it, do 4c.0 with `--host codex`. It installs
+  `skills/<name>/SKILL.md` -> `.agents/skills/<name>/SKILL.md` and `procedures/*.md` ->
+  `.liplus/procedures/`; the record, the result and what a `blocked` stops are the same, with 4x.1 in the
+  place of 4c.1. The rules have their own installer (4x.1r).
+
 4x.1. Bootstrap adapter:
 - target = {workspace_root}/AGENTS.md, source = adapter/codex/AGENTS.md
 - Replace {LI_PLUS_TAG} in all generated content with the resolved target tag from Phase 3.
@@ -544,32 +551,6 @@ condition in 6.2. See `docs/D.-Installation.md` for the step-by-step.
   clone's working tree. This presence check does not compare content hashes.
   Rules are still hook-injected;
   `.codex/rules/` is not claimed to be a Codex automatic Markdown loader.
-
-4x.2. Generate .agents/skills/ files (flat directory mirror):
-- Mirrors 4c.3, but the Codex native skill location is `.agents/skills/`, not
-  `.claude/skills/`.
-- If {workspace_root}/.agents/skills/ does not exist: create directory.
-- For each `<name>/SKILL.md` directly under LI_PLUS_REPO/skills/ (FLAT, no subdirectories):
-  - Target = `.agents/skills/<name>/SKILL.md`.
-  - Create target subdirectory if needed.
-  - Copy source verbatim (source already has the skill frontmatter; Codex reads
-    the same `name` / `description` progressive-disclosure fields).
-  - If source tag matches: skip.
-- Remove stale skills: for each `<name>/` directory in `.agents/skills/` that no
-  longer exists in LI_PLUS_REPO/skills/ and whose `<name>/SKILL.md` frontmatter
-  carries a `layer:` key (Li+-placed), recursively delete it. A directory with no
-  `SKILL.md`, or whose `SKILL.md` frontmatter has no `layer:` key, is not Li+'s:
-  leave it untouched.
-
-Note: Codex skill discovery uses the flat `<name>/SKILL.md` layout (same as the
-Claude host). Skill auto-invocation is by `description` match with NO trust gate
-(#1502 verified). Skill names must be unique at the flat level; layer attribution
-is expressed via the skill-name prefix convention (e.g. `evolution-judgment-learning`).
-
-4x.2a. Generate .liplus/procedures/ files:
-- Same as 4c.3a: same source, same target `{workspace_root}/.liplus/procedures/`, same stale
-  removal. The path is not under `.codex/rules/`, so the SessionStart rules injection does not
-  carry these files.
 
 4x.3. Bootstrap hooks:
 - Install/update the independent output-style handler with
@@ -709,7 +690,10 @@ Dependencies: Phase 2 (gh CLI authenticated, repository schema resolved).
 
 Dependencies: all prior phases.
 
-6.1. Report completion.
+6.1. Report completion. Name the files 4c.0 / 4x.0c listed in `overwritten_without_record` (they differed from
+the new version, and without a record a local edit cannot be told from an old version), those in `removed` (Li+
+no longer has them; on a first run without a record they may have carried a local edit), those in `released`,
+and the backup path. An update stopped by `blocked` is reported as stopped, not as complete.
 
 6.2. runtime=codex only — ask for GUI hook trust only when this run registered the Li+
 hooks for the first time or changed a Li+ hook registration (what counts as a change =

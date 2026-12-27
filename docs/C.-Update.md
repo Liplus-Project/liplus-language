@@ -132,6 +132,18 @@ api モードが clone モードと違うのはソースの取得元だけであ
 
 ### Phase 4 claude: Claude Code 統合
 
+**4c.0. rules・skills・手順ファイルの写しの導入**
+
+- 正本は `Li+update.md` 4c.0。対象タグのソースにある `scripts/install_workspace_copies.py` を、この分岐のほかの手順より先に実行する。手で書き写したり消したりはしない
+- 対象: `rules/**/*.md`（`model/character_Instance.md` を除く）→ `.claude/rules/`、`skills/<name>/SKILL.md` → `.claude/skills/<name>/SKILL.md`、`procedures/*.md` → `.liplus/procedures/`。いずれもバイト単位で同じ内容を置く
+- 記録: `.liplus/state/workspace-copies.json` に、置き場所ごとのもとのタグと、入れたファイルの相対パスとハッシュを持つ。`.liplus/procedures/` の分は両ホストで同じ記録を読む
+- 替えるのも消すのも、記録にあり書き換えられていないファイルだけ。その置き場所の記録がまだ無い最初の一回は、frontmatter の `layer:` キーを Li+ のものの印とし、中身が違ったファイルを完了報告で示す
+- 替える前・消す前のファイルは `.liplus/state/workspace-copies-backup-<id>/` に控える。書き込みに失敗したら元に戻す。skill のディレクトリは空になったときだけ消す
+- 書き換えられたファイル、Li+ のものでない同名のファイル、リンクで別の場所へ向くファイルが一つでもあれば、何も変えずに止まり、ファイル名を示す。更新は 4c.1 の前で止めるので、sentinel のタグは古いまま残り、更新が要ることが示され続ける
+- 人間が手放してよいと答えたファイルだけを `--approve <path>` で渡して実行し直す。控えを取って新しい版に替える。ソースから無くなったファイルは消さずに残し、以後は利用者のものとして扱う
+
+注意: Claude Code の skill 探索は `.claude/skills/` 配下の subdir を辿らない。skill 名は flat 階層で一意である必要があり、レイヤー属性は skill 名の接頭辞規約で表現する（例: `evolution-judgment-learning`）。
+
 **4c.1. アダプターの bootstrap**
 
 - target = `{workspace_root}/.claude/CLAUDE.md`, source = `adapter/claude/CLAUDE.md`
@@ -143,14 +155,8 @@ api モードが clone モードと違うのはソースの取得元だけであ
   - legacy webhook trailer migration: 現行 adapter source が `## Optional Webhook Notification Flow` block を sentinel 内で所有する。migration は旧 sentinel section に webhook heading が無い pre-migration 所有形状だけで実行する。差し替え前に source の当該 heading から `Li+ END` 直前までを legacy block として取得し、旧 target の `Li+ END` 直後の suffix から、先頭の2個の separator newline、legacy block、block末尾 newline までを1件とする連続した byte-exact legacy trailer だけを除去する。最初の不一致 byte で停止し、line ending を正規化して一致させず、以後の suffix はそのまま保持する。これにより pre-migration 版が残した重複 trailer を除去しつつ、canonical sentinel の外へ後から追加された同一 block を削除しない。後続 tag を再適用した時は旧 section が既に heading を所有するため migration を skip し、migrated layout の webhook heading は置換 section 内の1件だけになる
 - ファイルが存在するが sentinel なし → ユーザーに確認（Li+ セクションを追記 or スキップ）
 
-**4c.2. `.claude/rules/` ファイル生成（再帰ディレクトリミラー）**
+**4c.2. キャラクター定義の生成（rules 本体は 4c.0）**
 
-- `{workspace_root}/.claude/rules/` が存在しなければ作成
-- LI_PLUS_REPO の `rules/**/*.md` を再帰走査し（`model/` `evolution/` `task/` `operations/` subdir を含む）、`rules/model/character_Instance.md` を除いた各ファイルについて:
-  - LI_PLUS_REPO/rules/ からの相対パスを保持してターゲットへ配置する（例: `rules/model/absolute.md` → `.claude/rules/model/absolute.md`）
-  - ターゲットが存在しない、またはソースタグが現在のターゲットタグと異なる場合、ソース内容をコピー。ソースは既に `globs:` + `alwaysApply: true` + `layer:` frontmatter を含む
-  - 必要なら subdir を作成
-  - ソースタグが一致する場合はスキップ
 - `character_Instance.md` の生成（output-styles slot）:
   - source body = LI_PLUS_REPO/`rules/model/character_Instance.md`（rules-format frontmatter を除去した body 部、codex adapter と共有）
   - target = `{workspace_root}/.claude/output-styles/character_Instance.md`
@@ -163,25 +169,6 @@ api モードが clone モードと違うのはソースの取得元だけであ
     - target が存在する場合はスキップ（Create-only）
   - 必要なら `{workspace_root}/.claude/output-styles/` subdir を作成
   - タグベースの上書きは行わない。ユーザーカスタマイズはアップデートをまたいで保護される
-- 古い rules の削除: `{workspace_root}/.claude/rules/` 配下で LI_PLUS_REPO/rules/ の対応パスに存在しないファイル（ただし `{workspace_root}/.claude/rules/` 起点の相対パスが `model/character_Instance.md` でないもの）は削除。空になった subdir も削除（`model/character_Instance.md` 例外は migration が走らなかった「両方存在」ケースに対する safety net として残置）
-
-**4c.3. `.claude/skills/` ファイル生成（flat ディレクトリミラー）**
-
-- `{workspace_root}/.claude/skills/` が存在しなければ作成
-- LI_PLUS_REPO の `skills/<name>/SKILL.md` を **flat** に走査する（subdir は持たない）:
-  - target = `.claude/skills/<name>/SKILL.md`
-  - 必要なら subdir を作成
-  - ソースをそのままコピー（ソースは既に Claude Code skill frontmatter を含む）
-  - ソースタグが一致する場合はスキップ
-- 古い skills の削除: `.claude/skills/` 配下で LI_PLUS_REPO/skills/ に存在せず、かつ `<name>/SKILL.md` の frontmatter に `layer:` キーを持つ（= Li+ が置いた）`<name>/` ディレクトリは再帰削除。`SKILL.md` を持たない、または frontmatter に `layer:` キーを持たないディレクトリは Li+ のものではないため触れない（ハーネスが生成したスキルやユーザー作成のスキルを残す）
-
-注意: Claude Code の skill 探索は `.claude/skills/` 配下の subdir を辿らない。skill 名は flat 階層で一意である必要があり、レイヤー属性は skill 名の接頭辞規約で表現する（例: `evolution-judgment-learning`）。
-
-**4c.3a. `.liplus/procedures/` ファイル生成**
-
-- `{workspace_root}/.liplus/procedures/` が存在しなければ作成
-- LI_PLUS_REPO の `procedures/` 直下の `*.md` を `.liplus/procedures/<name>.md` へそのままコピー（ソースタグ一致でスキップ）
-- 古い手順の削除: `.liplus/procedures/` 配下で LI_PLUS_REPO/procedures/ に存在せず、かつ frontmatter に `layer:` キーを持つ（= Li+ が置いた）`*.md` は削除。`layer:` キーを持たないファイルは Li+ のものではないため触れない
 
 **4c.4. hooks の bootstrap**
 
@@ -270,6 +257,11 @@ Codex ホストでは Phase 4 claude branch と同型に adapter / rules / skill
 - 既存 style を上書きしない。明示 `--use-existing-style` は既存本文を検証して保持し、旧 inline だけを backup 後に除去する。空 common は空キーを残す。個別承認した local config のみ `--remove` で指定し、account 保存は `--preserve-selection` で project 選択を保持する。global/profile を自動走査編集しない。
 - Claude 共有リンクは環境移行時に既存内容保護の上で作る。GUI trust・CLI startup/resume・Pullcept 実経路は source CI と別の完了証拠である。
 
+**4x.0c. skills・手順ファイルの写しの導入**
+
+- 4x.0 が 4x.1 へ進めると判断したあと、4x.1 の前に、4c.0 を `--host codex` で行う。対象は `skills/<name>/SKILL.md` → `.agents/skills/<name>/SKILL.md` と、`procedures/*.md` → `.liplus/procedures/`。記録・止まり方・承認は 4c.0 と同じ。rules は 4x.1r の専用インストーラーが扱う
+- `.liplus/procedures/` は `.codex/rules/` の外なので、SessionStart の規則注入には載らない
+
 **4x.1. アダプターの bootstrap**
 
 - target = `{workspace_root}/AGENTS.md`, source = `adapter/codex/AGENTS.md`
@@ -280,17 +272,6 @@ Codex ホストでは Phase 4 claude branch と同型に adapter / rules / skill
 **4x.1r. `.codex/rules/` の導入**
 
 - 正本は `Li+update.md` 4x.1r。タグ解決した source の helper を実行し、style/disabled または legacy native 保存確認後に character_Instance.md を除く rules をコピーする。所有 manifest に従って更新・stale 削除し、無関係な追加 md と native execution-policy を保持する。既定は read-only plan、書込前 backup と読戻し・失敗時復旧を行う。
-
-**4x.2. `.agents/skills/` ファイル生成（flat ディレクトリミラー）**
-
-- 4c.3 と同型だが、Codex ネイティブの skill 配置は `.agents/skills/`（`.claude/skills/` ではない）
-- `{workspace_root}/.agents/skills/` が存在しなければ作成
-- LI_PLUS_REPO の `skills/<name>/SKILL.md` を **flat** に走査し、`.agents/skills/<name>/SKILL.md` へそのままコピー（ソースタグ一致でスキップ）
-- 古い skills の削除: `.agents/skills/` 配下で LI_PLUS_REPO/skills/ に存在せず、かつ `<name>/SKILL.md` の frontmatter に `layer:` キーを持つ（= Li+ が置いた）`<name>/` ディレクトリは再帰削除。判定は 4c.3 と同一で、`SKILL.md` を持たない、または `layer:` キーを持たないディレクトリには触れない
-
-**4x.2a. `.liplus/procedures/` ファイル生成**
-
-- 4c.3a と同じ（同じソース、同じ配置先 `{workspace_root}/.liplus/procedures/`、同じ古い手順の削除）。`.codex/rules/` の外なので、SessionStart の規則注入には載らない
 
 **4x.3. hooks の bootstrap**
 
@@ -369,6 +350,8 @@ URL から owner / repository name は parse して抽出する（gh CLI integra
 参照: `Li+update.md` Phase 6。依存: すべての先行 Phase。
 
 **6.1. 更新同期完了を報告する。**
+
+4c.0 / 4x.0c が、記録の無い状態で中身の違うファイルを替えていれば、そのファイル名と控えの場所を示す（利用者の書き換えか前の版かを区別できないため）。利用者のものとして残したファイルも示す。4c.0 / 4x.0c で止まった更新は、完了ではなく停止として報告する。
 
 **6.2. runtime=codex のみ — GUI hook trust を案内する（条件付き）**
 

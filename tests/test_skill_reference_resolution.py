@@ -55,7 +55,7 @@ named by its installed path (`.liplus/procedures/<name>.md`) in at least one `ru
 file; the presence of that path is what is observed, not whether the line names the moments
 to read it. The rule that allows a procedure there,
 and requires that resident line, is `rules/operations/operations.md` Operations Rules. Where
-the install path is fixed: `Li+update.md` 4c.3a.
+the install path is fixed: `Li+update.md` 4c.0.
 """
 
 from __future__ import annotations

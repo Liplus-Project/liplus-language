@@ -4,6 +4,7 @@
 **実体エントリ（`<topic>.md` 形式の kebab-case ファイル名）は GitHub Wiki に格納される**。本ファイル（`docs/Decision-Structure.md`）はそのエントリの index に専属する。
 
 **新しい書き込みは行わない（#2257）。** 固まった判断の一次記録は issue のコメントである（`rules/task/task.md` の Task Issue Rules）。既存のエントリは消さず、読むだけのものとして残す。エントリの追加・編集・削除はせず、issue へ一括で移すこともしない。
+例外として、その判断を変えるときか、原文が古くて読み違えると分かったときは、その 1 件だけを、該当する `docs/records/` のページの節へ移す（形は [Operations の記録](https://github.com/Liplus-Project/liplus-language/blob/main/docs/records/operations.md#リリースとマイルストーンの判断) に合わせる）。
 
 **一覧の行に「正本」のリンクがあるエントリは、リンク先の docs の節が正本である（#2324）。** その Wiki のページは当時の原文として残る。行の Wiki へのリンクは外さない。
 

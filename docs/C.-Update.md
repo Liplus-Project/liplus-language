@@ -142,7 +142,7 @@ api モードが clone モードと違うのはソースの取得元だけであ
 - 書き換えられたファイル、Li+ のものでない同名のファイル、リンクで別の場所へ向くファイルが一つでもあれば、何も変えずに止まり、ファイル名を示す。更新は 4c.1 の前で止めるので、sentinel のタグは古いまま残り、更新が要ることが示され続ける
 - 人間が手放してよいと答えたファイルだけを `--approve <path>` で渡して実行し直す。控えを取って新しい版に替える。ソースから無くなったファイルは消さずに残し、以後は利用者のものとして扱う
 
-注意: Claude Code の skill 探索は `.claude/skills/` 配下の subdir を辿らない。skill 名は flat 階層で一意である必要があり、レイヤー属性は skill 名の接頭辞規約で表現する（例: `evolution-judgment-learning`）。
+注意: 公式資料が示すプロジェクトの skill の置き場所は `.claude/skills/<name>/SKILL.md` である（https://code.claude.com/docs/en/skills 、2026-12-27 参照）。レイヤーごとの subdir は作らず、レイヤー属性は skill 名の接頭辞規約で表現する（例: `evolution-judgment-learning`）。
 
 **4c.1. アダプターの bootstrap**
 

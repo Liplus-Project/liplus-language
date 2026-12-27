@@ -204,7 +204,8 @@ def install(source: Path, workspace: Path, host: str, tag: str, approve: tuple =
             write_checked(ignore, STATE_IGNORE)
         saved = {key: content for key, content in originals.items() if content is not None}
         for key, content in saved.items():
-            # The leading dot is dropped so that a host does not discover the backup as skills.
+            # Without the leading dot: Claude Code loads a nested `.claude/skills/` once it works on
+            # files there (https://code.claude.com/docs/en/skills, read 2026-12-27).
             target = backup / key.lstrip(".")
             target.parent.mkdir(parents=True, exist_ok=True)
             write_checked(target, content)

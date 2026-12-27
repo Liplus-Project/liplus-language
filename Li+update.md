@@ -192,14 +192,13 @@ Adapter, rules, skills, and hooks generation. Rules/skills generation doubles as
   Do not copy, edit or delete these files by hand. Without Python, tell the human and stop the update here.
 - What it installs, byte for byte:
   - `rules/**/*.md` -> `.claude/rules/`, relative paths kept, except `model/character_Instance.md` (4c.2).
-  - `skills/<name>/SKILL.md` -> `.claude/skills/<name>/SKILL.md`. Flat: Claude Code's skill discovery does
-    not recurse, so skill names are unique at that level and layer attribution is a name prefix
-    (e.g. `evolution-judgment-learning`).
+  - `skills/<name>/SKILL.md` -> `.claude/skills/<name>/SKILL.md`.
   - `procedures/*.md` -> `.liplus/procedures/`, the same place for both hosts.
 - Record = `.liplus/state/workspace-copies.json`: per installed root, the source tag and each file's path and
   hash. Only a recorded, unedited file is replaced or removed. A root with no record yet takes a `layer:` key
-  in the frontmatter as Li+'s mark instead. A file that is neither is the user's: it is left untouched, and
-  stops the run when a source file needs its path. Replaced and removed files are backed up first under
+  in the frontmatter as Li+'s mark instead. A recorded file that was edited stops the run, whether or not the
+  source still has it. Any other file is the user's: it is left untouched, and stops the run only when a source
+  file needs its path. Replaced and removed files are backed up first under
   `.liplus/state/workspace-copies-backup-<id>/`; a failed save restores them.
 - `status` = `installed` / `unchanged`: go on to 4c.1. Keep `overwritten_without_record`, `released` and
   `backup` for 6.1.
@@ -479,9 +478,6 @@ condition in 6.2. See `docs/D.-Installation.md` for the step-by-step.
   `skills/<name>/SKILL.md` -> `.agents/skills/<name>/SKILL.md` and `procedures/*.md` ->
   `.liplus/procedures/`; the record, the result and what a `blocked` stops are the same, with 4x.1 in the
   place of 4c.1. The rules have their own installer (4x.1r).
-- Codex skill discovery uses the same flat layout. Skill auto-invocation is by `description` match with NO
-  trust gate (#1502 verified). `.liplus/procedures/` is not under `.codex/rules/`, so the SessionStart rules
-  injection does not carry these files.
 
 4x.1. Bootstrap adapter:
 - target = {workspace_root}/AGENTS.md, source = adapter/codex/AGENTS.md

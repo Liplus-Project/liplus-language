@@ -99,7 +99,7 @@ Authoritative for the mode split: `rules/operations/operations.md` PR auto-merge
 Pre-merge mergeable state check (direct-merge path only):
   gh pr view {pr} -R {owner}/{repo} --json mergeStateStatus --jq '.mergeStateStatus'
   CLEAN -> proceed to merge.
-  BEHIND -> gh pr update-branch {pr} -R {owner}/{repo} -> restart [CI Loop] from step1.
+  BEHIND -> read the head (gh pr view {pr} -R {owner}/{repo} --json headRefOid --jq '.headRefOid') -> gh pr update-branch {pr} -R {owner}/{repo} -> read the head again until it differs from the one read before the update -> restart [CI Loop] from step2 on that head.
   DIRTY (conflicts with main) -> the parent resumes the implementation subagent (no resume target held -> spawns a fresh one, which reads the issue, the PR and its thread, and the branch commits first), which fetches, merges origin/main into the PR branch, resolves the conflict, commits, and pushes without force -> restart [CI Loop] from step1.
     Read the issues, PRs and commits behind both changes before choosing what to keep. They do not settle it -> git merge --abort, then ask the human (`rules/operations/main-agent-procedures.md` Judgment request).
     After CI green and before the merge: a brake already done -> run its next round on the new head (`skills/evolution-parallel-agent-eval/SKILL.md` Procedure); a self-review already done -> redo it on what the resolution changed.

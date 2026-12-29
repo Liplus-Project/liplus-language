@@ -11,8 +11,9 @@ layer: L4-operations
 CI loop starts immediately after PR creation or after fix-and-recommit.
 CI loop is a separate task from PR creation. Do not skip.
 
-step1 = get latest commit sha:
-  gh pr view {pr} -R {owner}/{repo} --json headRefOid --jq '.headRefOid'
+step1 = fix the commit to wait on, by what last moved the PR head:
+  your push -> the commit you pushed: git rev-parse HEAD (pushed through `gh api` -> the commit sha it returned)
+  anything else -> gh pr view {pr} -R {owner}/{repo} --json headRefOid --jq '.headRefOid'
 step2 = wait for all check-runs to complete, blocking in the foreground:
   read the state: gh api repos/{owner}/{repo}/commits/{sha}/check-runs --jq '.check_runs[] | {name,status,conclusion}'
   all status=="completed" -> step3.

@@ -19,8 +19,8 @@ step2 = wait for all check-runs to complete, blocking in the foreground:
   any not completed, or none listed yet -> wait, then read the state again and repeat:
     gh event listen --resource https://github.com/{owner}/{repo}/pull/{pr} --event com.github.pull_request.check_suite.status.changed.v1 --timeout 100s
     It exits at the first check suite that completes, not when all have. Exit 8 = timeout.
-    Keep each wait under 2 minutes: a longer command may be moved to the background.
-    exit other than 0 or 8 (403 = no access for this account) -> for the rest of this step, wait with `sleep 90` instead.
+    Keep each wait under 2 minutes.
+    exit other than 0 or 8 -> for the rest of this step, wait with `sleep 90` instead.
 step3 = conclusion judgment:
   CI fail = any conclusion=="failure"
   CI pass = all conclusion in [success, skipped, neutral]

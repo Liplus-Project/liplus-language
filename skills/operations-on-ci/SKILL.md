@@ -13,7 +13,6 @@ CI loop is a separate task from PR creation. Do not skip.
 
 step1 = fix the commit to wait on, by what last moved the PR head:
   your push -> the commit you pushed: git rev-parse HEAD (pushed through `gh api` -> the commit sha it returned)
-  `gh pr update-branch` -> the command below, repeated until it differs from the head read before the update
   anything else -> gh pr view {pr} -R {owner}/{repo} --json headRefOid --jq '.headRefOid'
 step2 = wait for all check-runs to complete, blocking in the foreground:
   read the state: gh api repos/{owner}/{repo}/commits/{sha}/check-runs --jq '.check_runs[] | {name,status,conclusion}'

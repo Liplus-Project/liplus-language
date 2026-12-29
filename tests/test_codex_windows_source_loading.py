@@ -118,6 +118,8 @@ class WindowsSourceLoadingTest(unittest.TestCase):
             for name, directory in directories.items():
                 with self.subTest(runtime=label, tar=name):
                     if directory is None:
+                        if os.name == "nt" and name == "bsdtar":
+                            self.fail("bsdtar not found on Windows")
                         self.skipTest(f"{name} not found")
                     ws = self.fixture()
                     with patch.dict(os.environ, {"PATH": directory + os.pathsep + os.environ["PATH"]}):

@@ -48,7 +48,8 @@ class WindowsSourceLoadingTest(unittest.TestCase):
         """Directory of the first GNU tar and the first bsdtar (the tar Windows ships), None where absent."""
         directories = os.environ.get("PATH", "").split(os.pathsep)
         if os.name == "nt":
-            # Git for Windows keeps GNU tar in usr/bin, which PATH may not list.
+            # Seen with Git for Windows 2.53.0.windows.2 (2026-12-29): GNU tar is in usr/bin,
+            # and the registered PATH lists only Git's cmd directory.
             exec_path = subprocess.run(["git", "--exec-path"], check=True, capture_output=True, text=True).stdout.strip()
             directories += [str(parent / "usr/bin") for parent in Path(exec_path).parents]
         found = {"GNU tar": None, "bsdtar": None}

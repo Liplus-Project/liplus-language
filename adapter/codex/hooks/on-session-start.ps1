@@ -671,8 +671,13 @@ if ($liplusMode -ceq 'api') {
       # --output keeps native binary stdout out of the PS5.1 text pipeline.
       & git -C $liplusDir archive "--output=$archiveFile" $adapterTag -- skills docs 2>$null
       if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $archiveFile -PathType Leaf)) { throw 'git archive failed' }
-      & tar -xf $archiveFile -C $candidateTmp 2>$null
-      if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
+      # Relative name from inside the directory: GNU tar reads the drive letter of
+      # an absolute Windows path as a remote host name (#2435).
+      Push-Location -LiteralPath $candidateTmp -ErrorAction Stop
+      try {
+        & tar -xf source.tar 2>$null
+        if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
+      } finally { Pop-Location }
       if (-not ((Test-Path -LiteralPath (Join-Path $candidateTmp 'docs/records/Decision-Structure.md') -PathType Leaf) -or
                 (Test-Path -LiteralPath (Join-Path $candidateTmp 'docs/Decision-Structure.md') -PathType Leaf)) -or
           -not @(Get-ChildItem -LiteralPath (Join-Path $candidateTmp 'skills') -Recurse -Filter 'SKILL.md' -File -ErrorAction Stop).Count) {

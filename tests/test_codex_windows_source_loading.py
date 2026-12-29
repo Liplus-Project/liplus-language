@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import test_on_session_start_observation_surface as harness
@@ -43,18 +44,44 @@ class WindowsSourceLoadingTest(unittest.TestCase):
         if not harness.PWSH and os.name != "nt":
             harness.require_runtime("pwsh", "Windows source fixture")
 
+    def tar_directories(self):
+        """Directory of the first GNU tar and the first bsdtar (the tar Windows ships), None where absent."""
+        directories = os.environ.get("PATH", "").split(os.pathsep)
+        if os.name == "nt":
+            # Seen with Git for Windows 2.53.0.windows.2 (2026-12-29): GNU tar is in usr/bin,
+            # and the registered PATH lists only Git's cmd directory.
+            exec_path = subprocess.run(["git", "--exec-path"], check=True, capture_output=True, text=True).stdout.strip()
+            directories += [str(parent / "usr/bin") for parent in Path(exec_path).parents]
+        found = {"GNU tar": None, "bsdtar": None}
+        for directory in filter(None, directories):
+            tar = shutil.which("tar", path=directory)
+            if not tar:
+                continue
+            version = subprocess.run([tar, "--version"], capture_output=True, text=True, errors="replace").stdout
+            for name in found:
+                if name in version and found[name] is None:
+                    found[name] = directory
+        return found
+
     def run_hook(self, ws, runtime, matcher="startup", wrapper=""):
         command = [runtime, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass"]
         if wrapper:
-            runner = ws.write(ws.root, "runner.ps1", wrapper + "\n& '" + str(harness.HOOKS["codex_ps1"]).replace("'", "''") + "'\n")
+            runner = ws.write(ws.root, "runner.ps1", wrapper + "\n$before = (Get-Location).ProviderPath\n& '"
+                              + str(harness.HOOKS["codex_ps1"]).replace("'", "''")
+                              + "'\n[IO.File]::WriteAllText($env:LIPLUS_FIXTURE_LOCATION, "
+                              "[string]($before -ceq (Get-Location).ProviderPath))\n")
             command += ["-File", str(runner)]
         else:
             command += ["-File", str(harness.HOOKS["codex_ps1"])]
+        location = ws.root / "location-restored.txt"
         payload = json.dumps({"cwd": str(ws.workspace), "source": matcher, "hook_event_name": "SessionStart"})
         result = subprocess.run(command, input=payload.encode("utf-8"), capture_output=True,
-                                env=ws._env_for("codex_ps1", {"TMP": str(ws.temp_dir), "TEMP": str(ws.temp_dir)}), timeout=180)
+                                env=ws._env_for("codex_ps1", {"TMP": str(ws.temp_dir), "TEMP": str(ws.temp_dir),
+                                                               "LIPLUS_FIXTURE_LOCATION": str(location)}), timeout=180)
         self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", errors="replace"))
         output = json.loads(result.stdout.decode("utf-8"))["hookSpecificOutput"]["additionalContext"]
+        if wrapper:
+            self.assertEqual(location.read_text(encoding="utf-8"), "True", "hook left the caller in another directory")
         self.assertEqual(list(ws.temp_dir.glob("liplus-tree-*")), [])
         return output
 
@@ -66,7 +93,7 @@ class WindowsSourceLoadingTest(unittest.TestCase):
                     capture = ws.root / "extracted-bytes.txt"
                     wrapper = ("function tar { & $env:LIPLUS_FIXTURE_TAR @args; "
                                "$code = $LASTEXITCODE; "
-                               "$bytes = [IO.File]::ReadAllBytes((Join-Path $args[3] 'skills/probe/fixture.bin')); "
+                               "$bytes = [IO.File]::ReadAllBytes((Join-Path (Get-Location).ProviderPath 'skills/probe/fixture.bin')); "
                                "[IO.File]::WriteAllText($env:LIPLUS_FIXTURE_CAPTURE, [Convert]::ToBase64String($bytes)); "
                                "$global:LASTEXITCODE = $code }")
                     with patch.dict(os.environ, {"LIPLUS_FIXTURE_TAR": shutil.which("tar"), "LIPLUS_FIXTURE_CAPTURE": str(capture)}):
@@ -84,6 +111,23 @@ class WindowsSourceLoadingTest(unittest.TestCase):
                         overlap = promotion_section(output)
                         self.assertIn("skills/probe/SKILL.md", overlap)
                         self.assertIn(".codex/rules/model/probe.md", overlap)
+
+    def test_extraction_with_either_tar_first_on_path(self):
+        # #2435: the hook resolves `tar` through PATH, so each tar is put first in turn.
+        directories = self.tar_directories()
+        for label, runtime in self.ports():
+            for name, directory in directories.items():
+                with self.subTest(runtime=label, tar=name):
+                    if directory is None:
+                        if os.name == "nt" and name == "bsdtar":
+                            self.fail("bsdtar not found on Windows")
+                        self.skipTest(f"{name} not found")
+                    ws = self.fixture()
+                    with patch.dict(os.environ, {"PATH": directory + os.pathsep + os.environ["PATH"]}):
+                        output = self.run_hook(ws, runtime)
+                    self.assertNotIn("liplus-source-unresolved", output)
+                    self.assertIn("タグ固定の判断 café 雪", output)
+                    self.assertNotIn("WORKING-TREE-MUST-NOT", output)
 
     def test_tree_from_an_earlier_tag_passes_the_source_check(self):
         # A tag cut before the index moved under docs/records/ carries it at the
@@ -129,7 +173,7 @@ class WindowsSourceLoadingTest(unittest.TestCase):
                     ws = self.fixture()
                     wrapper = ("function tar { & $env:LIPLUS_FIXTURE_TAR @args; "
                                "$code = $LASTEXITCODE; "
-                               "Remove-Item -LiteralPath (Join-Path $args[3] '" + relative + "'); "
+                               "Remove-Item -LiteralPath (Join-Path (Get-Location).ProviderPath '" + relative + "'); "
                                "$global:LASTEXITCODE = $code }")
                     with patch.dict(os.environ, {"LIPLUS_FIXTURE_TAR": shutil.which("tar")}):
                         output = self.run_hook(ws, runtime, wrapper=wrapper)

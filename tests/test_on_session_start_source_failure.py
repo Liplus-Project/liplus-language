@@ -193,11 +193,21 @@ class SourceFailureTestCase(unittest.TestCase):
                         (ws.liplus / ".git").rename(ws.root / "moved-git")
                     if case == "inside-another-repository":
                         subprocess.run(["git", "-C", str(ws.workspace), "init"], check=True, capture_output=True)
-                    output = ws.run(adapter, extra_env=REFUSED_CLONE_ENV if case == "refused" else None)
+                    env = REFUSED_CLONE_ENV if case == "refused" else {}
+                    output = ws.run(adapter, extra_env=env)
                     self.assert_stopped(
                         ws, adapter, output,
                         diagnostic=f"Installed sentinel tag {TAG} is known, but git cannot read liplus-language as a "
-                                   "repository. To see why, run from the workspace root: git -C liplus-language status\n")
+                                   "repository of its own. To see what git finds there, run from the workspace root: "
+                                   "git -C liplus-language rev-parse --show-toplevel\n")
+                    # The named command shows the cause: git's own error, or the enclosing repository.
+                    named = subprocess.run(["git", "-C", "liplus-language", "rev-parse", "--show-toplevel"],
+                                           cwd=ws.workspace, env={**os.environ, **env}, capture_output=True, text=True)
+                    if case == "inside-another-repository":
+                        self.assertTrue(os.path.samefile(named.stdout.strip(), ws.workspace), named)
+                    else:
+                        self.assertIn({"refused": "dubious ownership", "no-git-directory": "not a git repository"}[case],
+                                      named.stderr)
 
     def test_missing_clone_stops(self) -> None:
         for adapter in ADAPTERS:

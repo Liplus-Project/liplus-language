@@ -688,7 +688,7 @@ if ($liplusMode -ceq 'api') {
   if ($cloneReadable) { & git -C $liplusDir rev-parse --verify "$adapterTag^{commit}" 2>$null | Out-Null }
   if (-not $cloneReadable) {
     # A non-empty prefix: git answered from a repository enclosing the clone directory.
-    $sourceFailure = "Installed sentinel tag $adapterTag is known, but git cannot read $liplusRepoName as a repository. To see why, run from the workspace root: git -C $liplusRepoName status"
+    $sourceFailure = "Installed sentinel tag $adapterTag is known, but git cannot read $liplusRepoName as a repository of its own. To see what git finds there, run from the workspace root: git -C $liplusRepoName rev-parse --show-toplevel"
   } elseif ($LASTEXITCODE -ne 0) {
     $sourceFailure = "Installed sentinel tag $adapterTag is not in the $liplusRepoName clone. To get it, run from the workspace root: git -C $liplusRepoName fetch --tags"
   } else {

@@ -178,7 +178,8 @@ class WindowsSourceLoadingTest(unittest.TestCase):
             "no-git": ("fixture-tag", hide_git, "fixture-tag is known, but git was not found, so its source "
                        "cannot be read. Install git or put it on PATH.\n"),
             "no-repository": ("fixture-tag", "", "fixture-tag is known, but git cannot read liplus-language as a "
-                              "repository. To see why, run from the workspace root: git -C liplus-language status\n"),
+                              "repository of its own. To see what git finds there, run from the workspace root: "
+                              "git -C liplus-language rev-parse --show-toplevel\n"),
         }
         for label, runtime in self.ports():
             for case, (tag, wrapper, diagnostic) in cases.items():

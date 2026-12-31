@@ -687,7 +687,7 @@ elif ! command -v git >/dev/null 2>&1; then
   SOURCE_FAILURE="Installed sentinel tag $ADAPTER_TAG is known, but git was not found, so its source cannot be read. Install git or put it on PATH."
 elif ! CLONE_PREFIX=$(git -C "$LIPLUS_DIR" rev-parse --show-prefix 2>/dev/null) || [ -n "$CLONE_PREFIX" ]; then
   # A non-empty prefix: git answered from a repository enclosing the clone directory.
-  SOURCE_FAILURE="Installed sentinel tag $ADAPTER_TAG is known, but git cannot read $LI_PLUS_REPO_NAME as a repository. To see why, run from the workspace root: git -C $LI_PLUS_REPO_NAME status"
+  SOURCE_FAILURE="Installed sentinel tag $ADAPTER_TAG is known, but git cannot read $LI_PLUS_REPO_NAME as a repository of its own. To see what git finds there, run from the workspace root: git -C $LI_PLUS_REPO_NAME rev-parse --show-toplevel"
 elif ! git -C "$LIPLUS_DIR" rev-parse --verify "$ADAPTER_TAG^{commit}" >/dev/null 2>&1; then
   SOURCE_FAILURE="Installed sentinel tag $ADAPTER_TAG is not in the $LI_PLUS_REPO_NAME clone. To get it, run from the workspace root: git -C $LI_PLUS_REPO_NAME fetch --tags"
 else

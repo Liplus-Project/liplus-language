@@ -309,9 +309,9 @@ Adapter, rules, skills, and hooks generation. Rules/skills generation doubles as
   `{workspace_root}/.liplus-extract/{sentinel_tag}/`, which the hook fills from the GitHub tarball
   (Phase 3.2 api mode step 1) when it is absent; a missing clone is not treated as pre-bootstrap
   there. When the tag is resolved and its tree cannot be extracted, or in api mode fetched, whole, the
-  hook emits `needed reason=liplus-source-unresolved` and leaves out the anchor and the diff-only
-  material; the language values, the date-driven surfaces and the clone branch fetch surface still
-  come out. Synthesis is performed
+  hook emits `needed reason=liplus-source-unresolved` and leaves out what is built from that tree: the
+  Decision-Structure index head, the rules tree and the keyword scan. The anchor is then read from the
+  installed `.claude/rules/`, and everything else still comes out. Synthesis is performed
   by the AI through Character_Instance, not by the hook itself.
 - Set executable permission on .sh files.
 
@@ -651,9 +651,8 @@ condition in 6.2. See `docs/D.-Installation.md` for the step-by-step.
   instead, filled from the GitHub tarball when absent, the same way the Claude
   hook does. When the tag is resolved and its tree cannot be extracted, or in api
   mode fetched, whole, it emits `needed reason=liplus-source-unresolved` and leaves
-  out the diff-only material; the installed rules, the language values, the
-  cold-start anchor, the date-driven surfaces and the clone branch fetch surface
-  still come out. It emits the rules bodies as
+  out what is built from that tree: the Decision Structure index head and the
+  keyword overlap with `skills/`. Everything else still comes out. It emits the rules bodies as
   `additionalContext` (the Codex substitute for Claude's always-on
   `.claude/rules/` folder), plus the update-status marker
   (LI_PLUS_UPDATE_STATUS) and diff-only cold-start material. Synthesis itself is

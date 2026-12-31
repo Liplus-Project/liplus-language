@@ -641,9 +641,9 @@ fi
 # locally, or no git on PATH) keeps SOURCE_ROOT on LIPLUS_DIR, the pre-#1982
 # behavior. Once the tag resolves, an extraction that fails or comes out
 # incomplete sets SOURCE_FAILURE (#2441): the update status is `needed
-# reason=liplus-source-unresolved` on every matcher, and the hook ends after the
-# surfaces that do not read the extracted source, the rules injection included,
-# without reading the working tree in the tag's place.
+# reason=liplus-source-unresolved` on every matcher, the sections built from the
+# source stay empty, everything else is emitted as usual, and the working tree is
+# not read in the tag's place.
 # In api mode a sentinel tag whose tree cannot be fetched does the same.
 ADAPTER_TAG=""
 [ -f "$ADAPTER_FILE" ] && ADAPTER_TAG=$(sed -n 's/^# --- Li+ BEGIN (\([^)]*\)) ---.*/\1/p' "$ADAPTER_FILE" | head -n 1)
@@ -682,14 +682,16 @@ elif [ -n "$ADAPTER_TAG" ] && [ -e "$LIPLUS_DIR/.git" ] && command -v git >/dev/
   GIT_TREE_TMP=$(mktemp -d 2>/dev/null || echo "/tmp/liplus-tree-$$")
   trap 'rm -rf "$GIT_TREE_TMP" 2>/dev/null' EXIT
   SOURCE_ROOT="$GIT_TREE_TMP"
-  # pipefail (subshell only): a tar that accepts empty input would hide a failed
-  # git archive.
+  # pipefail (subshell only): a failed git archive fails the extraction whatever
+  # tar returns.
   (
     set -o pipefail
     git -C "$LIPLUS_DIR" archive "$ADAPTER_TAG" -- skills docs 2>/dev/null | tar -x -C "$GIT_TREE_TMP" 2>/dev/null
   ) && source_tree_complete "$SOURCE_ROOT" \
     || SOURCE_FAILURE="Installed sentinel tag resolved, but skills/docs extraction failed. Check git/tar and the tagged source."
 fi
+# A partly extracted tree is not read either.
+[ -z "$SOURCE_FAILURE" ] || SOURCE_ROOT="/dev/null"
 RULES_ROOT="$PROJECT_ROOT/.codex/rules"
 COLDSTART_MD="$RULES_ROOT/evolution/cold-start-synthesis.md"
 RULES_PRESENT=$(node -e '
@@ -1041,14 +1043,6 @@ there. Contract = rules/evolution/cold-start-synthesis.md Clone Branch Fetch
 Surface."
     CLONE_REFSPEC_EMITTED=1
   fi
-fi
-
-# Source tree unreadable (#2441): stop here on every matcher. The diff-only
-# material is left out and its state is not written, so the next readable session
-# still reports what changed.
-if [ -n "$SOURCE_FAILURE" ]; then
-  flush_json
-  exit 0
 fi
 
 if [ "$MATCHER" != "startup" ]; then
@@ -1671,7 +1665,7 @@ done
 # just-emitted overdue entry, an expired tally cluster, a
 # clone that cannot fetch branches or a due memo with "No new orientation material" would be
 # self-contradictory output.
-if [ "$EMITTED_ANY" -eq 0 ] && [ "$OBSERVATION_EMITTED" -eq 0 ] && [ "$TALLY_EMITTED" -eq 0 ] && [ "$CLONE_REFSPEC_EMITTED" -eq 0 ] && [ "$MEMO_EMITTED" -eq 0 ] && [ "$FAIL_SAFE_FULL_EMIT" -eq 0 ]; then
+if [ "$EMITTED_ANY" -eq 0 ] && [ "$OBSERVATION_EMITTED" -eq 0 ] && [ "$TALLY_EMITTED" -eq 0 ] && [ "$CLONE_REFSPEC_EMITTED" -eq 0 ] && [ "$MEMO_EMITTED" -eq 0 ] && [ -z "$SOURCE_FAILURE" ] && [ "$FAIL_SAFE_FULL_EMIT" -eq 0 ]; then
   emit_section "Orientation diff" "No new orientation material since last session. Prior in-context state remains authoritative."
   MARKER_EMITTED=1
 fi

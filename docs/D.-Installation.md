@@ -218,7 +218,7 @@ trust が無いと SessionStart の rules 注入と毎ターンの Trigger Check
 - `LI_PLUS_MODE=clone` の初回セッションはリポジトリのcloneのため数秒かかります
 - `LI_PLUS_MODE=clone` の次回以降のセッションでは、セッション開始時の hook が生成済みのファイルのタグと対象タグを比べます。違えば AI が更新を実行し、clone の checkout 位置は動かしません
 - 作業リポジトリを持たない場合は `USER_REPO1` 以降をデフォルト値のままにしてください（または行ごと残しておけば bootstrap がスキップします）
-- 生成したファイルのうち Li+ が持つもの（入口ファイルと agent ファイルの `Li+ BEGIN` / `Li+ END` 区画、`settings.json` / `hooks.json`、hook、rules・skills・手順ファイルの写し）は、更新のたびに新しい版に替わります。区画の外の記述、キャラクター定義、`.claude/settings.local.json`、`.codex/config.toml` の既存の設定は残ります
+- 生成したファイルのうち Li+ が持つもの（入口ファイルと agent ファイルの `Li+ BEGIN` / `Li+ END` 区画、`settings.json` / `hooks.json`、hook、rules・skills・手順ファイルの写し）は、更新で新しい版に替わります。ただし、手で直した写しがあると更新は何も変えずに止まり、替えてよいかを確認します（この一覧の最後の項）。区画の無い入口ファイルや、本家では区画を持つのに手元に区画の無い agent ファイルがあるときも、どうするかを確認します。区画の外の記述、キャラクター定義、`.claude/settings.local.json`、`.codex/config.toml` の既存の設定は残ります
 - `LI_PLUS_BASE_LANGUAGE` と `LI_PLUS_PROJECT_LANGUAGE` は配布先workspace専用です。liplus-language 本体の日本語運用ルールとは分離されます
 - `LI_PLUS_MODE=api` は clone を置かず、対象タグの tree を GitHub から取得して `.liplus-extract/<タグ>/` に展開します。生成される内容と hook の振る舞いは `clone` と同じです
 - local webhook fallback を使うなら `LI_PLUS_MODE=clone` を推奨します。bundled helper は `liplus-language/` clone を前提にします

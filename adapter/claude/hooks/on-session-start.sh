@@ -884,8 +884,9 @@ fi
 # locally, or no git on PATH) keeps SOURCE_ROOT on LIPLUS_DIR, the pre-#1982
 # behavior. Once the tag resolves, an extraction that fails or comes out
 # incomplete sets SOURCE_FAILURE (#2441): the update status is `needed
-# reason=liplus-source-unresolved`, and the hook ends after the surfaces that do
-# not read the Li+ source, without reading the working tree in the tag's place.
+# reason=liplus-source-unresolved`, the sections built from the source stay
+# empty, everything else is emitted as usual, and the working tree is not read in
+# the tag's place. The rule anchor is then read from the installed .claude/rules/.
 # In api mode a sentinel tag whose tree cannot be fetched does the same.
 #
 # api mode (#2031): the same tag's tree comes from the GitHub tarball instead of
@@ -931,8 +932,8 @@ elif [ -n "$ADAPTER_TAG" ] && [ -e "$LIPLUS_DIR/.git" ] && command -v git >/dev/
   GIT_TREE_TMP=$(mktemp -d 2>/dev/null || echo "/tmp/liplus-tree-$$")
   trap 'rm -rf "$GIT_TREE_TMP" 2>/dev/null' EXIT
   SOURCE_ROOT="$GIT_TREE_TMP"
-  # pipefail (subshell only): a tar that accepts empty input would hide a failed
-  # git archive.
+  # pipefail (subshell only): a failed git archive fails the extraction whatever
+  # tar returns.
   (
     set -o pipefail
     git -C "$LIPLUS_DIR" archive "$ADAPTER_TAG" -- rules skills docs 2>/dev/null | tar -x -C "$GIT_TREE_TMP" 2>/dev/null
@@ -942,6 +943,7 @@ fi
 # A partly extracted tree is not read either.
 [ -z "$SOURCE_FAILURE" ] || SOURCE_ROOT="/dev/null"
 COLDSTART_MD="$SOURCE_ROOT/rules/evolution/cold-start-synthesis.md"
+[ -z "$SOURCE_FAILURE" ] || COLDSTART_MD="$PROJECT_ROOT/.claude/rules/evolution/cold-start-synthesis.md"
 # The index moved to docs/records/ (#2303); a source tree from an earlier tag
 # still carries it at the top-level docs/ path.
 DECISION_STRUCTURE="$SOURCE_ROOT/docs/records/Decision-Structure.md"
@@ -1835,12 +1837,6 @@ Surface."
   fi
 fi
 
-# Source tree unreadable (#2441): stop here on every matcher. What was emitted
-# above does not come from the Li+ source (status, language values, date-driven
-# surfaces, clone branch fetch); the diff-only material is left out and its state
-# is not written, so the next readable session still reports what changed.
-[ -z "$SOURCE_FAILURE" ] || exit 0
-
 # Non-startup matchers (resume / clear / compact / fork): only the cold-start
 # anchor and the surfaces outside the diff-only set above are emitted. The work
 # context is continuous; re-emitting the diff-only material set would be the
@@ -2014,7 +2010,7 @@ done
 # just-emitted overdue entry, an expired tally cluster, a
 # clone that cannot fetch branches or a due memo with "No new orientation material" would be
 # self-contradictory output.
-if [ "$EMITTED_ANY" -eq 0 ] && [ "$OBSERVATION_EMITTED" -eq 0 ] && [ "$TALLY_EMITTED" -eq 0 ] && [ "$CLONE_REFSPEC_EMITTED" -eq 0 ] && [ "$MEMO_EMITTED" -eq 0 ] && [ "$FAIL_SAFE_FULL_EMIT" -eq 0 ]; then
+if [ "$EMITTED_ANY" -eq 0 ] && [ "$OBSERVATION_EMITTED" -eq 0 ] && [ "$TALLY_EMITTED" -eq 0 ] && [ "$CLONE_REFSPEC_EMITTED" -eq 0 ] && [ "$MEMO_EMITTED" -eq 0 ] && [ -z "$SOURCE_FAILURE" ] && [ "$FAIL_SAFE_FULL_EMIT" -eq 0 ]; then
   emit_section "Orientation diff" "No new orientation material since last session. Prior in-context state remains authoritative."
   MARKER_EMITTED=1
 fi

@@ -611,8 +611,8 @@ if ($liplusMode -cne 'api' -and -not (Test-Path -LiteralPath $liplusDir)) {
 # An unresolved tag (or missing git/sentinel) retains the pre-#1982 fallback.
 # Once resolved, an extraction failure sets $sourceFailure rather than reading the
 # working tree (#2441): the update status is `needed
-# reason=liplus-source-unresolved` on every matcher, and the hook ends after the
-# surfaces that do not read the extracted source, the rules injection included.
+# reason=liplus-source-unresolved` on every matcher, the sections built from the
+# source stay empty, and everything else is emitted as usual.
 # In api mode a sentinel tag whose tree cannot be fetched does the same.
 $adapterTag = ''
 if (Test-Path -LiteralPath $adapterFile) {
@@ -702,11 +702,12 @@ if ($liplusMode -ceq 'api') {
       $gitTreeTmp = $candidateTmp
     } else {
       Remove-TaggedTree $candidateTmp
-      $sourceRoot = $candidateTmp
       $sourceFailure = 'Installed sentinel tag resolved, but skills/docs extraction failed. Check git/tar and the tagged source.'
     }
   }
 }
+# A partly extracted tree is not read either: the path below does not exist.
+if ($sourceFailure) { $sourceRoot = Join-Path $stateDir 'no-readable-source' }
 $rulesRoot = Join-Path $projectRoot '.codex/rules'
 $coldstartMd = Join-Path $rulesRoot 'evolution/cold-start-synthesis.md'
 $rulesPresent = $false
@@ -1093,14 +1094,6 @@ Surface.
 "@
     $cloneRefspecEmitted = $true
   }
-}
-
-# Source tree unreadable (#2441): stop here on every matcher. The diff-only
-# material is left out and its state is not written, so the next readable session
-# still reports what changed.
-if ($sourceFailure) {
-  Flush-Json
-  exit 0
 }
 
 # Non-startup matchers: rules were re-injected, the cold-start anchor and the
@@ -1714,7 +1707,7 @@ for ($i = 0; $i -lt $sectionKeys.Count; $i++) {
 # clone that cannot fetch branches or a due memo with "No new orientation material" would be
 # self-contradictory output.
 $markerEmitted = $false
-if (-not $emittedAny -and -not $observationEmitted -and -not $tallyEmitted -and -not $cloneRefspecEmitted -and -not $memoEmitted -and -not $failSafeFull) {
+if (-not $emittedAny -and -not $observationEmitted -and -not $tallyEmitted -and -not $cloneRefspecEmitted -and -not $memoEmitted -and -not $sourceFailure -and -not $failSafeFull) {
   Emit-Section 'Orientation diff' 'No new orientation material since last session. Prior in-context state remains authoritative.'
   $markerEmitted = $true
 }

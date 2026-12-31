@@ -18,7 +18,13 @@ import subprocess
 import unittest
 
 from test_on_session_start_api_mode import TAG, ApiModeWorkspace
-from test_on_session_start_observation_surface import ADAPTERS, Workspace, posix_path
+from test_on_session_start_observation_surface import (
+    ADAPTERS,
+    Workspace,
+    anchor_section,
+    no_new_material_marker,
+    posix_path,
+)
 
 
 BASH_ADAPTERS = ("claude_sh", "codex_sh")
@@ -26,6 +32,8 @@ REASON = "LI_PLUS_UPDATE_STATUS=needed reason=liplus-source-unresolved"
 WORKING_TREE = "WORKING-TREE-MUST-NOT-EMIT"
 TAGGED = "TAGGED-TREE-TOKEN"
 RULE_TOKEN = "INSTALLED-RULE-TOKEN"
+ANCHOR_TOKEN = "INSTALLED-ANCHOR-TOKEN"
+SELF_EVAL_TOKEN = "SELF-EVAL-TOKEN"
 CONFIG = (
     "LI_PLUS_MODE={mode}\nLI_PLUS_CHANNEL=release\n"
     "LI_PLUS_BASE_LANGUAGE=ja\nLI_PLUS_PROJECT_LANGUAGE=ja\n"
@@ -70,17 +78,20 @@ class SourceFailureTestCase(unittest.TestCase):
         ws.write(ws.workspace / ".claude", "CLAUDE.md", sentinel)
         ws.write(ws.workspace, "AGENTS.md", sentinel)
         # Written after the source fixture, which mirrors its rules into this tree.
-        ws.write(ws.installed_rules / "evolution", "cold-start-synthesis.md", "# Cold-start Synthesis\n")
+        for rules in (ws.installed_rules, ws.workspace / ".claude/rules"):
+            ws.write(rules / "evolution", "cold-start-synthesis.md",
+                     f"---\nalwaysApply: true\n---\n\n# Cold-start Synthesis\n\n{ANCHOR_TOKEN}\n")
         ws.write(ws.installed_rules / "model", "probe.md", f"# Probe\n\n{RULE_TOKEN}\n")
         for directory in (ws.claude_primary, ws.shared_memory):
             ws.write(directory, "self-evolution-observation.md", OBSERVATION)
+            ws.write(directory, "self-evaluation_log.md", f"# Log\n\n{SELF_EVAL_TOKEN}\n")
 
     def stub(self, ws: Workspace, name: str, body: str) -> None:
         path = ws.stub_bin / name
         path.write_text("#!/bin/sh\n" + body, encoding="utf-8")
         os.chmod(path, 0o755)
 
-    def assert_stopped(self, ws: Workspace, adapter: str, output: str) -> None:
+    def assert_stopped(self, ws: Workspace, adapter: str, output: str, matcher: str = "startup") -> None:
         self.assertIn(REASON, output)
         self.assertIn("source tree is missing" if "LI_PLUS_MODE=api" in
                       (ws.workspace / "Li+config.md").read_text(encoding="utf-8") else "extraction failed", output)
@@ -88,14 +99,14 @@ class SourceFailureTestCase(unittest.TestCase):
         self.assertNotIn("LI_PLUS_UPDATE_STATUS=unnecessary", output)
         self.assertNotIn(TAGGED, output, "a partly extracted tree is not read")
         self.assertNotIn("Decision structure", output)
-        self.assertNotIn("Cold-start Synthesis: instruction", output)
+        self.assertIn(ANCHOR_TOKEN, anchor_section(output) or "", "the anchor comes out on every run")
         self.assertIn("LI_PLUS_BASE_LANGUAGE=ja", output)
         self.assertIn("LI_PLUS_PROJECT_LANGUAGE=ja", output)
         self.assertIn("source-failure-probe", output, "a due observation entry does not come from the source")
         if adapter != "claude_sh":
             self.assertIn(RULE_TOKEN, output, "the installed rules do not come from the source")
-        state = ws.workspace / ws.STATE_RELATIVE[adapter]
-        self.assertFalse(state.exists(), "a stopped run leaves no diff baseline")
+        if matcher == "startup":
+            self.assertIn(SELF_EVAL_TOKEN, output, "the self-evaluation head does not come from the source")
 
     def test_failed_extraction_stops_without_the_working_tree(self) -> None:
         real_git = posix_path(shutil.which("git"))
@@ -110,14 +121,14 @@ class SourceFailureTestCase(unittest.TestCase):
                     with self.subTest(adapter=adapter, failure=failure, matcher=matcher):
                         ws = self.clone_workspace()
                         self.stub(ws, name, body)
-                        self.assert_stopped(ws, adapter, ws.run(adapter, matcher=matcher))
+                        self.assert_stopped(ws, adapter, ws.run(adapter, matcher=matcher), matcher)
 
     def test_tagged_tree_without_a_required_file_stops(self) -> None:
         for adapter in ADAPTERS:
             for matcher in MATCHERS[adapter] if adapter == "codex_ps1" else ("startup",):
                 with self.subTest(adapter=adapter, matcher=matcher):
                     ws = self.clone_workspace(tagged_index=False)
-                    self.assert_stopped(ws, adapter, ws.run(adapter, matcher=matcher))
+                    self.assert_stopped(ws, adapter, ws.run(adapter, matcher=matcher), matcher)
 
     def test_clone_fetch_surface_survives_the_stop(self) -> None:
         # The fixture clone has no remote, which is the condition of that surface.
@@ -135,6 +146,19 @@ class SourceFailureTestCase(unittest.TestCase):
                 self.assertNotIn("liplus-source-unresolved", output)
                 self.assertIn(f"{TAGGED} index", output)
                 self.assertNotIn(WORKING_TREE, output)
+
+    def test_stopped_run_does_not_claim_nothing_changed(self) -> None:
+        for adapter in BASH_ADAPTERS:
+            with self.subTest(adapter=adapter):
+                ws = self.clone_workspace()
+                subprocess.run(["git", "-C", str(ws.liplus), "config", "remote.origin.fetch",
+                                "+refs/heads/*:refs/remotes/origin/*"], check=True, capture_output=True)
+                for directory in (ws.claude_primary, ws.shared_memory):
+                    (directory / "self-evolution-observation.md").unlink()
+                ws.run(adapter)
+                self.assertIsNotNone(no_new_material_marker(ws.run(adapter)))
+                self.stub(ws, "tar", "cat >/dev/null\nexit 9\n")
+                self.assertIsNone(no_new_material_marker(ws.run(adapter)))
 
     def test_unresolved_tag_keeps_the_working_tree(self) -> None:
         for adapter in BASH_ADAPTERS:
@@ -159,7 +183,7 @@ class SourceFailureTestCase(unittest.TestCase):
                             ws.tarball.unlink()
                         else:
                             ws.write(ws.extract_root / TAG / "rules/model", "probe.md", "partial\n")
-                        self.assert_stopped(ws, adapter, ws.run(adapter, matcher=matcher))
+                        self.assert_stopped(ws, adapter, ws.run(adapter, matcher=matcher), matcher)
 
 
 if __name__ == "__main__":

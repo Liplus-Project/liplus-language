@@ -77,7 +77,7 @@ REPLACING_MODES = ("channel", "mcp_hook")
 
 # Config states that leave the AI as the caller. `None` = the key is absent from
 # an otherwise present Li+config.md; `MISSING_CONFIG` = no config file at all.
-# Both are the documented default (`docs/B.-Configuration.md`: 未設定 / poll).
+# Both are the documented default (`docs/guides/configuration.md`: 未設定 / poll).
 MISSING_CONFIG = object()
 CALLING_STATES = ("poll", None, MISSING_CONFIG)
 

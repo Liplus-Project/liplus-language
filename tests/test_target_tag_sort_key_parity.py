@@ -41,7 +41,7 @@ SURFACES = (
     "adapter/codex/hooks/on-session-start.sh",
     "adapter/codex/hooks/on-session-start.ps1",
     "Li+update.md",
-    "docs/B.-Configuration.md",
+    "docs/guides/configuration.md",
 )
 
 SORT_CALL = re.compile(r"ls-remote\s+--tags\s+--sort=(-?[A-Za-z0-9:_-]+)")

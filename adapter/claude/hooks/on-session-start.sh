@@ -1084,7 +1084,7 @@ fi
 # through, so naming the value is what closes the whole silent-fallback class
 # rather than its mixed-case part. The fallback behaviour itself is unchanged.
 # An empty value is not surfaced -- unset is the documented default
-# (docs/B.-Configuration.md), and it was already folded into "release" above.
+# (docs/guides/configuration.md), and it was already folded into "release" above.
 case "$LI_PLUS_CHANNEL_VAL" in
   latest|release|tag) ;;
   *)

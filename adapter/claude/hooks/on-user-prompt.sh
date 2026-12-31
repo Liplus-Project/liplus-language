@@ -140,7 +140,7 @@ WEBHOOK_DELIVERY=$(awk -F= '/^LI_PLUS_WEBHOOK_DELIVERY=/{print $2}' "$PROJECT_RO
 # key name and the literal value, not a guess at what was meant: normalising
 # `Mcp_Hook` would pass while `mcp-hook` still fell through, so naming the value
 # is what closes the whole silent-fallback class rather than its mixed-case part.
-# An empty value is not surfaced -- unset is the documented default (docs/B.-Configuration.md
+# An empty value is not surfaced -- unset is the documented default (docs/guides/configuration.md
 # 未設定 / poll), and the default is the correct behaviour there.
 case "$WEBHOOK_DELIVERY" in
   ""|poll|channel|mcp_hook) ;;

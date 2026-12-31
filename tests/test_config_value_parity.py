@@ -62,7 +62,7 @@ DELIVERY_KEY = "LI_PLUS_WEBHOOK_DELIVERY"
 CHANNEL_KEY = "LI_PLUS_CHANNEL"
 
 # The known value sets. Spelled here rather than derived: "which values are
-# known" is the judgment under test, and `docs/B.-Configuration.md` is where it
+# known" is the judgment under test, and `docs/guides/configuration.md` is where it
 # is specified.
 DELIVERY_KNOWN = ("poll", "channel", "mcp_hook")
 CHANNEL_KNOWN = ("latest", "release", "tag")

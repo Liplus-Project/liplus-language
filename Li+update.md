@@ -27,7 +27,7 @@ Dependencies: Phase 1 (runtime detected).
 2.1. Prerequisite install (gh CLI):
 - Branching is by detected **host OS**, not by adapter (`runtime=claude` / `runtime=codex`). Both adapters can and do run natively on Linux, macOS, or Windows — e.g. the Claude adapter running natively on Windows via Git Bash/MSYS2 is a verified env (#1518), not merely a Linux/Mac case. Do not infer host OS from which adapter is active.
 - runtime=claude: managed by `adapter/claude/hooks/on-session-start.sh`. The hook prepends `$HOME/.local/bin` to its own PATH, then gates on `command -v gh`: when `gh` resolves anywhere on PATH (not only `~/.local/bin/gh`), the whole step is skipped silently. Only when it does not resolve does the hook detect host OS (`uname -s`) and branch four ways. `Linux*`: arch-detected auto-install into `~/.local/bin/gh`, reported as installed or failed. `Darwin*` and `MINGW*|MSYS*|CYGWIN*` (Windows incl. Git-Bash/MSYS2): auto-install is NOT attempted; `gh` is treated as a documented prerequisite and a platform-appropriate install instruction (`brew install gh` / `winget install --id GitHub.cli`) is surfaced as a cold-start material entry. Any other kernel (default branch): auto-install is NOT attempted and only generic guidance (install `gh` via the platform's package manager) is surfaced, with no concrete command. Bootstrap walkthrough does not perform install steps either way.
-- runtime=codex: `gh` is treated as a documented prerequisite, NOT silently installed by bootstrap, regardless of host OS. If `gh` is absent, surface the install instruction appropriate to the detected host OS (e.g. `winget install --id GitHub.cli` on Windows, `brew install gh` on macOS) and continue once present. Do not run the install command on the user's behalf. See `docs/D.-Installation.md` for the prerequisite note.
+- runtime=codex: `gh` is treated as a documented prerequisite, NOT silently installed by bootstrap, regardless of host OS. If `gh` is absent, surface the install instruction appropriate to the detected host OS (e.g. `winget install --id GitHub.cli` on Windows, `brew install gh` on macOS) and continue once present. Do not run the install command on the user's behalf. See `docs/guides/installation.md` for the prerequisite note.
 
 2.2. Load GH_TOKEN and authenticate.
 
@@ -388,7 +388,7 @@ changed hook body alone needs none (`adapter/codex/hooks-config.md` One-time GUI
 trust requirement). Until trusted, the SessionStart rules injection
 and the per-turn gate re-arm silently do nothing. Bootstrap writes the hook files
 but cannot grant trust; the completion report asks the user for it under the
-condition in 6.2. See `docs/D.-Installation.md` for the step-by-step.
+condition in 6.2. See `docs/guides/installation.md` for the step-by-step.
 
 4x.0. Resolve character delivery before adapter replacement:
 - First validate project style state using the output-style helper without a
@@ -720,4 +720,4 @@ reports its own registration as `trust_required`):
 - Instruct the user to open the Codex App and grant hook trust
   (Settings -> Hooks -> this project -> trust). Until trusted, the SessionStart
   rules injection and the per-turn Trigger Check Gate re-arm do not run (see
-  Phase 4 codex intro; full step-by-step in `docs/D.-Installation.md`).
+  Phase 4 codex intro; full step-by-step in `docs/guides/installation.md`).

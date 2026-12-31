@@ -45,7 +45,7 @@ Unlike Claude hooks, **Codex hooks require a one-time GUI trust before they run*
    trust gate stopping execution, not a discovery failure. Skills are unaffected
    (no trust gate).
 
-`docs/D.-Installation.md` surfaces it to the human. Without trust,
+`docs/guides/installation.md` surfaces it to the human. Without trust,
 the SessionStart rules injection and the per-turn gate re-arm silently do nothing —
 trust is a hard precondition for Li+ "always-on" behavior on Codex.
 

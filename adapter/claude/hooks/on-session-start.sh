@@ -222,29 +222,45 @@ emit_section() {
 # search next door.
 #
 # Accepted = a slug denoting CLAUDE_PROJECT_DIR itself or a directory enclosing
-# it, i.e. the candidate slug is CCD_SLUG or a `-`-boundary prefix of it. That
-# keeps the rescue whose answer is still this workspace (a session opened below
-# the workspace root - a worktree, say - whose material lives at the root) and
-# drops every reach sideways. The other direction is not added: no observation
-# has needed it, and `rules/model/subtractive-structural-beauty.md` (B) leaves
-# an unrequested reach out.
+# it below the filesystem root, i.e. a line of CCD_SCOPE_SLUGS.
+# That keeps the rescue whose answer is still
+# this workspace (a session opened below the workspace root - a worktree, say -
+# whose material lives at the root) and drops every reach sideways. The other
+# direction is not added: no observation has needed it, and
+# `rules/model/subtractive-structural-beauty.md` (B) leaves an unrequested reach
+# out.
 #
-# The comparison is on the encoded form because the encoding is lossy and no
-# decode exists - a sibling directory whose name is our own with a path-looking
-# suffix appended reads as enclosing us. That residual is bounded to siblings
-# under our own parent; the boundary the defect crossed is the one this holds.
+# Take the enclosing directories from the path and then encode them; do not test
+# the encoded form for a `-`-boundary prefix (#2437). Two paths with one slug
+# (`Foo_Bar` and `Foo-Bar`) share one memory directory, as in Claude Code.
 memory_slug_encloses_project() {
   local parent="${1%/memory}"
   local slug="${parent##*/}"
-  # Either side empty would turn the boundary-prefix test into "accept every
-  # slug", which is the defect itself. Refuse instead. Not hypothetical on the
-  # CCD_SLUG side: PROJECT_ROOT falls back to "." when CLAUDE_PROJECT_DIR is
-  # unset, and a slug that names no workspace must select no workspace.
+  # Either side empty must select no workspace. CCD_SLUG is empty when
+  # CLAUDE_PROJECT_DIR is unset.
   [ -n "$CCD_SLUG" ] && [ -n "$slug" ] || return 1
-  case "$CCD_SLUG" in
-    "$slug"|"$slug"-*) return 0 ;;
+  case "
+$CCD_SCOPE_SLUGS
+" in
+    *"
+$slug
+"*) return 0 ;;
   esac
   return 1
+}
+
+# Paths on stdin, one per line -> the ~/.claude/projects/<slug> names Claude Code
+# gives them: every UTF-16 code unit outside A-Za-z0-9 becomes one '-'. Observed
+# on Claude Code 2.1.358: `_`, `.`, space, `+` and a Japanese character give one
+# '-' each, an emoji outside the BMP gives two (#2437).
+# Counted on UTF-8 bytes under LC_ALL=C, so the ambient locale does not matter:
+# continuation bytes are dropped, which leaves one lead byte per character, and
+# the lead byte of a 4-byte character (two UTF-16 units) becomes '--'.
+memory_slugs_from_paths() {
+  LC_ALL=C tr -d '\200-\277' \
+    | LC_ALL=C tr -c 'A-Za-z0-9\n\360-\364' '-' \
+    | LC_ALL=C tr '\360-\364' '_____' \
+    | LC_ALL=C sed 's/_/--/g'
 }
 
 # A candidate qualifies as MEMORY_DIR only when it holds at least one file that
@@ -293,12 +309,27 @@ memory_dir_populated() {
 # Memory directory resolution: the self-evaluation log lookup and the memory
 # directory every MEMORY_DIR reader uses (the self-eval head and the promotion
 # detectors at session start, the observation surface in both callers).
-# Sets CCD_SLUG, SELFEVAL_FOUND and MEMORY_DIR.
+# Sets CCD_SLUG, CCD_SCOPE_SLUGS, SELFEVAL_FOUND and MEMORY_DIR.
 date_surfaces_resolve_memory() {
 # Claude Code stores user memory at ~/.claude/projects/<slug>/memory/, where <slug>
-# is CLAUDE_PROJECT_DIR with ':', '/', and '\' all replaced by '-'.
+# is CLAUDE_PROJECT_DIR encoded by memory_slugs_from_paths.
+# CCD_SCOPE_SLUGS = the slugs of that directory and of each one enclosing it below
+# the filesystem root, one per line; CCD_SLUG = the first of them. Both stay
+# empty for the "." fallback.
 CPD="${CLAUDE_PROJECT_DIR:-$PROJECT_ROOT}"
-CCD_SLUG=$(printf '%s' "$CPD" | sed 's|[:/\\]|-|g')
+CCD_SCOPE_SLUGS=""
+if [ "$CPD" != "." ]; then
+  CCD_SCOPE_SLUGS=$(
+    scopepath="$CPD"
+    while [ -n "$scopepath" ]; do
+      printf '%s\n' "$scopepath"
+      scopeparent="${scopepath%[/\\]*}"
+      [ "$scopeparent" != "$scopepath" ] || break
+      scopepath="$scopeparent"
+    done | memory_slugs_from_paths
+  )
+fi
+CCD_SLUG="${CCD_SCOPE_SLUGS%%$'\n'*}"
 SELFEVAL_FOUND=""
 for candidate in \
   "$HOME/.claude/projects/$CCD_SLUG/memory/self-evaluation_log.md" \

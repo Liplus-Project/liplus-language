@@ -99,10 +99,15 @@ def posix_path(path: Path) -> str:
 def project_slug(path: Path) -> str:
     """The `~/.claude/projects/<slug>` name Claude Code derives from a path.
 
-    Same derivation the claude hook applies to `CLAUDE_PROJECT_DIR`: the POSIX
-    form of the path with `:`, `/` and the backslash all replaced by `-`.
+    One `-` per UTF-16 code unit outside A-Za-z0-9, applied to the POSIX form
+    of the path, which is what the fixture passes as `CLAUDE_PROJECT_DIR`.
+    Observed on Claude Code 2.1.358 (#2437).
     """
-    return re.sub(r"[:/\\]", "-", posix_path(path))
+    return re.sub(
+        r"[^A-Za-z0-9]",
+        lambda match: "-" * (len(match.group().encode("utf-16-le")) // 2),
+        posix_path(path),
+    )
 
 
 def slash_path(path: Path) -> str:
@@ -372,10 +377,10 @@ class Workspace:
         "codex_ps1": ".codex/state/last-cold-start-emit.json",
     }
 
-    def __init__(self) -> None:
+    def __init__(self, name: str = "ws") -> None:
         self.root = Path(tempfile.mkdtemp(prefix="liplus-hook-"))
         self.home = self.root / "home"
-        self.workspace = self.root / "ws"
+        self.workspace = self.root / name
         self.liplus = self.workspace / "liplus-language"
         self.liplus.mkdir(parents=True)
         self.installed_rules = self.workspace / ".codex/rules"
@@ -579,9 +584,9 @@ class ObservationSurfaceTestCase(unittest.TestCase):
         self.observation_descriptors: tuple[str, ...] = ()
         self.new_workspace()
 
-    def new_workspace(self) -> Workspace:
+    def new_workspace(self, name: str = "ws") -> Workspace:
         """Fresh fixture; several tests need one per adapter layout."""
-        self.ws = Workspace()
+        self.ws = Workspace(name)
         self.addCleanup(self.ws.cleanup)
         return self.ws
 
@@ -990,6 +995,52 @@ class MemoryDirResolutionTest(ObservationSurfaceTestCase):
             "another workspace's observation entry surfaced as this session's",
         )
         self.assertNotIn("outsider log", self_eval_section(output) or "")
+
+
+    def test_claude_slug_encodes_every_non_alphanumeric_character(self) -> None:
+        """#2437: the memory folder resolves for each workspace name in `cases`.
+
+        The folder names are written out rather than derived, so this does not
+        rest on `project_slug` agreeing with the hook. Run in the ambient locale
+        and under `LC_ALL=C`.
+        """
+        cases = {
+            "Foo-Bar": "Foo-Bar",
+            "Foo_Bar": "Foo-Bar",
+            "sl_a.b c+d\u65e5": "sl-a-b-c-d-",
+            "e_x\U0001f600\u65e5y": "e-x---y",
+        }
+        for name, encoded in cases.items():
+            for extra_env in (None, {"LC_ALL": "C"}):
+                with self.subTest(name=ascii(name), extra_env=extra_env):
+                    workspace = self.new_workspace(name)
+                    memory = (
+                        workspace.claude_projects
+                        / f"{project_slug(workspace.root)}-{encoded}"
+                        / "memory"
+                    )
+                    workspace.write(
+                        memory, "self-evolution-observation.md", self.due_entry()
+                    )
+                    section = self.require_section(
+                        self.run_hook("claude_sh", workspace, extra_env=extra_env)
+                    )
+                    self.assertEqual(self.surfaced(section), self.expected())
+
+    def test_claude_glob_fallback_rejects_a_sibling_named_by_our_prefix(self) -> None:
+        """#1796 scope under the #2437 encoding.
+
+        `Foo` is a sibling of `Foo_Bar`, not a directory enclosing it, though its
+        slug is a `-`-boundary prefix of ours.
+        """
+        workspace = self.new_workspace("Foo_Bar")
+        sibling = workspace.slug_memory(workspace.root / "Foo")
+        workspace.write(sibling, "self-evolution-observation.md", self.due_entry())
+        workspace.write(sibling, "self-evaluation_log.md", "# sibling log\n")
+
+        output = self.run_hook("claude_sh", workspace)
+        self.assertIsNone(observation_section(output))
+        self.assertNotIn("sibling log", self_eval_section(output) or "")
 
 
 class NoNewMaterialMarkerTest(ObservationSurfaceTestCase):

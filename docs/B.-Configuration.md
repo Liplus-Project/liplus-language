@@ -48,7 +48,7 @@ Li+リポジトリからLi+ファイルを取得する方法を指定します�
 | 値 | 動作 |
 |----|------|
 | `api` | GitHub API（対象タグの tarball）から直接Li+ファイルを取得。ローカル clone を置かない |
-| `clone` | リポジトリをローカルにclone/checkoutして取得（継続利用推奨） |
+| `clone` | リポジトリをローカルに clone し、対象タグの内容を取り出して取得（継続利用推奨） |
 
 ### LI_PLUS_CHANNEL
 
@@ -190,6 +190,6 @@ helper は当たったディレクトリが state dir の体裁（`events.json` 
 
 - `GH_TOKEN` はチャットに出力されません
 - gh CLI をどう呼ぶかはホストによって変わります。Linux ホストでは hook が `~/.local/bin/gh` へ自動インストールしますが、このディレクトリがセッションを跨いで PATH に載っている保証は無いため、フルパス（`~/.local/bin/gh`）で実行します。macOS（`brew install gh`）と Windows の Git-Bash / MSYS2 / Cygwin（`winget install --id GitHub.cli`）は自動インストールの対象外で、導入済みを前提条件として扱うため、PATH 上の `gh` をそのまま呼びます。ホスト分岐の正本は [on-session-start.sh](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/claude/hooks/on-session-start.sh) の gh の前提条件チェック（`━━━ gh install ━━━` マーカー）です
-- `LI_PLUS_MODE=clone` の場合、初回セッションはcloneのため時間がかかります。2回目以降はfetch & checkoutのみです
-- `LI_PLUS_MODE=clone` の場合、既存 clone が対象タグとずれていれば、AI は起動時に人間へ更新可否を確認します
+- `LI_PLUS_MODE=clone` の場合、初回セッションはcloneのため時間がかかります。2回目以降は、更新が要るときにタグを fetch し、対象タグの内容を `.liplus-extract/<タグ>/` に取り出すだけです。clone の checkout 位置は比べず、動かしません
+- 更新が要るかどうかは、生成済みのファイルに記されたタグと対象タグなどからセッション開始時の hook が判定します。要るときは AI が [Li+update.md](https://github.com/Liplus-Project/liplus-language/blob/main/Li+update.md) を実行します
 - `LI_PLUS_WEBHOOK_STATE_DIR` を使う場合、`LI_PLUS_MODE=clone` を推奨します。`api` モードでは bundled helper の利用を前提にできません

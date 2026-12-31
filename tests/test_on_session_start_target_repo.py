@@ -39,6 +39,7 @@ import sys
 import unittest
 from pathlib import Path
 
+from test_on_session_start_api_mode import fixture_tarball
 from test_on_session_start_dependency_surface import (
     dependency_section,
     graphql_response,
@@ -86,11 +87,16 @@ class TargetRepoWorkspace(Workspace):
         self.gh_log = self.root / "gh-calls.jsonl"
         self.git_log = self.root / "git-calls.jsonl"
         self.response = self.root / "graphql.json"
+        # Without a readable tree the codex ports stop before the tag channel (#2441).
+        self.tarball = self.root / "source.tar.gz"
+        fixture_tarball(self.tarball)
         self._write_recording_stub(
             "gh",
             self.gh_log,
             "if argv[:2] == ['api', 'graphql'] and response.is_file():\n"
-            "    sys.stdout.write(response.read_text(encoding='utf-8'))\n",
+            "    sys.stdout.write(response.read_text(encoding='utf-8'))\n"
+            "if argv[:1] == ['api'] and '/tarball/' in argv[1]:\n"
+            f"    sys.stdout.buffer.write(Path({str(self.tarball)!r}).read_bytes())\n",
         )
         if stub_git:
             if not REAL_GIT:

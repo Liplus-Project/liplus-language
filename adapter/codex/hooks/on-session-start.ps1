@@ -610,6 +610,7 @@ if ($liplusMode -cne 'api' -and -not (Test-Path -LiteralPath $liplusDir)) {
 # hook was generated from, not whatever tag happens to be newest.
 # An unresolved tag (or missing git/sentinel) retains the pre-#1982 fallback.
 # Once resolved, extraction failure stops rather than reading the working tree.
+# In api mode a sentinel tag whose tree cannot be fetched stops the same way.
 $adapterTag = ''
 if (Test-Path -LiteralPath $adapterFile) {
   $line = Select-String -Encoding UTF8 -LiteralPath $adapterFile -CaseSensitive -Pattern '^# --- Li\+ BEGIN \(([^)]*)\) ---' -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -628,8 +629,16 @@ if (Test-Path -LiteralPath $adapterFile) {
 # a peer session renamed into place first nests the partial inside it, while
 # Directory.Move fails on an existing destination and leaves the partial for
 # the removal below.
+
+# The files a source tree must carry before anything is read out of it.
+function Test-SourceTree([string]$root) {
+  if (-not ((Test-Path -LiteralPath (Join-Path $root 'docs/records/Decision-Structure.md') -PathType Leaf) -or
+            (Test-Path -LiteralPath (Join-Path $root 'docs/Decision-Structure.md') -PathType Leaf))) { return $false }
+  return [bool]@(Get-ChildItem -LiteralPath (Join-Path $root 'skills') -Recurse -Filter 'SKILL.md' -File -ErrorAction SilentlyContinue).Count
+}
 $sourceRoot = $liplusDir
 $gitTreeTmp = $null
+$sourceFailure = ''
 if ($liplusMode -ceq 'api') {
   if ($adapterTag) {
     $extractRoot = Join-Path $projectRoot '.liplus-extract'
@@ -653,12 +662,15 @@ if ($liplusMode -ceq 'api') {
         if ($pushed) { Pop-Location }
         Remove-Item Env:LIPLUS_TARBALL_API -ErrorAction SilentlyContinue
       }
-      if (Test-Path -LiteralPath (Join-Path $partialDir 'rules')) {
+      if (Test-SourceTree $partialDir) {
         try { [System.IO.Directory]::Move($partialDir, $tagDir) } catch {}
       }
       Remove-Item -LiteralPath $partialDir -Recurse -Force -ErrorAction SilentlyContinue
     }
-    if (Test-Path -LiteralPath $tagDir) { $sourceRoot = $tagDir }
+    $sourceRoot = $tagDir
+    if (-not (Test-SourceTree $tagDir)) {
+      $sourceFailure = "Installed sentinel tag is known, but its source tree is missing or incomplete at .liplus-extract/$adapterTag/. Check gh, tar and the network."
+    }
   }
 } elseif ($adapterTag -and (Test-Path -LiteralPath (Join-Path $liplusDir '.git')) -and (Get-Command git -ErrorAction SilentlyContinue)) {
   & git -C $liplusDir rev-parse --verify "$adapterTag^{commit}" 2>$null | Out-Null
@@ -678,11 +690,7 @@ if ($liplusMode -ceq 'api') {
         & tar -xf source.tar 2>$null
         if ($LASTEXITCODE -ne 0) { throw 'tar failed' }
       } finally { Pop-Location }
-      if (-not ((Test-Path -LiteralPath (Join-Path $candidateTmp 'docs/records/Decision-Structure.md') -PathType Leaf) -or
-                (Test-Path -LiteralPath (Join-Path $candidateTmp 'docs/Decision-Structure.md') -PathType Leaf)) -or
-          -not @(Get-ChildItem -LiteralPath (Join-Path $candidateTmp 'skills') -Recurse -Filter 'SKILL.md' -File -ErrorAction Stop).Count) {
-        throw 'required extracted source absent'
-      }
+      if (-not (Test-SourceTree $candidateTmp)) { throw 'required extracted source absent' }
       $archiveOk = $true
     } catch { $archiveOk = $false }
     finally { Remove-Item -LiteralPath $archiveFile -Force -ErrorAction SilentlyContinue }
@@ -691,14 +699,17 @@ if ($liplusMode -ceq 'api') {
       $gitTreeTmp = $candidateTmp
     } else {
       Remove-TaggedTree $candidateTmp
-      Emit '━━━ Li+ update status ━━━'
-      Emit 'LI_PLUS_UPDATE_STATUS=needed reason=liplus-source-unresolved'
-      Emit 'Installed sentinel tag resolved, but skills/docs extraction failed. Check git/tar and the tagged source.'
-      Emit '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
-      Flush-Json
-      exit 0
+      $sourceFailure = 'Installed sentinel tag resolved, but skills/docs extraction failed. Check git/tar and the tagged source.'
     }
   }
+}
+if ($sourceFailure) {
+  Emit '━━━ Li+ update status ━━━'
+  Emit 'LI_PLUS_UPDATE_STATUS=needed reason=liplus-source-unresolved'
+  Emit $sourceFailure
+  Emit '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
+  Flush-Json
+  exit 0
 }
 $rulesRoot = Join-Path $projectRoot '.codex/rules'
 $coldstartMd = Join-Path $rulesRoot 'evolution/cold-start-synthesis.md'

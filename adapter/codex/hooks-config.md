@@ -275,7 +275,8 @@ is `.ps1` (Windows native, primary on the verified Codex Windows env) + `.sh`
   from inside the extraction directory), preserving binary bytes in Windows PowerShell 5.1. Both exit codes and extracted
   Decision Structure index (`docs/records/Decision-Structure.md`, or `docs/Decision-Structure.md`
   in a tree from an earlier tag) / `skills/*/SKILL.md` files must pass before use.
-  A resolved-tag extraction failure emits `needed reason=liplus-source-unresolved`
+  On both ports, a resolved-tag extraction failure, and in api mode a sentinel tag whose
+  tree cannot be fetched or is incomplete, emits `needed reason=liplus-source-unresolved`
   with a diagnostic and stops; an unresolved tag keeps the existing fallback.
   Temporary archives and extraction directories are removed after use.
   The PowerShell port explicitly reads UTF-8 text for installed rules, anchors,

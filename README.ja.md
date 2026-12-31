@@ -109,7 +109,7 @@ Li+ は特定の AI モデル、バージョン管理、CI、ホスト、issue �
 | [Adapter 要求](https://github.com/Liplus-Project/liplus-language/wiki/requirements-adapter) | Adapter レイヤーの要求 |
 | [A. Concept](https://github.com/Liplus-Project/liplus-language/wiki/A.-Concept) | 概要、案内、Lin/Lay のコメント、動作環境（「対応環境」への案内と試行履歴） |
 | [B. Configuration](https://github.com/Liplus-Project/liplus-language/wiki/B.-Configuration) | 設定値の一覧 |
-| [C. Update](https://github.com/Liplus-Project/liplus-language/wiki/C.-Update) | adapter と設定の同期手順 |
+| [C. Update](https://github.com/Liplus-Project/liplus-language/wiki/C.-Update) | adapter と設定の同期手順の案内 |
 | [D. Installation](https://github.com/Liplus-Project/liplus-language/wiki/D.-Installation) | 導入手順 |
 | [DiDD（対話駆動開発）](https://github.com/Liplus-Project/liplus-language/wiki/DiDD) | 三つの駆動（対話 / 構造 / 現実）をまとめた呼び名 |
 | [E. Li+language](https://github.com/Liplus-Project/liplus-language/wiki/E.-Li+language) | 設計の考え方: Li+ language の定義と三位一体 |

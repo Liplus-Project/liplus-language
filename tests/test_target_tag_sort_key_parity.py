@@ -16,13 +16,13 @@ states, and it compares numeric components numerically, so the two-digit `N` in
 
 What is pinned
 --------------
-The sort key is one decision spread across four surfaces plus their two doc
-mirrors. One surface left behind makes the same workspace resolve a different
+The sort key is one decision spread across four surfaces plus one doc that
+quotes the command. One surface left behind makes the same workspace resolve a different
 target tag depending on which host adapter ran, which is the shape issue #1804
 already produced once on a different value. So the assertions are: every
-`ls-remote --tags --sort=` occurrence across the six surfaces carries a key that
+`ls-remote --tags --sort=` occurrence across the five surfaces carries a key that
 orders on ref names alone, every surface carries at least one occurrence (a port
-that lost its call is not silently a pass), and all six agree on one key.
+that lost its call is not silently a pass), and all five agree on one key.
 """
 
 from __future__ import annotations
@@ -35,14 +35,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 # Surfaces carrying the tag-channel target resolution: the three hook ports, the
-# Phase 3.1 spec they implement, and the two docs that mirror it.
+# Phase 3.1 spec they implement, and the settings doc that quotes its command.
 SURFACES = (
     "adapter/claude/hooks/on-session-start.sh",
     "adapter/codex/hooks/on-session-start.sh",
     "adapter/codex/hooks/on-session-start.ps1",
     "Li+update.md",
     "docs/B.-Configuration.md",
-    "docs/C.-Update.md",
 )
 
 SORT_CALL = re.compile(r"ls-remote\s+--tags\s+--sort=(-?[A-Za-z0-9:_-]+)")

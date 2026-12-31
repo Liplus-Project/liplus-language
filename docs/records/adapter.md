@@ -1,8 +1,8 @@
 # Adapter レイヤーの記録
 
-Adapter レイヤー（`adapter/**`）の設計原則、理由、経緯の記録。#2322 で旧 Adapter レイヤー仕様書を削除したときに、そこにしか無かった分を移した。
+Adapter レイヤー（`adapter/**`）の設計原則、理由、経緯の記録。#2322 で旧 Adapter レイヤー仕様書を削除したときに、そこにしか無かった分を移した。#2439 で `docs/C.-Update.md` を案内に縮めたときの分も足した。
 
-旧ページの節から、理由・経緯・実測の文を手を加えずに移した。各節の出典行は節の頭に書く。文中の「本書」「本節」「上」「下」は移す前のページを指す。振る舞いの正本は各節が名指す `rules/` / `skills/` / `adapter/` にあり、要求は `docs/requirements/` にある。
+#2322 の分は、旧ページの節から理由・経緯・実測の文を手を加えずに移した。その文中の「本書」「本節」「上」「下」は移す前のページを指す。#2439 の分（末尾の「更新同期手続きの理由と経緯」）は書き直して移し、文中の「上」はこのページを指す。各節の出典行は節の頭に書く。振る舞いの正本は各節が名指す `rules/` / `skills/` / `adapter/` にあり、要求は `docs/requirements/` にある。
 
 ---
 
@@ -26,7 +26,7 @@ Adapter レイヤー（`adapter/**`）の設計原則、理由、経緯の記録
 
 - **位置づけ**：アダプターはホスト指示ファイルへ Li+ を注入する入口で、意味の出所は `LI_PLUS_REPO` の `rules/*.md` と `skills/*/SKILL.md` である。読込順序はランタイムへの取り付け順であって層の優先順位ではない（`rules/model/axis-separation.md`、`rules/model/layer-definition.md`）。`Layer = L6 Adapter Layer` の 1 行は frontmatter を持たないこのファイルの層宣言として本文に残す。
 - **Sheepdog Engineering の三軸**：表は `docs/G.-Sheepdog-Engineering.md` が持つ。本文に残すのは modifier 軸（AI が Li+ ソースを自ら編集する）の 1 行だけで、`skills/evolution-l1-update-gating/SKILL.md` Boundary clarification がこの行を「CLAUDE.md Sheepdog Engineering」として引く。position 軸（`.claude/` 配下、Codex では AGENTS.md の最小コア・hook が注入する `rules/`・`.agents/skills/`・`.codex/` の hook と設定を、外から被せられた制約ではなく AI の内部ツールとして読む）は態度の記述であり、initiator 軸は `Evolution_Initiator_Autonomy` の写しである。
-- **`LI_PLUS_UPDATE_STATUS=unnecessary` の根拠**：hook が adapter sentinel タグと対象タグの一致、Li+config schema の正規性、言語契約の解決を確かめた結果である（上の「起動時ステータスマーカー」と [C. 更新同期手続き](C.-Update)）。Codex で marker が無いのは、SessionStart hook が走らなかったとき——多くは一度きりの GUI trust が未付与のとき、または bootstrap 前——である。どちらも本文の「marker absent → step 2」で扱い、trust の案内は `docs/D.-Installation.md` が持つ。
+- **`LI_PLUS_UPDATE_STATUS=unnecessary` の根拠**：hook が adapter sentinel タグと対象タグの一致、Li+config schema の正規性、言語契約の解決を確かめた結果である（上の「起動時ステータスマーカー」と `Li+update.md` の冒頭）。Codex で marker が無いのは、SessionStart hook が走らなかったとき——多くは一度きりの GUI trust が未付与のとき、または bootstrap 前——である。どちらも本文の「marker absent → step 2」で扱い、trust の案内は `docs/D.-Installation.md` が持つ。
 - **読込の仕組み**：Claude Code では `rules/**/*.md` が `.claude/rules/` から常時文脈に入り compaction を生存し、層は各ファイルの frontmatter が宣言する。skill は `.claude/skills/` から description 一致で自動起動する（上の「セッション継続性」）。Codex には `.claude/rules` 相当の自動読込フォルダが無く、`on-session-start` hook が導入済み `.codex/rules/**/*.md`（character_Instance.md を除く）を `additionalContext` として session 開始時に出し、resume / clear / compact でも再注入する。AGENTS.md に inline で置くのは識別・起動契約の最小コアだけで、`project_doc_max_bytes` の 32 KiB 上限の内側に収める（`Li+update.md` の 32 KiB 注記）。Codex の skill は `.agents/skills/<name>/SKILL.md`（repo scope と user scope）から trust ゲート無しで自動起動する。Codex にはサブエージェント定義ファイルを置かない（下の「サブエージェント委任」）。Cold-start Synthesis の anchor（H1 preamble）を出す matcher は startup / resume / clear / compact / fork である。
 - **Character_Instance の配置**：Claude の output-styles への install、既定テンプレートの出所（`rules/model/character_Instance.md`）、初回のみ生成し既存ファイルを上書きしないことは、下の「Claude Code バインディング」の output-styles ファイルの項と `Li+update.md` が持つ。Claude 本文には配置・有効化の 1 行を残す。Codex は利用者所有の project output-styles（移行前はネイティブ設定）に置き、AGENTS.md に配置の項目・リンクを残さない（#2167）。
 - **常時ロード面の写し**：`Main never reads operations skills directly when subagent is available.` が対の片割れであることの説明は `rules/operations/main-agent-procedures.md` The bar and its pair が、release 時の版種別とタグの確認は同ファイルの Human confirmation required が、brake 1 の宣言は `rules/evolution/initiator-autonomy.md` Merge brake が、それぞれ正本として常時ロード面に持つ。本文は写しを持たず、brake は 1 行の転送点で名指す。`Main / Subagent axis separation` の 2 行は、同じ本文の `Subagent does not create, move, or remove worktrees ...`、Worktree lifecycle の見出し行、skill 自動起動の行の写しとして外した（下の「Main / Subagent の軸分離」）。worktree 並列の理由と `ListAgents` の実測は下の「サブエージェント委任」節が持つ。同じ理由で、`Serial delegation does not require worktrees.` と commit serialize の軸の 1 行（どちらも `Worktree requirement applies to same-branch parallel commit only` と `Same-parent sub-issue parallelism:` が同じ行いを持つ）、`Skills need no manual re-read.`（再適用の義務は rules/ だけを名指す）、`No adapter-side trigger table is maintained.`（下の post-tool-use.sh 節が持つ）も外した（PR #2147 brake 1 round 1）。
@@ -100,3 +100,14 @@ Li+update.md Phase 4c は agents ディレクトリに対して stale removal �
 Claude 面の本文（`low.md` / `medium.md` / `high.md`）は役を持たないため単体で成立する形の懸念自体が消える。役 literal（`skills/task-subagent-prompt/SKILL.md` 側）は単体で成立する形で書く——ホストが基底プロンプトの上に重ねるのか置き換えるのかは判別が付いていない（2026-09-11 の実測で判別不成立）。未測定の基底に対する差分として読ませる本文は、その未決着がそのまま壊す形になる。
 
 **Claude Code**：Agent ツールの `SendMessage` で、spawn 時に返るエージェント id または名前を宛先にして再開する。新しい `Agent` 呼び出しは cold start であり再開ではない。フェーズ1の spawn で得た id を保持すること。失えば、再開が保とうとしている実装文脈そのものを失う。`ListAgents` は失った id の回収経路にならない。2026-09-26/27 の実測では、同じマシン上の他のローカルセッションは列挙されたが、別セッションが spawn したサブエージェントも、そのセッション自身が spawn して完了済みのサブエージェントも列挙されなかった。保持している id は完了済みのサブエージェントにも届く。id を宛先にした `SendMessage` で再開できた。したがって id を失った親には、同一セッション内でも後のセッションでも再開先がない。これは以下の「id は spawn したセッションの文脈にある」が述べる状態である。子に問い合わせる経路も存在しない。サブエージェントは自分の agent id を保持しないため、尋ねても宛先は得られず、宛先を持つのは spawn した側だけである。id は spawn したセッションの文脈にあるため、それを持たない親には再開先が存在しない。実装より後のセッションで裁定が走る場合は常にこの状態であり、そのとき再構成フォールバックが適用される。条件と形の正本は `skills/task-subagent-prompt/SKILL.md` Resume-phase authority boundary にあり、アダプターが持つのは「Claude 側は id 喪失の形でこれを生む」という結線だけである。
+
+---
+
+## 更新同期手続きの理由と経緯
+
+出典: [縮める前の `docs/C.-Update.md`](https://github.com/Liplus-Project/liplus-language/blob/115a0173851d37147cdcf7352e303ae48780ca09/docs/C.-Update.md)。手順の正本は `Li+update.md`
+
+- **呼び名**：旧称は「セッション起動フロー」。大半のセッションでは `LI_PLUS_UPDATE_STATUS=unnecessary` となって手続きが走らず、呼び名が実際の運用とずれていたため、v1.17.10 で「更新同期手続き」へ改めた（#1367）。
+- **Linux で `gh` をフルパスで呼ぶ理由**：hook は `$HOME/.local/bin` を PATH の前に足すが、効くのは hook 自身のプロセスの中だけである。hook は後続の Bash ツール呼び出しの親プロセスにならず、シェルプロファイルにも書き込まない。そのため自動インストールの直後でも、素の `gh` が PATH で見つかる保証が無い。
+- **skill をレイヤーごとの subdir に分けない理由**：公式資料が示すプロジェクトの skill の置き場所が `.claude/skills/<name>/SKILL.md` であるため（https://code.claude.com/docs/en/skills 、2026-12-27 参照）。どのレイヤーのものかは skill 名の接頭辞で表す（例: `evolution-judgment-learning`）。
+- **agent ファイルの区画の問い 2 に落ちた例**：`Li+update.md` 4c.6 の問い 2（ユーザー所有の内容を巻き込まずに 1 つの連続区画で覆えるか）が No になった唯一の例は `adapter/*/agents/dialogue-evaluator.*` だった。区画を広げず、判定基準の間に挟まっていた Character_Instance literal を spawn プロンプトから渡す形にして解いた（#1948）。このファイルは後に削除した（上の「エージェント定義ファイルの再編」）。問い 2 はファイルを決める問いとして残る。

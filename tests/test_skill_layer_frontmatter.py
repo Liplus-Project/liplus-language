@@ -1,7 +1,7 @@
 """Asserts that each `skills/<name>/SKILL.md` in this checkout carries a `layer:` key
 inside its frontmatter.
 
-Claim source: `Li+update.md` 4c.0 and 4x.0c, mirrored in `docs/C.-Update.md`. In a
+Claim source: `Li+update.md` 4c.0 and 4x.0c. In a
 workspace with no ownership record yet, those steps take a `layer:` key in a target
 `SKILL.md` frontmatter as the mark of a Li+-placed skill.
 

@@ -14,3 +14,6 @@ docs/records/operations.md	records-operations
 docs/records/notifications.md	records-notifications
 docs/records/adapter.md	records-adapter
 docs/guides/operations.md	guides-operations
+docs/guides/configuration.md	B.-Configuration	d9a06569dd62051be960362a1dfd5d24a68298c93e03d02dd89a779a5f672f1a
+docs/guides/installation.md	D.-Installation	95f0571ba76801c0920b050a418c447825976d158c0e397d6787aadd925a87ee
+docs/records/hop-count-instrument.md	L.-Hop-Count-Instrument	93aa9c94e906182fcc67e9381a4f21f4cda5735932b8f7247843f8dfd043751a

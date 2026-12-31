@@ -193,7 +193,7 @@ CODEX ホストでは bootstrap が以下を生成します（Claude の `.claud
 | `.codex/state/` | cold-start diff-only 出力の state。gitignore 同梱 |
 | `.liplus/state/` | skills と手順ファイルの写しの記録と控え。Claude Code と同じ場所。gitignore 同梱 |
 
-キャラ設定の配置例・profile の版差・公式資料は [`adapter/codex/character-config.md`](../adapter/codex/character-config.md) にあります。共通指示と無関係な設定を保持し、既存 config への追記は差分の確認・承認後に行います。有効設定にキャラがあれば再生成しません。不在なら再更新でも提案し、明示 opt-out は保持します。旧 AGENTS の literal 不在だけで拒否とは判断しません。ネイティブ設定の読込には project trust が必要で、次 session で届くことを確認します。下の hook trust は別の条件です。
+キャラ設定の配置例・profile の版差・公式資料は [`adapter/codex/character-config.md`](https://github.com/Liplus-Project/liplus-language/blob/main/adapter/codex/character-config.md) にあります。共通指示と無関係な設定を保持し、既存 config への追記は差分の確認・承認後に行います。有効設定にキャラがあれば再生成しません。不在なら再更新でも提案し、明示 opt-out は保持します。旧 AGENTS の literal 不在だけで拒否とは判断しません。ネイティブ設定の読込には project trust が必要で、次 session で届くことを確認します。下の hook trust は別の条件です。
 
 ### hook の一度きり GUI trust（Codex 固有の摩擦）
 

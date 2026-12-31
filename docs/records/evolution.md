@@ -155,7 +155,7 @@ skill 本文（`skills/evolution-rule-effect-measurement/SKILL.md`）は #1604 �
 
 **記録の時機をトリガー条件で定義しない理由（#869）：** 評価する判断力そのものを責務として定義し、いつ走らせるかは AI が決める。基準は「今記録しないと文脈が消える」である。
 
-**反復の検出を noise floor ゲートへ通す理由（#1587 / PR #1592）：** 以前は自己評価で根本原因の反復に気づいた瞬間から noise floor ゲートへの経路が無く、両ファイルとも相手を指していなかった。self-eval 由来の観測を免除する構造的な根拠は無く、`rules/evolution/promotion-judgment.md` の trigger 列挙が既に自己評価の同種反復を入口として挙げているため、独立経路にせず同じ tally を通す。経路が両方向でたどれることは `docs/L.-Hop-Count-Instrument.md` の経路ゼロ検査が見る。
+**反復の検出を noise floor ゲートへ通す理由（#1587 / PR #1592）：** 以前は自己評価で根本原因の反復に気づいた瞬間から noise floor ゲートへの経路が無く、両ファイルとも相手を指していなかった。self-eval 由来の観測を免除する構造的な根拠は無く、`rules/evolution/promotion-judgment.md` の trigger 列挙が既に自己評価の同種反復を入口として挙げているため、独立経路にせず同じ tally を通す。経路が両方向でたどれることは `docs/records/hop-count-instrument.md` の経路ゼロ検査が見る。
 
 **起票後の経路を写さない理由（#1479 / PR #1481、#1810、#1856）：** 起票後の扱いは当初「人間に提案し、人間が承認してから spec を変える」だったが、`Evolution_Initiator_Autonomy` の導入後も残った stale literal を #1481 で initiator 経路へ揃えた。その際に本文へ写した brake の詳細（`N>=3`、L1 の brake 2）は、brake 2 の撤去（#1810）と評価者数の床の引き下げ（#1856）のたびに書き直しが要った。写しは正本からずれる側なので、#2088 で brake と残る人間ゲートの中身を `rules/evolution/initiator-autonomy.md` への参照に替え、本文には「変更ごとの人間の go-sign は要らない」だけを残した。
 

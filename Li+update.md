@@ -650,8 +650,10 @@ condition in 6.2. See `docs/D.-Installation.md` for the step-by-step.
   mode it reads them from `{workspace_root}/.liplus-extract/{sentinel_tag}/`
   instead, filled from the GitHub tarball when absent, the same way the Claude
   hook does. When the tag is resolved and its tree cannot be extracted, or in api
-  mode fetched, whole, it emits `needed reason=liplus-source-unresolved` and
-  nothing else. It emits the rules bodies as
+  mode fetched, whole, it emits `needed reason=liplus-source-unresolved` and leaves
+  out the diff-only material; the installed rules, the language values, the
+  cold-start anchor, the date-driven surfaces and the clone branch fetch surface
+  still come out. It emits the rules bodies as
   `additionalContext` (the Codex substitute for Claude's always-on
   `.claude/rules/` folder), plus the update-status marker
   (LI_PLUS_UPDATE_STATUS) and diff-only cold-start material. Synthesis itself is

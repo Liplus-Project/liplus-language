@@ -640,9 +640,10 @@ fi
 # An unresolved tag (no sentinel yet on a pre-Li+update session, tag not fetched
 # locally, or no git on PATH) keeps SOURCE_ROOT on LIPLUS_DIR, the pre-#1982
 # behavior. Once the tag resolves, an extraction that fails or comes out
-# incomplete sets SOURCE_FAILURE (#2441): the hook emits `needed
-# reason=liplus-source-unresolved` and stops, as the PowerShell port does, without
-# reading the working tree in the tag's place.
+# incomplete sets SOURCE_FAILURE (#2441): the update status is `needed
+# reason=liplus-source-unresolved` on every matcher, and the hook ends after the
+# surfaces that do not read the extracted source, the rules injection included,
+# without reading the working tree in the tag's place.
 # In api mode a sentinel tag whose tree cannot be fetched does the same.
 ADAPTER_TAG=""
 [ -f "$ADAPTER_FILE" ] && ADAPTER_TAG=$(sed -n 's/^# --- Li+ BEGIN (\([^)]*\)) ---.*/\1/p' "$ADAPTER_FILE" | head -n 1)
@@ -688,14 +689,6 @@ elif [ -n "$ADAPTER_TAG" ] && [ -e "$LIPLUS_DIR/.git" ] && command -v git >/dev/
     git -C "$LIPLUS_DIR" archive "$ADAPTER_TAG" -- skills docs 2>/dev/null | tar -x -C "$GIT_TREE_TMP" 2>/dev/null
   ) && source_tree_complete "$SOURCE_ROOT" \
     || SOURCE_FAILURE="Installed sentinel tag resolved, but skills/docs extraction failed. Check git/tar and the tagged source."
-fi
-if [ -n "$SOURCE_FAILURE" ]; then
-  emit "━━━ Li+ update status ━━━"
-  emit "LI_PLUS_UPDATE_STATUS=needed reason=liplus-source-unresolved"
-  emit "$SOURCE_FAILURE"
-  emit "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-  flush_json
-  exit 0
 fi
 RULES_ROOT="$PROJECT_ROOT/.codex/rules"
 COLDSTART_MD="$RULES_ROOT/evolution/cold-start-synthesis.md"
@@ -766,6 +759,7 @@ fi
 # ===================================================================
 if [ "$MATCHER" = "startup" ]; then
   UPDATE_REASONS=()
+  [ -z "$SOURCE_FAILURE" ] || UPDATE_REASONS+=("liplus-source-unresolved")
 
   # axis 1: adapter sentinel tag vs target tag
   # ADAPTER_TAG was already extracted above (ref-pinned source extraction,
@@ -817,6 +811,7 @@ if [ "$MATCHER" = "startup" ]; then
     REASON_STR=$(printf '%s,' "${UPDATE_REASONS[@]}"); REASON_STR="${REASON_STR%,}"
     emit "━━━ Li+ update status ━━━"
     emit "LI_PLUS_UPDATE_STATUS=needed reason=$REASON_STR"
+    [ -z "$SOURCE_FAILURE" ] || emit "$SOURCE_FAILURE"
     emit "AI must read Li+config.md and execute Li+update.md walkthrough this session."
     emit "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     emit ""
@@ -845,6 +840,15 @@ if [ "$MATCHER" = "startup" ]; then
       emit ""
       ;;
   esac
+elif [ -n "$SOURCE_FAILURE" ]; then
+  # The axes above run at startup only; an unreadable source tree is named on
+  # every matcher.
+  emit "━━━ Li+ update status ━━━"
+  emit "LI_PLUS_UPDATE_STATUS=needed reason=liplus-source-unresolved"
+  emit "$SOURCE_FAILURE"
+  emit "AI must read Li+config.md and execute Li+update.md walkthrough this session."
+  emit "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  emit ""
 fi
 
 # --- emit language contract values (every matcher) ---
@@ -1037,6 +1041,14 @@ there. Contract = rules/evolution/cold-start-synthesis.md Clone Branch Fetch
 Surface."
     CLONE_REFSPEC_EMITTED=1
   fi
+fi
+
+# Source tree unreadable (#2441): stop here on every matcher. The diff-only
+# material is left out and its state is not written, so the next readable session
+# still reports what changed.
+if [ -n "$SOURCE_FAILURE" ]; then
+  flush_json
+  exit 0
 fi
 
 if [ "$MATCHER" != "startup" ]; then

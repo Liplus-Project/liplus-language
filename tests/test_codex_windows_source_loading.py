@@ -154,6 +154,8 @@ class WindowsSourceLoadingTest(unittest.TestCase):
                         output = self.run_hook(ws, runtime, wrapper=wrapper)
                     self.assertIn("reason=liplus-source-unresolved", output)
                     self.assertIn("extraction failed", output)
+                    self.assertIn("日本語本文 café 雪", output)
+                    self.assertIn("LI_PLUS_BASE_LANGUAGE=日本語", output)
                     self.assertNotIn("WORKING-TREE-MUST-NOT", output)
                     self.assertNotIn("LI_PLUS_UPDATE_STATUS=unnecessary", output)
 
@@ -179,6 +181,8 @@ class WindowsSourceLoadingTest(unittest.TestCase):
                         output = self.run_hook(ws, runtime, wrapper=wrapper)
                     self.assertIn("reason=liplus-source-unresolved", output)
                     self.assertIn("extraction failed", output)
+                    self.assertIn("日本語本文 café 雪", output)
+                    self.assertIn("LI_PLUS_BASE_LANGUAGE=日本語", output)
                     self.assertNotIn("WORKING-TREE-MUST-NOT", output)
 
 

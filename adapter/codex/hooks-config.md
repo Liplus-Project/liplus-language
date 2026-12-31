@@ -277,7 +277,9 @@ is `.ps1` (Windows native, primary on the verified Codex Windows env) + `.sh`
   in a tree from an earlier tag) / `skills/*/SKILL.md` files must pass before use.
   On both ports, a resolved-tag extraction failure, and in api mode a sentinel tag whose
   tree cannot be fetched or is incomplete, emits `needed reason=liplus-source-unresolved`
-  with a diagnostic and stops; an unresolved tag keeps the existing fallback.
+  with a diagnostic on every matcher and leaves out the diff-only material; the rules
+  injection, language contract marker, cold-start anchor, date-driven surfaces and clone
+  branch fetch surface still come out. An unresolved tag keeps the existing fallback.
   Temporary archives and extraction directories are removed after use.
   The PowerShell port explicitly reads UTF-8 text for installed rules, anchors,
   source scans, configuration values, and state. See R-10 of `docs/requirements/adapter.md`.

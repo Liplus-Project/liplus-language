@@ -609,8 +609,11 @@ if ($liplusMode -cne 'api' -and -not (Test-Path -LiteralPath $liplusDir)) {
 # workspace mid-way between two tags still reads the tag its OWN installed
 # hook was generated from, not whatever tag happens to be newest.
 # An unresolved tag (or missing git/sentinel) retains the pre-#1982 fallback.
-# Once resolved, extraction failure stops rather than reading the working tree.
-# In api mode a sentinel tag whose tree cannot be fetched stops the same way.
+# Once resolved, an extraction failure sets $sourceFailure rather than reading the
+# working tree (#2441): the update status is `needed
+# reason=liplus-source-unresolved` on every matcher, and the hook ends after the
+# surfaces that do not read the extracted source, the rules injection included.
+# In api mode a sentinel tag whose tree cannot be fetched does the same.
 $adapterTag = ''
 if (Test-Path -LiteralPath $adapterFile) {
   $line = Select-String -Encoding UTF8 -LiteralPath $adapterFile -CaseSensitive -Pattern '^# --- Li\+ BEGIN \(([^)]*)\) ---' -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -699,17 +702,10 @@ if ($liplusMode -ceq 'api') {
       $gitTreeTmp = $candidateTmp
     } else {
       Remove-TaggedTree $candidateTmp
+      $sourceRoot = $candidateTmp
       $sourceFailure = 'Installed sentinel tag resolved, but skills/docs extraction failed. Check git/tar and the tagged source.'
     }
   }
-}
-if ($sourceFailure) {
-  Emit '━━━ Li+ update status ━━━'
-  Emit 'LI_PLUS_UPDATE_STATUS=needed reason=liplus-source-unresolved'
-  Emit $sourceFailure
-  Emit '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
-  Flush-Json
-  exit 0
 }
 $rulesRoot = Join-Path $projectRoot '.codex/rules'
 $coldstartMd = Join-Path $rulesRoot 'evolution/cold-start-synthesis.md'
@@ -820,6 +816,7 @@ if (Test-Path -LiteralPath $configFile) {
 # ===================================================================
 if ($matcher -ceq 'startup') {
   $updateReasons = @()
+  if ($sourceFailure) { $updateReasons += 'liplus-source-unresolved' }
 
   # --- axis 1: adapter sentinel tag vs current target tag ---
   # $adapterTag was already extracted above (ref-pinned source extraction,
@@ -891,6 +888,7 @@ if ($matcher -ceq 'startup') {
     $reasonStr = ($updateReasons -join ',')
     Emit '━━━ Li+ update status ━━━'
     Emit "LI_PLUS_UPDATE_STATUS=needed reason=$reasonStr"
+    if ($sourceFailure) { Emit $sourceFailure }
     Emit 'AI must read Li+config.md and execute Li+update.md walkthrough this session.'
     Emit '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
     Emit ''
@@ -920,6 +918,15 @@ if ($matcher -ceq 'startup') {
     Emit '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
     Emit ''
   }
+} elseif ($sourceFailure) {
+  # The axes above run at startup only; an unreadable source tree is named on
+  # every matcher.
+  Emit '━━━ Li+ update status ━━━'
+  Emit 'LI_PLUS_UPDATE_STATUS=needed reason=liplus-source-unresolved'
+  Emit $sourceFailure
+  Emit 'AI must read Li+config.md and execute Li+update.md walkthrough this session.'
+  Emit '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
+  Emit ''
 }
 
 # --- emit language contract values (every matcher) ---
@@ -1086,6 +1093,14 @@ Surface.
 "@
     $cloneRefspecEmitted = $true
   }
+}
+
+# Source tree unreadable (#2441): stop here on every matcher. The diff-only
+# material is left out and its state is not written, so the next readable session
+# still reports what changed.
+if ($sourceFailure) {
+  Flush-Json
+  exit 0
 }
 
 # Non-startup matchers: rules were re-injected, the cold-start anchor and the

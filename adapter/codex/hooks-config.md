@@ -276,7 +276,7 @@ is `.ps1` (Windows native, primary on the verified Codex Windows env) + `.sh`
   Decision Structure index (`docs/records/Decision-Structure.md`, or `docs/Decision-Structure.md`
   in a tree from an earlier tag) / `skills/*/SKILL.md` files must pass before use.
   On both ports, a sentinel tag whose tree cannot be read emits `needed reason=liplus-source-unresolved`
-  (clone mode: no git, a clone git cannot read, a tag not in the clone, a failed or incomplete
+  (clone mode: no clone, no git, a clone git cannot read, a tag not in the clone, a failed or incomplete
   extraction; api mode: a failed or incomplete fetch)
   with a diagnostic on every matcher and leaves out what is built from that tree: the
   Decision Structure index head and the keyword overlap with `skills/`. Everything else,

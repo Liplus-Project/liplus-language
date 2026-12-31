@@ -4,7 +4,7 @@ Claim source: docs/requirements/adapter.md R-10. Target = the three
 `adapter/*/hooks/on-session-start.*` implementations. The Windows-specific
 extraction failures of the PowerShell port, and its run without git, are in
 test_codex_windows_source_loading.py; here it is run on the tag whose own tree
-lacks a required file, on a tag or a clone git cannot resolve (#2444), and in
+lacks a required file, on a tag or a clone that cannot be resolved (#2444), and in
 api mode.
 
 The failing `git archive` and `tar` are stubs placed first on the hook's PATH,
@@ -198,6 +198,17 @@ class SourceFailureTestCase(unittest.TestCase):
                         ws, adapter, output,
                         diagnostic=f"Installed sentinel tag {TAG} is known, but git cannot read liplus-language as a "
                                    "repository. To see why, run from the workspace root: git -C liplus-language status\n")
+
+    def test_missing_clone_stops(self) -> None:
+        for adapter in ADAPTERS:
+            for matcher in ("startup", "resume"):
+                with self.subTest(adapter=adapter, matcher=matcher):
+                    ws = self.clone_workspace()
+                    ws.liplus.rename(ws.root / "moved-clone")
+                    self.assert_stopped(
+                        ws, adapter, ws.run(adapter, matcher=matcher), matcher,
+                        f"Installed sentinel tag {TAG} is known, but the liplus-language clone was not found under "
+                        "the workspace root. The Li+config / Li+update walkthrough places it.\n")
 
     def test_host_without_git_stops(self) -> None:
         for adapter in BASH_ADAPTERS:

@@ -615,9 +615,13 @@ if [ "$DATE_SURFACES_ONLY" -eq 1 ]; then
   exit 0
 fi
 
-# --- guard: liplus source not resolved yet ---
+ADAPTER_TAG=""
+[ -f "$ADAPTER_FILE" ] && ADAPTER_TAG=$(sed -n 's/^# --- Li+ BEGIN (\([^)]*\)) ---.*/\1/p' "$ADAPTER_FILE" | head -n 1)
+
+# --- guard: no clone and no sentinel yet (pre-bootstrap) ---
 # api mode holds no clone by design, so a missing clone is not "unresolved" there.
-if [ "$LI_PLUS_MODE_VAL" != "api" ] && [ ! -d "$LIPLUS_DIR" ]; then
+# With a sentinel tag, a missing clone is a SOURCE_FAILURE below (#2444).
+if [ -z "$ADAPTER_TAG" ] && [ "$LI_PLUS_MODE_VAL" != "api" ] && [ ! -d "$LIPLUS_DIR" ]; then
   emit "━━━ Li+ update status ━━━"
   emit "LI_PLUS_UPDATE_STATUS=needed reason=liplus-source-unresolved"
   emit "${LI_PLUS_REPO_NAME} clone not found under workspace root. Run the Li+config / Li+update walkthrough."
@@ -638,15 +642,13 @@ fi
 # workspace mid-way between two tags still reads the tag its OWN installed
 # hook was generated from, not whatever tag happens to be newest.
 # No sentinel yet (a pre-Li+update session) keeps SOURCE_ROOT on LIPLUS_DIR.
-# With a sentinel tag, no git, a clone git cannot read, a tag not in the clone
+# With a sentinel tag, no clone, no git, a clone git cannot read, a tag not in the clone
 # (#2444), and an extraction that fails or comes out incomplete (#2441) each set
 # SOURCE_FAILURE: the update status is `needed
 # reason=liplus-source-unresolved` on every matcher, the sections built from the
 # source stay empty, everything else is emitted as usual, and the working tree is
 # not read in the tag's place.
 # In api mode a sentinel tag whose tree cannot be fetched does the same.
-ADAPTER_TAG=""
-[ -f "$ADAPTER_FILE" ] && ADAPTER_TAG=$(sed -n 's/^# --- Li+ BEGIN (\([^)]*\)) ---.*/\1/p' "$ADAPTER_FILE" | head -n 1)
 #
 # api mode (#2031): the same tag's tree comes from the GitHub tarball instead of
 # the clone, cached at {workspace_root}/.liplus-extract/<tag>/ — the directory
@@ -679,6 +681,8 @@ if [ "$LI_PLUS_MODE_VAL" = "api" ]; then
   fi
 elif [ -z "$ADAPTER_TAG" ]; then
   :
+elif [ ! -d "$LIPLUS_DIR" ]; then
+  SOURCE_FAILURE="Installed sentinel tag $ADAPTER_TAG is known, but the $LI_PLUS_REPO_NAME clone was not found under the workspace root. The Li+config / Li+update walkthrough places it."
 elif ! command -v git >/dev/null 2>&1; then
   SOURCE_FAILURE="Installed sentinel tag $ADAPTER_TAG is known, but git was not found, so its source cannot be read. Install git or put it on PATH."
 elif ! CLONE_PREFIX=$(git -C "$LIPLUS_DIR" rev-parse --show-prefix 2>/dev/null) || [ -n "$CLONE_PREFIX" ]; then

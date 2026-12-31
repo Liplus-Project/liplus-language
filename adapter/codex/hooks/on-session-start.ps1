@@ -586,9 +586,16 @@ if ($dateSurfacesOnly) {
   exit 0
 }
 
-# ---------- guard: liplus source not resolved yet (pre-bootstrap) ----------
+$adapterTag = ''
+if (Test-Path -LiteralPath $adapterFile) {
+  $line = Select-String -Encoding UTF8 -LiteralPath $adapterFile -CaseSensitive -Pattern '^# --- Li\+ BEGIN \(([^)]*)\) ---' -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($line) { $adapterTag = $line.Matches[0].Groups[1].Value }
+}
+
+# ---------- guard: no clone and no sentinel yet (pre-bootstrap) ----------
 # api mode holds no clone by design, so a missing clone is not "unresolved" there.
-if ($liplusMode -cne 'api' -and -not (Test-Path -LiteralPath $liplusDir)) {
+# With a sentinel tag, a missing clone is a $sourceFailure below (#2444).
+if (-not $adapterTag -and $liplusMode -cne 'api' -and -not (Test-Path -LiteralPath $liplusDir)) {
   Emit '━━━ Li+ update status ━━━'
   Emit 'LI_PLUS_UPDATE_STATUS=needed reason=liplus-source-unresolved'
   Emit "$liplusRepoName clone not found under workspace root. Run the Li+config / Li+update walkthrough."
@@ -609,17 +616,12 @@ if ($liplusMode -cne 'api' -and -not (Test-Path -LiteralPath $liplusDir)) {
 # workspace mid-way between two tags still reads the tag its OWN installed
 # hook was generated from, not whatever tag happens to be newest.
 # No sentinel yet (a pre-Li+update session) keeps $sourceRoot on $liplusDir.
-# With a sentinel tag, no git, a clone git cannot read, a tag not in the clone
+# With a sentinel tag, no clone, no git, a clone git cannot read, a tag not in the clone
 # (#2444), and an extraction that fails or comes out incomplete (#2441) each set
 # $sourceFailure rather than reading the working tree: the update status is `needed
 # reason=liplus-source-unresolved` on every matcher, the sections built from the
 # source stay empty, and everything else is emitted as usual.
 # In api mode a sentinel tag whose tree cannot be fetched does the same.
-$adapterTag = ''
-if (Test-Path -LiteralPath $adapterFile) {
-  $line = Select-String -Encoding UTF8 -LiteralPath $adapterFile -CaseSensitive -Pattern '^# --- Li\+ BEGIN \(([^)]*)\) ---' -ErrorAction SilentlyContinue | Select-Object -First 1
-  if ($line) { $adapterTag = $line.Matches[0].Groups[1].Value }
-}
 #
 # api mode (#2031): the same tag's tree comes from the GitHub tarball instead of
 # the clone, cached at {workspace_root}/.liplus-extract/<tag>/ — the directory
@@ -676,6 +678,8 @@ if ($liplusMode -ceq 'api') {
       $sourceFailure = "Installed sentinel tag is known, but its source tree is missing or incomplete at .liplus-extract/$adapterTag/. Check gh, tar and the network."
     }
   }
+} elseif ($adapterTag -and -not (Test-Path -LiteralPath $liplusDir)) {
+  $sourceFailure = "Installed sentinel tag $adapterTag is known, but the $liplusRepoName clone was not found under the workspace root. The Li+config / Li+update walkthrough places it."
 } elseif ($adapterTag -and -not (Get-Command git -ErrorAction SilentlyContinue)) {
   $sourceFailure = "Installed sentinel tag $adapterTag is known, but git was not found, so its source cannot be read. Install git or put it on PATH."
 } elseif ($adapterTag) {

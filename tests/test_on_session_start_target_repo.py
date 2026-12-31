@@ -270,8 +270,8 @@ class TargetRepoTestCase(unittest.TestCase):
     def test_clone_is_looked_up_under_the_repository_name(self) -> None:
         """#2250: clone mode finds the clone at `<workspace>/<repo name>`.
 
-        A fork seat with only `liplus-language` present is unresolved; with the
-        fork-named directory present it proceeds to the cold-start calls.
+        A fork seat with only `liplus-language` present is told the fork-named
+        clone is missing; with that directory present its source is read.
         """
         for adapter in ADAPTERS:
             with self.subTest(adapter=adapter, clone="fork-named"):
@@ -284,8 +284,7 @@ class TargetRepoTestCase(unittest.TestCase):
             with self.subTest(adapter=adapter, clone="upstream-named only"):
                 ws = self.new_workspace()
                 ws.configure("LI_PLUS_REPO=https://github.com/alice/liplus-fork", place_clone=False)
-                ws.run(adapter)
-                self.assertNotIn("search", repos_named(ws.gh_calls()))
+                self.assertIn("the liplus-fork clone was not found", ws.run(adapter))
 
 
 if __name__ == "__main__":

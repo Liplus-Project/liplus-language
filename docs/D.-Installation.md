@@ -133,7 +133,7 @@ AIが自動的に：
 4. gh CLI を確認（Claude / Linux・Mac は初回のみ自動配置。CODEX / Windows ネイティブは `winget` 前提条件として事前インストール。上記「前提条件」参照）
 5. GH_TOKENで認証
 6. `LI_PLUS_CHANNEL` に対応する対象バージョンを確認
-7. 既存 clone と対象バージョンがずれていれば、人間に更新するか確認
+7. 対象バージョンのソースを取得（clone の checkout 位置は比べず、動かしません）
 8. `rules/**/*.md` を常時ロード（L1–L5 の常時ロード分、subdir 含む常に必須。L6 Adapter は `rules/<layer>/` を持たない。詳細は [判断構造 layer-reorg-rationale](layer-reorg-rationale)）。Claude は `.claude/rules/` フォルダの自動ロード、CODEX は SessionStart hook の `additionalContext` 注入で常時ロードを実現します。`skills/**/SKILL.md` は両ホストとも `description` マッチによる自動発火（手動トリガー表は廃止済み）
 9. 環境に応じた設定ファイルを自動生成
 
@@ -216,9 +216,9 @@ trust が無いと SessionStart の rules 注入と毎ターンの Trigger Check
 
 - `GH_TOKEN` はチャットに表示されません（セキュリティ上の設計）
 - `LI_PLUS_MODE=clone` の初回セッションはリポジトリのcloneのため数秒かかります
-- `LI_PLUS_MODE=clone` の次回以降のセッションでは、AI が起動時に対象タグとの差分を確認し、更新があれば人間に確認します
+- `LI_PLUS_MODE=clone` の次回以降のセッションでは、セッション開始時の hook が生成済みのファイルのタグと対象タグを比べます。違えば AI が更新を実行し、clone の checkout 位置は動かしません
 - 作業リポジトリを持たない場合は `USER_REPO1` 以降をデフォルト値のままにしてください（または行ごと残しておけば bootstrap がスキップします）
-- 設定ファイルの自動生成は初回のみ実行され、既存ファイルを上書きしません
+- 生成したファイルのうち Li+ が持つもの（入口ファイルと agent ファイルの `Li+ BEGIN` / `Li+ END` 区画、`settings.json` / `hooks.json`、hook、rules・skills・手順ファイルの写し）は、更新で新しい版に替わります。ただし、手で直した写しがあると更新は何も変えずに止まり、替えてよいかを確認します（この一覧の最後の項）。区画の無い入口ファイルや、本家では区画を持つのに手元に区画の無い agent ファイルがあるときも、どうするかを確認します。区画の外の記述、キャラクター定義、`.claude/settings.local.json`、`.codex/config.toml` の既存の設定は残ります
 - `LI_PLUS_BASE_LANGUAGE` と `LI_PLUS_PROJECT_LANGUAGE` は配布先workspace専用です。liplus-language 本体の日本語運用ルールとは分離されます
 - `LI_PLUS_MODE=api` は clone を置かず、対象タグの tree を GitHub から取得して `.liplus-extract/<タグ>/` に展開します。生成される内容と hook の振る舞いは `clone` と同じです
 - local webhook fallback を使うなら `LI_PLUS_MODE=clone` を推奨します。bundled helper は `liplus-language/` clone を前提にします

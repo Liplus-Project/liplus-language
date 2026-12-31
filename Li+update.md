@@ -1,7 +1,7 @@
 # Li+ Update
 
 Adapter / configuration sync procedure for Li+.
-Invoked when the adapter sentinel tag, Li+config schema, or workspace language contract drifts from the target state (the on-session-start.sh hook emits `LI_PLUS_UPDATE_STATUS=needed` in that case). Most sessions skip this file because the hook reports `LI_PLUS_UPDATE_STATUS=unnecessary`.
+Invoked when the on-session-start hook emits `LI_PLUS_UPDATE_STATUS=needed`: the adapter sentinel tag, Li+config schema, or workspace language contract drifts from the target state; the Li+ source cannot be read (`liplus-source-unresolved`); or, on Codex, the installed rules mirror is missing or invalid (`installed-rules-missing`). Most sessions skip this file because the hook reports `LI_PLUS_UPDATE_STATUS=unnecessary`.
 Never output credentials to chat. Read Li+config.md first to resolve all settings before executing this file.
 
 Phases execute in order. Each phase declares its dependencies.
@@ -125,7 +125,8 @@ generates, and how the installed hooks behave, is the same in both modes. No clo
    `gh api repos/{owner}/{repo}/tarball/{target_tag} | tar -xz --strip-components=1 -C {resolved_source_root}`
    `{resolved_source_root}` = `{workspace_root}/.liplus-extract/{target_tag}/`, the same directory clone
    mode step 3 extracts into (create it, and its parent directory, first if absent). If it already exists
-   for this exact target tag, skip re-extraction. The optional housekeeping under clone mode step 3
+   for this exact target tag, skip re-extraction, unless the hook reported `liplus-source-unresolved`:
+   then delete that directory and extract again. The optional housekeeping under clone mode step 3
    applies here as well.
 2. Source files are now available at `{resolved_source_root}`, and clone mode step 4 applies unchanged:
    every source path Phase 4 reads out of LI_PLUS_REPO resolves against `{resolved_source_root}/<path>`.
@@ -303,11 +304,14 @@ Adapter, rules, skills, and hooks generation. Rules/skills generation doubles as
   (cold-start anchor literal, Decision-Structure index head, rules tree enumeration, and the
   promotion-candidate keyword scan's rules/skills body text) resolve against a `git archive`
   extraction of the LI_PLUS_REPO clone pinned at the adapter's own installed sentinel tag,
-  not the clone's working tree (falls back to the working tree if the sentinel tag is unresolved
-  or the extraction fails). In api mode the same reads resolve against
+  not the clone's working tree (the working tree is read only while the sentinel tag is unresolved:
+  no sentinel, tag not in the clone, or no git). In api mode the same reads resolve against
   `{workspace_root}/.liplus-extract/{sentinel_tag}/`, which the hook fills from the GitHub tarball
   (Phase 3.2 api mode step 1) when it is absent; a missing clone is not treated as pre-bootstrap
-  there. Synthesis is performed
+  there. When the tag is resolved and its tree cannot be extracted, or in api mode fetched, whole, the
+  hook emits `needed reason=liplus-source-unresolved` and leaves out what is built from that tree: the
+  Decision-Structure index head, the rules tree and the keyword scan. The anchor is then read from the
+  installed `.claude/rules/`, and everything else still comes out. Synthesis is performed
   by the AI through Character_Instance, not by the hook itself.
 - Set executable permission on .sh files.
 
@@ -412,8 +416,11 @@ condition in 6.2. See `docs/D.-Installation.md` for the step-by-step.
   decisions manually; do not skip preservation to reach adapter replacement.
 - A unique old `[Character_Instance]` block inside one Li+ sentinel, ending at
   the distributed Responsibilities separator, is migrated with its custom body
-  intact. Multiple markers, an unrecognized boundary, a legacy file without
-  sentinels, invalid TOML or unresolved effective configuration stops 4x.1.
+  intact. Multiple markers, an unrecognized boundary, a character definition in a
+  file without sentinels (the marker, a `NAME=` line or a `*_CONTEXT:` line),
+  invalid TOML or unresolved effective configuration stops 4x.1. A file with
+  neither sentinels nor a character definition does not: take it as a first
+  install, continue with the steps below, and let 4x.1 c ask about the file.
   Apply the existing legacy user-decision procedure; never replace the old region
   until the literal is saved or the user has explicitly chosen opt-out / the
   existing native setting. Declining migration keeps the old adapter untouched.
@@ -634,14 +641,18 @@ condition in 6.2. See `docs/D.-Installation.md` for the step-by-step.
     (byte-faithful .ps1 copy + {LI_PLUS_TAG} token substitution as above).
   - Regeneration leaves the Codex GUI trust in place; do not ask for re-trust on it.
 - on-session-start is the Codex rules-injection + Cold-start Synthesis material
-  emitter. It reads every `rules/**/*.md`, plus `docs/records/Decision-Structure.md` and
-  `skills/*/SKILL.md`, from a `git archive` extraction of the LI_PLUS_REPO
-  clone pinned at the adapter's own installed sentinel tag — not from
-  the clone's working tree (mirrors Li+update.md Phase 3.2; falls back to the
-  working tree if the sentinel tag is unresolved or the extraction fails). In api
+  emitter. It reads the rules from the installed `.codex/rules/` tree (4x.0r), and
+  `docs/records/Decision-Structure.md` and `skills/*/SKILL.md` from a
+  `git archive` extraction of the LI_PLUS_REPO clone pinned at the adapter's own
+  installed sentinel tag — not from the clone's working tree (mirrors Li+update.md
+  Phase 3.2; the working tree is read only while the sentinel tag is unresolved:
+  no sentinel, tag not in the clone, or no git). In api
   mode it reads them from `{workspace_root}/.liplus-extract/{sentinel_tag}/`
   instead, filled from the GitHub tarball when absent, the same way the Claude
-  hook does. It emits the rules bodies as
+  hook does. When the tag is resolved and its tree cannot be extracted, or in api
+  mode fetched, whole, it emits `needed reason=liplus-source-unresolved` and leaves
+  out what is built from that tree: the Decision Structure index head and the
+  keyword overlap with `skills/`. Everything else still comes out. It emits the rules bodies as
   `additionalContext` (the Codex substitute for Claude's always-on
   `.claude/rules/` folder), plus the update-status marker
   (LI_PLUS_UPDATE_STATUS) and diff-only cold-start material. Synthesis itself is

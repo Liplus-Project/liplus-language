@@ -63,6 +63,7 @@ def fixture_tarball(path: Path, decision_index: str = "docs/records/Decision-Str
         ),
         "rules/model/probe.md": f"# Probe\n\n{RULE_TOKEN}\n",
         decision_index: f"# Decision Structure\n\n{DECISION_TOKEN}\n",
+        "skills/probe/SKILL.md": "# Probe\n",
     }
     with tarfile.open(path, "w:gz") as archive:
         for name, text in files.items():

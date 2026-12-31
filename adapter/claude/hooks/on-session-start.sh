@@ -846,7 +846,8 @@ fi
 # three verifications and emits a single-line update status marker the AI
 # parses to decide whether to read Li+config + Li+update at all.
 #
-# Three axes (ALL must pass for "unnecessary"):
+# Three axes (ALL must pass for "unnecessary"), beside a readable source tree
+# (SOURCE_FAILURE below, reason `liplus-source-unresolved`):
 #   1. adapter sentinel tag in .claude/CLAUDE.md == current LI_PLUS_REPO target tag (per LI_PLUS_CHANNEL)
 #   2. Li+config.md schema canonical (no legacy keys present)
 #   3. LI_PLUS_BASE_LANGUAGE and LI_PLUS_PROJECT_LANGUAGE resolved (non-comment, non-empty)
@@ -879,9 +880,14 @@ fi
 # (Li+update.md Phase 3.2). Reading ADAPTER_TAG rather than the newest
 # available tag means a workspace mid-way between two tags still reads the
 # tag its OWN installed hook was generated from.
-# Extraction failure (tag not fetched locally, no git/tar on PATH, or no
-# sentinel yet on a pre-Li+update session) falls back to LIPLUS_DIR itself
-# — the pre-#1982 behavior — rather than emitting nothing.
+# An unresolved tag (no sentinel yet on a pre-Li+update session, tag not fetched
+# locally, or no git on PATH) keeps SOURCE_ROOT on LIPLUS_DIR, the pre-#1982
+# behavior. Once the tag resolves, an extraction that fails or comes out
+# incomplete sets SOURCE_FAILURE (#2441): the update status is `needed
+# reason=liplus-source-unresolved`, the sections built from the source stay
+# empty, everything else is emitted as usual, and the working tree is not read in
+# the tag's place. The rule anchor is then read from the installed .claude/rules/.
+# In api mode a sentinel tag whose tree cannot be fetched does the same.
 #
 # api mode (#2031): the same tag's tree comes from the GitHub tarball instead of
 # the clone, cached at {workspace_root}/.liplus-extract/<tag>/ — the directory
@@ -894,8 +900,15 @@ fi
 # nested `<tag>/.partial-<pid>` is discarded after the move. The peer's tree is
 # the one kept; no existence check before `mv` is made, since one cannot close
 # the window and the discard covers every case it would. (`mv -T`, which refuses
-# to nest, is GNU-only.) Fetch failure leaves SOURCE_ROOT on LIPLUS_DIR (absent
-# in api mode), so the source-derived sections are empty rather than wrong.
+# to nest, is GNU-only.)
+
+# The files a source tree must carry before anything is read out of it.
+source_tree_complete() {
+  [ -f "$1/rules/evolution/cold-start-synthesis.md" ] || return 1
+  [ -f "$1/docs/records/Decision-Structure.md" ] || [ -f "$1/docs/Decision-Structure.md" ] || return 1
+  [ -n "$(find "$1/skills" -type f -name 'SKILL.md' 2>/dev/null | head -n 1)" ]
+}
+SOURCE_FAILURE=""
 SOURCE_ROOT="$LIPLUS_DIR"
 if [ "$LI_PLUS_MODE_VAL" = "api" ]; then
   EXTRACT_ROOT="$PROJECT_ROOT/.liplus-extract"
@@ -904,24 +917,33 @@ if [ "$LI_PLUS_MODE_VAL" = "api" ]; then
     mkdir -p "$PARTIAL_DIR" 2>/dev/null
     if gh api "repos/$LI_PLUS_REPO_SLUG/tarball/$ADAPTER_TAG" 2>/dev/null \
         | tar -xz --strip-components=1 -C "$PARTIAL_DIR" 2>/dev/null \
-        && [ -d "$PARTIAL_DIR/rules" ]; then
+        && source_tree_complete "$PARTIAL_DIR"; then
       mv "$PARTIAL_DIR" "$EXTRACT_ROOT/$ADAPTER_TAG" 2>/dev/null
     fi
     rm -rf "$PARTIAL_DIR" "$EXTRACT_ROOT/$ADAPTER_TAG/.partial-$$" 2>/dev/null
   fi
-  if [ -n "$ADAPTER_TAG" ] && [ -d "$EXTRACT_ROOT/$ADAPTER_TAG" ]; then
+  if [ -n "$ADAPTER_TAG" ]; then
     SOURCE_ROOT="$EXTRACT_ROOT/$ADAPTER_TAG"
+    source_tree_complete "$SOURCE_ROOT" \
+      || SOURCE_FAILURE="Installed sentinel tag is known, but its source tree is missing or incomplete at .liplus-extract/$ADAPTER_TAG/. Check gh, tar and the network."
   fi
-elif [ -n "$ADAPTER_TAG" ] && [ -e "$LIPLUS_DIR/.git" ] && command -v git >/dev/null 2>&1 && command -v tar >/dev/null 2>&1; then
+elif [ -n "$ADAPTER_TAG" ] && [ -e "$LIPLUS_DIR/.git" ] && command -v git >/dev/null 2>&1 \
+    && git -C "$LIPLUS_DIR" rev-parse --verify "$ADAPTER_TAG^{commit}" >/dev/null 2>&1; then
   GIT_TREE_TMP=$(mktemp -d 2>/dev/null || echo "/tmp/liplus-tree-$$")
-  if git -C "$LIPLUS_DIR" archive "$ADAPTER_TAG" -- rules skills docs 2>/dev/null | tar -x -C "$GIT_TREE_TMP" 2>/dev/null; then
-    SOURCE_ROOT="$GIT_TREE_TMP"
-    trap 'rm -rf "$GIT_TREE_TMP" 2>/dev/null' EXIT
-  else
-    rm -rf "$GIT_TREE_TMP" 2>/dev/null
-  fi
+  trap 'rm -rf "$GIT_TREE_TMP" 2>/dev/null' EXIT
+  SOURCE_ROOT="$GIT_TREE_TMP"
+  # pipefail (subshell only): a failed git archive fails the extraction whatever
+  # tar returns.
+  (
+    set -o pipefail
+    git -C "$LIPLUS_DIR" archive "$ADAPTER_TAG" -- rules skills docs 2>/dev/null | tar -x -C "$GIT_TREE_TMP" 2>/dev/null
+  ) && source_tree_complete "$SOURCE_ROOT" \
+    || SOURCE_FAILURE="Installed sentinel tag resolved, but rules/skills/docs extraction failed. Check git/tar and the tagged source."
 fi
+# A partly extracted tree is not read either.
+[ -z "$SOURCE_FAILURE" ] || SOURCE_ROOT="/dev/null"
 COLDSTART_MD="$SOURCE_ROOT/rules/evolution/cold-start-synthesis.md"
+[ -z "$SOURCE_FAILURE" ] || COLDSTART_MD="$PROJECT_ROOT/.claude/rules/evolution/cold-start-synthesis.md"
 # The index moved to docs/records/ (#2303); a source tree from an earlier tag
 # still carries it at the top-level docs/ path.
 DECISION_STRUCTURE="$SOURCE_ROOT/docs/records/Decision-Structure.md"
@@ -964,6 +986,10 @@ case "$LI_PLUS_CHANNEL_VAL" in
       | awk -F'refs/tags/' 'NF==2 {print $2}' | sed 's/\^{}$//' | head -n 1)
     ;;
 esac
+
+if [ -n "$SOURCE_FAILURE" ]; then
+  UPDATE_REASONS+=("liplus-source-unresolved")
+fi
 
 if [ -z "$ADAPTER_TAG" ] || [ -z "$TARGET_TAG" ] || [ "$ADAPTER_TAG" != "$TARGET_TAG" ]; then
   UPDATE_REASONS+=("sentinel-tag(adapter=${ADAPTER_TAG:-unknown},target=${TARGET_TAG:-unknown})")
@@ -1018,6 +1044,7 @@ else
   REASON_STR="${REASON_STR%,}"
   printf '━━━ Li+ update status ━━━\n'
   printf 'LI_PLUS_UPDATE_STATUS=needed reason=%s\n' "$REASON_STR"
+  [ -z "$SOURCE_FAILURE" ] || printf '%s\n' "$SOURCE_FAILURE"
   printf 'AI must read Li+config.md and execute Li+update.md walkthrough this session.\n'
   printf 'Emitted at %s (UTC).\n' "$UPDATE_STATUS_EMITTED_AT"
   printf '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n'
@@ -1983,7 +2010,7 @@ done
 # just-emitted overdue entry, an expired tally cluster, a
 # clone that cannot fetch branches or a due memo with "No new orientation material" would be
 # self-contradictory output.
-if [ "$EMITTED_ANY" -eq 0 ] && [ "$OBSERVATION_EMITTED" -eq 0 ] && [ "$TALLY_EMITTED" -eq 0 ] && [ "$CLONE_REFSPEC_EMITTED" -eq 0 ] && [ "$MEMO_EMITTED" -eq 0 ] && [ "$FAIL_SAFE_FULL_EMIT" -eq 0 ]; then
+if [ "$EMITTED_ANY" -eq 0 ] && [ "$OBSERVATION_EMITTED" -eq 0 ] && [ "$TALLY_EMITTED" -eq 0 ] && [ "$CLONE_REFSPEC_EMITTED" -eq 0 ] && [ "$MEMO_EMITTED" -eq 0 ] && [ -z "$SOURCE_FAILURE" ] && [ "$FAIL_SAFE_FULL_EMIT" -eq 0 ]; then
   emit_section "Orientation diff" "No new orientation material since last session. Prior in-context state remains authoritative."
   MARKER_EMITTED=1
 fi

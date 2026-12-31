@@ -637,9 +637,14 @@ fi
 # ADAPTER_TAG is read from this file's own rendered sentinel, so a
 # workspace mid-way between two tags still reads the tag its OWN installed
 # hook was generated from, not whatever tag happens to be newest.
-# Extraction failure (tag not fetched locally, no git/tar on PATH, or no
-# sentinel yet on a pre-Li+update session) falls back to LIPLUS_DIR itself
-# — the pre-#1982 behavior — rather than emitting nothing.
+# An unresolved tag (no sentinel yet on a pre-Li+update session, tag not fetched
+# locally, or no git on PATH) keeps SOURCE_ROOT on LIPLUS_DIR, the pre-#1982
+# behavior. Once the tag resolves, an extraction that fails or comes out
+# incomplete sets SOURCE_FAILURE (#2441): the update status is `needed
+# reason=liplus-source-unresolved` on every matcher, the sections built from the
+# source stay empty, everything else is emitted as usual, and the working tree is
+# not read in the tag's place.
+# In api mode a sentinel tag whose tree cannot be fetched does the same.
 ADAPTER_TAG=""
 [ -f "$ADAPTER_FILE" ] && ADAPTER_TAG=$(sed -n 's/^# --- Li+ BEGIN (\([^)]*\)) ---.*/\1/p' "$ADAPTER_FILE" | head -n 1)
 #
@@ -647,6 +652,13 @@ ADAPTER_TAG=""
 # the clone, cached at {workspace_root}/.liplus-extract/<tag>/ — the directory
 # Li+update.md Phase 3.2 resolves source into in both modes. Mirrors the claude
 # port; the rationale for the cache and the partial-then-rename step is there.
+
+# The files a source tree must carry before anything is read out of it.
+source_tree_complete() {
+  [ -f "$1/docs/records/Decision-Structure.md" ] || [ -f "$1/docs/Decision-Structure.md" ] || return 1
+  [ -n "$(find "$1/skills" -type f -name 'SKILL.md' 2>/dev/null | head -n 1)" ]
+}
+SOURCE_FAILURE=""
 SOURCE_ROOT="$LIPLUS_DIR"
 if [ "$LI_PLUS_MODE_VAL" = "api" ]; then
   EXTRACT_ROOT="$PROJECT_ROOT/.liplus-extract"
@@ -655,23 +667,31 @@ if [ "$LI_PLUS_MODE_VAL" = "api" ]; then
     mkdir -p "$PARTIAL_DIR" 2>/dev/null
     if gh api "repos/$LI_PLUS_REPO_SLUG/tarball/$ADAPTER_TAG" 2>/dev/null \
         | tar -xz --strip-components=1 -C "$PARTIAL_DIR" 2>/dev/null \
-        && [ -d "$PARTIAL_DIR/rules" ]; then
+        && source_tree_complete "$PARTIAL_DIR"; then
       mv "$PARTIAL_DIR" "$EXTRACT_ROOT/$ADAPTER_TAG" 2>/dev/null
     fi
     rm -rf "$PARTIAL_DIR" "$EXTRACT_ROOT/$ADAPTER_TAG/.partial-$$" 2>/dev/null
   fi
-  if [ -n "$ADAPTER_TAG" ] && [ -d "$EXTRACT_ROOT/$ADAPTER_TAG" ]; then
+  if [ -n "$ADAPTER_TAG" ]; then
     SOURCE_ROOT="$EXTRACT_ROOT/$ADAPTER_TAG"
+    source_tree_complete "$SOURCE_ROOT" \
+      || SOURCE_FAILURE="Installed sentinel tag is known, but its source tree is missing or incomplete at .liplus-extract/$ADAPTER_TAG/. Check gh, tar and the network."
   fi
-elif [ -n "$ADAPTER_TAG" ] && [ -e "$LIPLUS_DIR/.git" ] && command -v git >/dev/null 2>&1 && command -v tar >/dev/null 2>&1; then
+elif [ -n "$ADAPTER_TAG" ] && [ -e "$LIPLUS_DIR/.git" ] && command -v git >/dev/null 2>&1 \
+    && git -C "$LIPLUS_DIR" rev-parse --verify "$ADAPTER_TAG^{commit}" >/dev/null 2>&1; then
   GIT_TREE_TMP=$(mktemp -d 2>/dev/null || echo "/tmp/liplus-tree-$$")
-  if git -C "$LIPLUS_DIR" archive "$ADAPTER_TAG" -- skills docs 2>/dev/null | tar -x -C "$GIT_TREE_TMP" 2>/dev/null; then
-    SOURCE_ROOT="$GIT_TREE_TMP"
-    trap 'rm -rf "$GIT_TREE_TMP" 2>/dev/null' EXIT
-  else
-    rm -rf "$GIT_TREE_TMP" 2>/dev/null
-  fi
+  trap 'rm -rf "$GIT_TREE_TMP" 2>/dev/null' EXIT
+  SOURCE_ROOT="$GIT_TREE_TMP"
+  # pipefail (subshell only): a failed git archive fails the extraction whatever
+  # tar returns.
+  (
+    set -o pipefail
+    git -C "$LIPLUS_DIR" archive "$ADAPTER_TAG" -- skills docs 2>/dev/null | tar -x -C "$GIT_TREE_TMP" 2>/dev/null
+  ) && source_tree_complete "$SOURCE_ROOT" \
+    || SOURCE_FAILURE="Installed sentinel tag resolved, but skills/docs extraction failed. Check git/tar and the tagged source."
 fi
+# A partly extracted tree is not read either.
+[ -z "$SOURCE_FAILURE" ] || SOURCE_ROOT="/dev/null"
 RULES_ROOT="$PROJECT_ROOT/.codex/rules"
 COLDSTART_MD="$RULES_ROOT/evolution/cold-start-synthesis.md"
 RULES_PRESENT=$(node -e '
@@ -741,6 +761,7 @@ fi
 # ===================================================================
 if [ "$MATCHER" = "startup" ]; then
   UPDATE_REASONS=()
+  [ -z "$SOURCE_FAILURE" ] || UPDATE_REASONS+=("liplus-source-unresolved")
 
   # axis 1: adapter sentinel tag vs target tag
   # ADAPTER_TAG was already extracted above (ref-pinned source extraction,
@@ -792,6 +813,7 @@ if [ "$MATCHER" = "startup" ]; then
     REASON_STR=$(printf '%s,' "${UPDATE_REASONS[@]}"); REASON_STR="${REASON_STR%,}"
     emit "━━━ Li+ update status ━━━"
     emit "LI_PLUS_UPDATE_STATUS=needed reason=$REASON_STR"
+    [ -z "$SOURCE_FAILURE" ] || emit "$SOURCE_FAILURE"
     emit "AI must read Li+config.md and execute Li+update.md walkthrough this session."
     emit "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     emit ""
@@ -820,6 +842,15 @@ if [ "$MATCHER" = "startup" ]; then
       emit ""
       ;;
   esac
+elif [ -n "$SOURCE_FAILURE" ]; then
+  # The axes above run at startup only; an unreadable source tree is named on
+  # every matcher.
+  emit "━━━ Li+ update status ━━━"
+  emit "LI_PLUS_UPDATE_STATUS=needed reason=liplus-source-unresolved"
+  emit "$SOURCE_FAILURE"
+  emit "AI must read Li+config.md and execute Li+update.md walkthrough this session."
+  emit "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  emit ""
 fi
 
 # --- emit language contract values (every matcher) ---
@@ -1634,7 +1665,7 @@ done
 # just-emitted overdue entry, an expired tally cluster, a
 # clone that cannot fetch branches or a due memo with "No new orientation material" would be
 # self-contradictory output.
-if [ "$EMITTED_ANY" -eq 0 ] && [ "$OBSERVATION_EMITTED" -eq 0 ] && [ "$TALLY_EMITTED" -eq 0 ] && [ "$CLONE_REFSPEC_EMITTED" -eq 0 ] && [ "$MEMO_EMITTED" -eq 0 ] && [ "$FAIL_SAFE_FULL_EMIT" -eq 0 ]; then
+if [ "$EMITTED_ANY" -eq 0 ] && [ "$OBSERVATION_EMITTED" -eq 0 ] && [ "$TALLY_EMITTED" -eq 0 ] && [ "$CLONE_REFSPEC_EMITTED" -eq 0 ] && [ "$MEMO_EMITTED" -eq 0 ] && [ -z "$SOURCE_FAILURE" ] && [ "$FAIL_SAFE_FULL_EMIT" -eq 0 ]; then
   emit_section "Orientation diff" "No new orientation material since last session. Prior in-context state remains authoritative."
   MARKER_EMITTED=1
 fi

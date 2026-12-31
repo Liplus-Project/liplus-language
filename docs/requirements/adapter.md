@@ -51,7 +51,7 @@ Li+ の規則と手順を、対応するホスト（Claude Code と Codex）の�
     - 出す処理は on-session-start の同じ関数で、on-user-prompt は on-session-start を引数 `date-surfaces` で呼ぶ。この呼び出しは 3 つの面を出して記録するだけで、ほかの状態も素材も出さない。
     - `LI_PLUS_DAY_BOUNDARY` が `00:00`〜`23:59` の `HH:MM` でなければ、キー名と値を名指しして既定に倒す。
   - どの項目が面に出るかの条件は次のとおり。`rules/evolution/cold-start-synthesis.md` の各 Surface 節と `rules/evolution/evolution.md` の Pattern Detection Surfacing At Cold-start が持つのは、項目が出たときに読む側が取る行動と、してはならないことだけで、条件はそこに写さない。
-    - self-evolution observation: `memory/self-evolution-observation.md` のエントリのうち、`verdict_state` が `pending` で、`next_check` が今日以前のものは due、`expires` が今日より前のものは overdue として出す。両方に当たるエントリは overdue としてだけ 1 回出す。Claude Code の席では、ワークスペースのパスに英数字以外の文字（`_`・空白・日本語など）があっても、その席の記憶フォルダから読む。別のワークスペースの記憶は読まない。
+    - self-evolution observation: `memory/self-evolution-observation.md` のエントリのうち、`verdict_state` が `pending` で、`next_check` が今日以前のものは due、`expires` が今日より前のものは overdue として出す。両方に当たるエントリは overdue としてだけ 1 回出す。Claude Code の席では、ワークスペースのパスに英数字以外の文字（`_`・空白・日本語など）があっても、その席の記憶フォルダから読む。Claude Code が別の名前の記憶フォルダを割り当てるワークスペースの記憶は、このワークスペースを囲むフォルダのものを除いて読まない。`Foo_Bar` と `Foo-Bar` のように Claude Code が同じ記憶フォルダを割り当てるものは分けない。長いパスで Claude Code が名前を縮める場合は未確認で、この要件に含めない。
     - promotion tally expiry: 3 日の窓が閉じた cluster を出す。`expires` が今日以前なら due、今日より前なら overdue で、両方に当たる cluster は overdue としてだけ 1 回出す。cluster は verdict の欄を持たず、この面も読まない。ファイルに残っていること自体が未処理の状態で、しきい値の判定が cluster を消すまで毎回出す。
     - clone branch fetch: ワークスペースの Li+ のクローンで、`remote.origin.fetch` に source 側が `refs/heads/` の下にある refspec が 1 本も無いときに出す。
       - 述語は refspec の source 側であって、ワイルドカードの文字列との一致ではない。`--single-branch` で作ったクローン（`+refs/heads/<branch>:refs/remotes/origin/<branch>`）はそのブランチを動かせるので当たらない。

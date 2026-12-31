@@ -998,7 +998,7 @@ class MemoryDirResolutionTest(ObservationSurfaceTestCase):
 
 
     def test_claude_slug_encodes_every_non_alphanumeric_character(self) -> None:
-        """#2437: the memory folder resolves whatever the workspace is called.
+        """#2437: the memory folder resolves for each workspace name in `cases`.
 
         The folder names are written out rather than derived, so this does not
         rest on `project_slug` agreeing with the hook. Run in the ambient locale

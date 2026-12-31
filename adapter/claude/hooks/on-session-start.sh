@@ -222,18 +222,17 @@ emit_section() {
 # search next door.
 #
 # Accepted = a slug denoting CLAUDE_PROJECT_DIR itself or a directory enclosing
-# it, i.e. a line of CCD_SCOPE_SLUGS. That keeps the rescue whose answer is still
+# it below the filesystem root, i.e. a line of CCD_SCOPE_SLUGS.
+# That keeps the rescue whose answer is still
 # this workspace (a session opened below the workspace root - a worktree, say -
 # whose material lives at the root) and drops every reach sideways. The other
 # direction is not added: no observation has needed it, and
 # `rules/model/subtractive-structural-beauty.md` (B) leaves an unrequested reach
 # out.
 #
-# The enclosing directories are taken from the path and then encoded, not read
-# off the encoded form as `-`-boundary prefixes: `_` encodes to `-` too, so
-# there a sibling `Foo` would read as enclosing `Foo_Bar` (#2437). What stays is
-# the encoding's own collision (`Foo_Bar` and `Foo-Bar` are one slug), where
-# Claude Code itself shares the directory.
+# Take the enclosing directories from the path and then encode them; do not test
+# the encoded form for a `-`-boundary prefix (#2437). Two paths with one slug
+# (`Foo_Bar` and `Foo-Bar`) share one memory directory, as in Claude Code.
 memory_slug_encloses_project() {
   local parent="${1%/memory}"
   local slug="${parent##*/}"
@@ -314,8 +313,9 @@ memory_dir_populated() {
 date_surfaces_resolve_memory() {
 # Claude Code stores user memory at ~/.claude/projects/<slug>/memory/, where <slug>
 # is CLAUDE_PROJECT_DIR encoded by memory_slugs_from_paths.
-# CCD_SCOPE_SLUGS = the slugs of that directory and of each one enclosing it, one
-# per line; CCD_SLUG = the first of them. Both stay empty for the "." fallback.
+# CCD_SCOPE_SLUGS = the slugs of that directory and of each one enclosing it below
+# the filesystem root, one per line; CCD_SLUG = the first of them. Both stay
+# empty for the "." fallback.
 CPD="${CLAUDE_PROJECT_DIR:-$PROJECT_ROOT}"
 CCD_SCOPE_SLUGS=""
 if [ "$CPD" != "." ]; then

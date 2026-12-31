@@ -163,12 +163,18 @@ fi
 # `https://github.com/<owner>/<repo>` or `git@github.com:<owner>/<repo>`, scheme
 # and host matched case-insensitively, then one trailing `/` and one trailing
 # `.git` dropped. Unset, another host, a local path, or anything that does not
-# leave exactly `<owner>/<repo>` resolves to the upstream repository. Mirrored
-# in both codex ports.
+# leave exactly `<owner>/<repo>` resolves to the upstream repository.
+# LI_PLUS_REPO_URLS = where the `tag` channel asks for tags, first answer wins:
+# the LI_PLUS_REPO value itself, whatever host or path it names. An HTTPS
+# github.com value, an unset one, and a github.com value that does not resolve
+# give the URL of LI_PLUS_REPO_SLUG; a resolved git+ssh github.com value is
+# followed by its HTTPS form, for a host without an ssh key.
+# Mirrored in both codex ports.
 LI_PLUS_REPO_SLUG="Liplus-Project/liplus-language"
+LI_PLUS_REPO_VAL=""
+REPO_PATH=""
 if [ -f "$CONFIG_FILE" ]; then
   LI_PLUS_REPO_VAL=$(sed -n 's/^[[:space:]]*LI_PLUS_REPO[[:space:]]*=[[:space:]]*\(.*\)$/\1/p' "$CONFIG_FILE" | head -n 1 | tr -d '\r' | sed 's/[[:space:]]*$//')
-  REPO_PATH=""
   case "$LI_PLUS_REPO_VAL" in
     [Hh][Tt][Tt][Pp][Ss]://[Gg][Ii][Tt][Hh][Uu][Bb].[Cc][Oo][Mm]/*) REPO_PATH="${LI_PLUS_REPO_VAL#*://*/}" ;;
     [Gg][Ii][Tt]@[Gg][Ii][Tt][Hh][Uu][Bb].[Cc][Oo][Mm]:*) REPO_PATH="${LI_PLUS_REPO_VAL#*:}" ;;
@@ -180,6 +186,14 @@ if [ -f "$CONFIG_FILE" ]; then
     */*) LI_PLUS_REPO_SLUG="$REPO_PATH" ;;
   esac
 fi
+LI_PLUS_REPO_URLS=("https://github.com/$LI_PLUS_REPO_SLUG")
+case "$LI_PLUS_REPO_VAL" in
+  ""|[Hh][Tt][Tt][Pp][Ss]://[Gg][Ii][Tt][Hh][Uu][Bb].[Cc][Oo][Mm]/*) ;;
+  [Gg][Ii][Tt]@[Gg][Ii][Tt][Hh][Uu][Bb].[Cc][Oo][Mm]:*)
+    [ "$REPO_PATH" != "$LI_PLUS_REPO_SLUG" ] || LI_PLUS_REPO_URLS=("$LI_PLUS_REPO_VAL" "${LI_PLUS_REPO_URLS[@]}") ;;
+  "~/"*) LI_PLUS_REPO_URLS=("$HOME/${LI_PLUS_REPO_VAL#*/}") ;;
+  *) LI_PLUS_REPO_URLS=("$LI_PLUS_REPO_VAL") ;;
+esac
 LI_PLUS_REPO_OWNER="${LI_PLUS_REPO_SLUG%%/*}"
 LI_PLUS_REPO_NAME="${LI_PLUS_REPO_SLUG#*/}"
 # Clone directory (#2250): Li+update.md Phase 3.2 clone mode names the clone
@@ -776,11 +790,43 @@ if [ -f "$ADAPTER_FILE" ]; then
   ADAPTER_TAG=$(sed -n 's/^# --- Li+ BEGIN (\([^)]*\)) ---.*/\1/p' "$ADAPTER_FILE" | head -n 1)
 fi
 
-# Guard: no clone and no sentinel yet (pre-bootstrap) -> exit silently
-# AFTER emitting the gh install failure/guidance marker if applicable.
+# --- language contract values ---
+# Issue #1575: the Workspace_Language_Contract is always in context (adapter
+# CLAUDE.md), but resolving its VALUES was written as a procedure ("read
+# Li+config.md"), and Li+config.md is not auto-loaded into any agent context.
+# The contract text was therefore present while its values were not, and the
+# emission fell back to the model default (observed: English self-review bodies
+# on PR #1531 / #1533 in a base=ja workspace).
+# Emitted on every path that reaches a status marker, the pre-bootstrap guard
+# included, with an unresolved value rendered as "unset", so the block's absence
+# never has to be distinguished from an unresolved value.
+BASE_LANG=""
+PROJ_LANG=""
+if [ -f "$CONFIG_FILE" ]; then
+  BASE_LANG=$(sed -n 's/^[[:space:]]*LI_PLUS_BASE_LANGUAGE[[:space:]]*=[[:space:]]*\(.*\)$/\1/p' "$CONFIG_FILE" | head -n 1 | tr -d '\r' | sed 's/[[:space:]]*$//')
+  PROJ_LANG=$(sed -n 's/^[[:space:]]*LI_PLUS_PROJECT_LANGUAGE[[:space:]]*=[[:space:]]*\(.*\)$/\1/p' "$CONFIG_FILE" | head -n 1 | tr -d '\r' | sed 's/[[:space:]]*$//')
+fi
+emit_language_contract() {
+  printf '━━━ Li+ language contract ━━━\n'
+  printf 'LI_PLUS_BASE_LANGUAGE=%s\n' "${BASE_LANG:-unset}"
+  printf 'LI_PLUS_PROJECT_LANGUAGE=%s\n' "${PROJ_LANG:-unset}"
+  printf 'Resolved from Li+config.md at session start. Definitions, scope and precedence: Workspace_Language_Contract (adapter CLAUDE.md).\n'
+  printf '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n'
+}
+
+# Guard: no clone and no sentinel yet (pre-bootstrap) -> emit the update status,
+# the language contract and the gh install failure/guidance marker if applicable,
+# then exit (#2447). The two codex ports emit the same status and language lines.
 # api mode holds no clone by design, so a missing clone is not "unresolved" there.
 # With a sentinel tag, a missing clone is a SOURCE_FAILURE below (#2444).
 if [ -z "$ADAPTER_TAG" ] && [ "$LI_PLUS_MODE_VAL" != "api" ] && [ ! -d "$LIPLUS_DIR" ]; then
+  printf '━━━ Li+ update status ━━━\n'
+  printf 'LI_PLUS_UPDATE_STATUS=needed reason=liplus-source-unresolved\n'
+  printf '%s clone not found under workspace root. Run the Li+config / Li+update walkthrough.\n' "$LI_PLUS_REPO_NAME"
+  # Emission time line: see the update status marker below (#2189).
+  printf 'Emitted at %s (UTC).\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)"
+  printf '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n'
+  emit_language_contract
   if [ "${GH_INSTALL_STATUS#failed}" != "$GH_INSTALL_STATUS" ] || [ "${GH_INSTALL_STATUS#missing}" != "$GH_INSTALL_STATUS" ]; then
     printf '━━━ gh install ━━━\n%s\n%s\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n' \
       "Prerequisite install failed or gh missing. Master intervention required." \
@@ -969,6 +1015,22 @@ if [ -f "$CONFIG_FILE" ]; then
 fi
 [ -n "$LI_PLUS_CHANNEL_VAL" ] || LI_PLUS_CHANNEL_VAL="release"
 
+# Tags of one LI_PLUS_REPO_URLS entry, newest version first; empty on any failure.
+# Asked by URL, never through a remote name: git may answer from a repository
+# enclosing the clone directory (#2447). The directory only supplies the clone's
+# own git settings (credentials, ssh command).
+# Nothing here may wait for input: terminal prompts and credential dialogs are
+# off, and ssh gets a failing askpass. An ssh older than 8.4 ignores
+# SSH_ASKPASS_REQUIRE, so BatchMode is added where no ssh command is configured.
+remote_tag_refs() (
+  dir="$PROJECT_ROOT"
+  if [ "$LI_PLUS_MODE_VAL" != "api" ] && [ -d "$LIPLUS_DIR" ]; then dir="$LIPLUS_DIR"; fi
+  export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never GIT_ASKPASS=false SSH_ASKPASS=false SSH_ASKPASS_REQUIRE=force
+  [ -n "${GIT_SSH_COMMAND:-}${GIT_SSH:-}$(git -C "$dir" config --get core.sshCommand 2>/dev/null)" ] \
+    || export GIT_SSH_COMMAND="ssh -o BatchMode=yes"
+  git -C "$dir" ls-remote --tags --sort=-v:refname -- "$1" 2>/dev/null
+)
+
 # Resolve target tag by channel (best-effort; failure forces "needed").
 TARGET_TAG=""
 case "$LI_PLUS_CHANNEL_VAL" in
@@ -988,13 +1050,10 @@ case "$LI_PLUS_CHANNEL_VAL" in
     # (confirm-impossible -> safe side; the normal Li+update version check runs).
     # Spec: Li+update.md Phase 3.1 (version check mandatory per startup; stale local
     # clone silent continuation prohibited). See issue #1454.
-    # api mode has no clone to ask, so it asks the repository URL directly;
-    # the version sort reads ref names only and needs no local repository.
-    if [ "$LI_PLUS_MODE_VAL" = "api" ]; then
-      TAG_REFS=$(git ls-remote --tags --sort=-v:refname "https://github.com/$LI_PLUS_REPO_SLUG" 2>/dev/null)
-    else
-      TAG_REFS=$(git -C "$LIPLUS_DIR" ls-remote --tags --sort=-v:refname origin 2>/dev/null)
-    fi
+    for TAG_URL in "${LI_PLUS_REPO_URLS[@]}"; do
+      TAG_REFS=$(remote_tag_refs "$TAG_URL")
+      [ -z "$TAG_REFS" ] || break
+    done
     TARGET_TAG=$(printf '%s\n' "$TAG_REFS" \
       | awk -F'refs/tags/' 'NF==2 {print $2}' | sed 's/\^{}$//' | head -n 1)
     ;;
@@ -1018,13 +1077,7 @@ if [ -n "$LEGACY_HIT" ]; then
   UPDATE_REASONS+=("legacy-schema-keys-present")
 fi
 
-# --- axis 3: language contract resolved ---
-BASE_LANG=""
-PROJ_LANG=""
-if [ -f "$CONFIG_FILE" ]; then
-  BASE_LANG=$(sed -n 's/^[[:space:]]*LI_PLUS_BASE_LANGUAGE[[:space:]]*=[[:space:]]*\(.*\)$/\1/p' "$CONFIG_FILE" | head -n 1 | tr -d '\r' | sed 's/[[:space:]]*$//')
-  PROJ_LANG=$(sed -n 's/^[[:space:]]*LI_PLUS_PROJECT_LANGUAGE[[:space:]]*=[[:space:]]*\(.*\)$/\1/p' "$CONFIG_FILE" | head -n 1 | tr -d '\r' | sed 's/[[:space:]]*$//')
-fi
+# --- axis 3: language contract resolved (values read above the pre-bootstrap guard) ---
 if [ -z "$BASE_LANG" ] || [ -z "$PROJ_LANG" ]; then
   UPDATE_REASONS+=("language-contract-unresolved(base=${BASE_LANG:-unset},project=${PROJ_LANG:-unset})")
 fi
@@ -1094,26 +1147,7 @@ case "$LI_PLUS_CHANNEL_VAL" in
     ;;
 esac
 
-# --- emit language contract values ---
-# Issue #1575: the Workspace_Language_Contract is always in context (adapter
-# CLAUDE.md), but resolving its VALUES was written as a procedure ("read
-# Li+config.md"), and Li+config.md is not auto-loaded into any agent context.
-# The contract text was therefore present while its values were not, and the
-# emission fell back to the model default (observed: English self-review bodies
-# on PR #1531 / #1533 in a base=ja workspace).
-# Axis 3 above already extracted both values from the live config this session;
-# emitting them removes the read step without baking anything into a generated
-# file. Emitted on every path that reaches here, with an unresolved value
-# rendered as "unset", so inside a bootstrapped session the block's absence
-# never has to be distinguished from an unresolved value. The pre-bootstrap
-# guard exits well before this point and emits no Li+ marker at all; the
-# adapter Workspace_Language_Contract routes that state to the same ask-human
-# branch as "unset".
-printf '━━━ Li+ language contract ━━━\n'
-printf 'LI_PLUS_BASE_LANGUAGE=%s\n' "${BASE_LANG:-unset}"
-printf 'LI_PLUS_PROJECT_LANGUAGE=%s\n' "${PROJ_LANG:-unset}"
-printf 'Resolved from Li+config.md at session start. Definitions, scope and precedence: Workspace_Language_Contract (adapter CLAUDE.md).\n'
-printf '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n'
+emit_language_contract
 
 # Emit gh install status marker after update status (only when install was attempted).
 if [ -n "$GH_INSTALL_STATUS" ]; then

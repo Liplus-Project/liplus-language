@@ -154,11 +154,12 @@ fi
 # --- target repository (#2237) ---
 # Every GitHub call below asks the repository LI_PLUS_REPO names, so a seat on a
 # fork compares against its own tags. Mirrors the claude port, which holds the
-# accepted URL forms and the upstream fallback.
+# accepted URL forms, the upstream fallback and LI_PLUS_REPO_URLS.
 LI_PLUS_REPO_SLUG="Liplus-Project/liplus-language"
+LI_PLUS_REPO_VAL=""
+REPO_PATH=""
 if [ -f "$CONFIG_FILE" ]; then
   LI_PLUS_REPO_VAL=$(sed -n 's/^[[:space:]]*LI_PLUS_REPO[[:space:]]*=[[:space:]]*\(.*\)$/\1/p' "$CONFIG_FILE" | head -n 1 | tr -d '\r' | sed 's/[[:space:]]*$//')
-  REPO_PATH=""
   case "$LI_PLUS_REPO_VAL" in
     [Hh][Tt][Tt][Pp][Ss]://[Gg][Ii][Tt][Hh][Uu][Bb].[Cc][Oo][Mm]/*) REPO_PATH="${LI_PLUS_REPO_VAL#*://*/}" ;;
     [Gg][Ii][Tt]@[Gg][Ii][Tt][Hh][Uu][Bb].[Cc][Oo][Mm]:*) REPO_PATH="${LI_PLUS_REPO_VAL#*:}" ;;
@@ -170,6 +171,14 @@ if [ -f "$CONFIG_FILE" ]; then
     */*) LI_PLUS_REPO_SLUG="$REPO_PATH" ;;
   esac
 fi
+LI_PLUS_REPO_URLS=("https://github.com/$LI_PLUS_REPO_SLUG")
+case "$LI_PLUS_REPO_VAL" in
+  ""|[Hh][Tt][Tt][Pp][Ss]://[Gg][Ii][Tt][Hh][Uu][Bb].[Cc][Oo][Mm]/*) ;;
+  [Gg][Ii][Tt]@[Gg][Ii][Tt][Hh][Uu][Bb].[Cc][Oo][Mm]:*)
+    [ "$REPO_PATH" != "$LI_PLUS_REPO_SLUG" ] || LI_PLUS_REPO_URLS=("$LI_PLUS_REPO_VAL" "${LI_PLUS_REPO_URLS[@]}") ;;
+  "~/"*) LI_PLUS_REPO_URLS=("$HOME/${LI_PLUS_REPO_VAL#*/}") ;;
+  *) LI_PLUS_REPO_URLS=("$LI_PLUS_REPO_VAL") ;;
+esac
 LI_PLUS_REPO_OWNER="${LI_PLUS_REPO_SLUG%%/*}"
 LI_PLUS_REPO_NAME="${LI_PLUS_REPO_SLUG#*/}"
 # Clone directory (#2250), mirrors the claude port.
@@ -618,6 +627,30 @@ fi
 ADAPTER_TAG=""
 [ -f "$ADAPTER_FILE" ] && ADAPTER_TAG=$(sed -n 's/^# --- Li+ BEGIN (\([^)]*\)) ---.*/\1/p' "$ADAPTER_FILE" | head -n 1)
 
+# ===================================================================
+# Language contract values (every matcher)
+# ===================================================================
+# Issue #1575. The contract text is always in context (adapter AGENTS.md) but
+# Li+config.md is not, so the values are emitted here, with an unresolved value
+# rendered as "unset". Emitted on every matcher and on the pre-bootstrap guard
+# below (#2447); the installed-rules guard is the one exit that carries no
+# language block, and the adapter Workspace_Language_Contract routes that state
+# to the same ask-human branch as "unset". The startup-only axis 3 check reuses
+# the values.
+BASE_LANG=""; PROJ_LANG=""
+if [ -f "$CONFIG_FILE" ]; then
+  BASE_LANG=$(sed -n 's/^[[:space:]]*LI_PLUS_BASE_LANGUAGE[[:space:]]*=[[:space:]]*\(.*\)$/\1/p' "$CONFIG_FILE" | head -n 1 | tr -d '\r' | sed 's/[[:space:]]*$//')
+  PROJ_LANG=$(sed -n 's/^[[:space:]]*LI_PLUS_PROJECT_LANGUAGE[[:space:]]*=[[:space:]]*\(.*\)$/\1/p' "$CONFIG_FILE" | head -n 1 | tr -d '\r' | sed 's/[[:space:]]*$//')
+fi
+emit_language_contract() {
+  emit "━━━ Li+ language contract ━━━"
+  emit "LI_PLUS_BASE_LANGUAGE=${BASE_LANG:-unset}"
+  emit "LI_PLUS_PROJECT_LANGUAGE=${PROJ_LANG:-unset}"
+  emit "Resolved from Li+config.md at session start. Definitions, scope and precedence: Workspace_Language_Contract (adapter AGENTS.md)."
+  emit "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  emit ""
+}
+
 # --- guard: no clone and no sentinel yet (pre-bootstrap) ---
 # api mode holds no clone by design, so a missing clone is not "unresolved" there.
 # With a sentinel tag, a missing clone is a SOURCE_FAILURE below (#2444).
@@ -626,6 +659,8 @@ if [ -z "$ADAPTER_TAG" ] && [ "$LI_PLUS_MODE_VAL" != "api" ] && [ ! -d "$LIPLUS_
   emit "LI_PLUS_UPDATE_STATUS=needed reason=liplus-source-unresolved"
   emit "${LI_PLUS_REPO_NAME} clone not found under workspace root. Run the Li+config / Li+update walkthrough."
   emit "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  emit ""
+  emit_language_contract
   flush_json
   exit 0
 fi
@@ -755,18 +790,16 @@ if [ -d "$RULES_ROOT" ]; then
   fi
 fi
 
-# ===================================================================
-# Language contract values (every matcher)
-# ===================================================================
-# Issue #1575. Extracted here rather than inside the startup-only block below
-# because the values must be in context on every session entry point, the same
-# way the always-on rules above are re-injected on every matcher. The
-# startup-only axis 3 check reuses what this block resolved.
-BASE_LANG=""; PROJ_LANG=""
-if [ -f "$CONFIG_FILE" ]; then
-  BASE_LANG=$(sed -n 's/^[[:space:]]*LI_PLUS_BASE_LANGUAGE[[:space:]]*=[[:space:]]*\(.*\)$/\1/p' "$CONFIG_FILE" | head -n 1 | tr -d '\r' | sed 's/[[:space:]]*$//')
-  PROJ_LANG=$(sed -n 's/^[[:space:]]*LI_PLUS_PROJECT_LANGUAGE[[:space:]]*=[[:space:]]*\(.*\)$/\1/p' "$CONFIG_FILE" | head -n 1 | tr -d '\r' | sed 's/[[:space:]]*$//')
-fi
+# Tags of one LI_PLUS_REPO_URLS entry; mirrors the claude port, which holds the
+# rationale.
+remote_tag_refs() (
+  dir="$PROJECT_ROOT"
+  if [ "$LI_PLUS_MODE_VAL" != "api" ] && [ -d "$LIPLUS_DIR" ]; then dir="$LIPLUS_DIR"; fi
+  export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never GIT_ASKPASS=false SSH_ASKPASS=false SSH_ASKPASS_REQUIRE=force
+  [ -n "${GIT_SSH_COMMAND:-}${GIT_SSH:-}$(git -C "$dir" config --get core.sshCommand 2>/dev/null)" ] \
+    || export GIT_SSH_COMMAND="ssh -o BatchMode=yes"
+  git -C "$dir" ls-remote --tags --sort=-v:refname -- "$1" 2>/dev/null
+)
 
 # ===================================================================
 # Update sentinel-skip verification (startup only)
@@ -789,12 +822,11 @@ if [ "$MATCHER" = "startup" ]; then
     latest)  TARGET_TAG=$(gh release view --repo "$LI_PLUS_REPO_SLUG" --json tagName --jq '.tagName' 2>/dev/null) ;;
     release) TARGET_TAG=$(gh release list --repo "$LI_PLUS_REPO_SLUG" --limit 1 --json tagName --jq '.[0].tagName' 2>/dev/null) ;;
     tag)
-      # api mode has no clone to ask, so it asks the repository URL directly.
-      if [ "$LI_PLUS_MODE_VAL" = "api" ]; then
-        TAG_REFS=$(git ls-remote --tags --sort=-v:refname "https://github.com/$LI_PLUS_REPO_SLUG" 2>/dev/null)
-      else
-        TAG_REFS=$(git -C "$LIPLUS_DIR" ls-remote --tags --sort=-v:refname origin 2>/dev/null)
-      fi
+      # No fallback to the clone's local tags (#1454).
+      for TAG_URL in "${LI_PLUS_REPO_URLS[@]}"; do
+        TAG_REFS=$(remote_tag_refs "$TAG_URL")
+        [ -z "$TAG_REFS" ] || break
+      done
       TARGET_TAG=$(printf '%s\n' "$TAG_REFS" \
         | awk -F'refs/tags/' 'NF==2 {print $2}' | sed 's/\^{}$//' | head -n 1) ;;
   esac
@@ -866,22 +898,7 @@ elif [ -n "$SOURCE_FAILURE" ]; then
 fi
 
 # --- emit language contract values (every matcher) ---
-# Issue #1575: the contract text is always in context (adapter AGENTS.md) but
-# its values were not, because resolving them was written as "read
-# Li+config.md" and that file is not auto-loaded. Emitting the values the hook
-# already holds removes the read step without baking anything into a generated
-# file. Emitted on every path that reaches here, with an unresolved value
-# rendered as "unset", so inside a bootstrapped session the block's absence
-# never has to be distinguished from an unresolved value. The unresolved-source
-# guard exits well before this point and emits no language marker at all; the
-# adapter Workspace_Language_Contract routes that state to the same ask-human
-# branch as "unset".
-emit "━━━ Li+ language contract ━━━"
-emit "LI_PLUS_BASE_LANGUAGE=${BASE_LANG:-unset}"
-emit "LI_PLUS_PROJECT_LANGUAGE=${PROJ_LANG:-unset}"
-emit "Resolved from Li+config.md at session start. Definitions, scope and precedence: Workspace_Language_Contract (adapter AGENTS.md)."
-emit "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-emit ""
+emit_language_contract
 
 # ===================================================================
 # Cold-start material gathering

@@ -17,7 +17,9 @@ What is pinned:
 - that source is the adapter tag's tree fetched as a GitHub tarball through
   `gh`, kept at `.liplus-extract/<tag>/`, and read from there on a later run
   without fetching again.
-- clone mode without a clone keeps its pre-#2031 exit, on every port.
+- clone mode without a clone and without a sentinel exits early on every port,
+  after the same update status and language contract lines (#2447); the claude
+  port keeps its gh guidance there.
 - a session whose rename loses the race to a peer's (the peer's `<tag>/` lands
   while this session is still fetching) keeps the peer's tree and leaves no
   partial directory behind, nested inside `<tag>/` or beside it. Issue #2033.
@@ -224,18 +226,41 @@ class ApiModeSessionStartTestCase(unittest.TestCase):
                 leftovers = [p.name for p in ws.extract_root.iterdir() if p.name != TAG]
                 self.assertEqual(leftovers, [], "no partial extraction may be left behind")
 
-    def test_clone_mode_without_clone_or_sentinel_keeps_its_exit(self) -> None:
+    def pre_bootstrap_workspace(self) -> ApiModeWorkspace:
+        ws = self.new_workspace("clone")
+        (ws.workspace / ".claude/CLAUDE.md").unlink()
+        (ws.workspace / "AGENTS.md").unlink()
+        return ws
+
+    def test_clone_mode_without_clone_or_sentinel_emits_status_and_language(self) -> None:
         for adapter in ADAPTERS:
-            with self.subTest(adapter=adapter):
-                ws = self.new_workspace("clone")
-                (ws.workspace / ".claude/CLAUDE.md").unlink()
-                (ws.workspace / "AGENTS.md").unlink()
-                output = ws.run(adapter)
-                if adapter == "claude_sh":
-                    self.assertEqual(output.strip(), "", "claude exits silently pre-bootstrap")
-                else:
-                    self.assertIn("reason=liplus-source-unresolved", output)
-                self.assertFalse(ws.extract_root.exists(), "clone mode fetched no tarball")
+            for matcher in ("startup", "resume"):
+                with self.subTest(adapter=adapter, matcher=matcher):
+                    ws = self.pre_bootstrap_workspace()
+                    sections = emitted_sections(ws.run(adapter, matcher=matcher))
+                    self.assertEqual([banner for banner, _body in sections],
+                                     ["Li+ update status", "Li+ language contract"])
+                    status = [line for line in sections[0][1].strip().splitlines()
+                              if not (adapter == "claude_sh" and line.startswith("Emitted at "))]
+                    self.assertEqual(status, [
+                        "LI_PLUS_UPDATE_STATUS=needed reason=liplus-source-unresolved",
+                        "liplus-language clone not found under workspace root. "
+                        "Run the Li+config / Li+update walkthrough.",
+                    ])
+                    self.assertEqual(sections[1][1].strip().splitlines()[:2],
+                                     ["LI_PLUS_BASE_LANGUAGE=ja", "LI_PLUS_PROJECT_LANGUAGE=ja"])
+                    self.assertFalse(ws.extract_root.exists(), "clone mode fetched no tarball")
+
+    def test_pre_bootstrap_exit_keeps_the_gh_guidance(self) -> None:
+        ws = self.pre_bootstrap_workspace()
+        # Darwin: the branch that names the missing gh without installing it.
+        no_gh = ws.write(ws.root, "no-gh.sh",
+                         'command() { if [ "$1" = -v ] && [ "$2" = gh ]; then return 1; fi; builtin command "$@"; }\n'
+                         "uname() { echo Darwin; }\n")
+        output = ws.run("claude_sh", extra_env={"BASH_ENV": posix_path(no_gh)})
+        self.assertEqual([banner for banner, _body in emitted_sections(output)],
+                         ["Li+ update status", "Li+ language contract", "gh install"])
+        self.assertIn("brew install gh", output)
 
 
 if __name__ == "__main__":

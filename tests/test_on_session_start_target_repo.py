@@ -277,6 +277,7 @@ class TargetRepoTestCase(unittest.TestCase):
             "https://github.com/alice": [f"https://github.com/{UPSTREAM}"],
             f"https://GitHub.com/{FORK}.git": [f"https://github.com/{FORK}"],
             f"git@github.com:{FORK}.git": [f"git@github.com:{FORK}.git", f"https://github.com/{FORK}"],
+            f"ssh://git@github.com/{FORK}.git": [f"ssh://git@github.com/{FORK}.git"],
             "https://gitlab.com/alice/liplus-fork": ["https://gitlab.com/alice/liplus-fork"],
             "git@git.example:alice/liplus-fork.git": ["git@git.example:alice/liplus-fork.git"],
         }
@@ -301,6 +302,10 @@ class TargetRepoTestCase(unittest.TestCase):
                 ws.configure("LI_PLUS_REPO=git@git.example:alice/liplus-fork.git", channel="tag")
                 for configured, passed in (("ssh -i deploy-key", "ssh -i deploy-key -o BatchMode=yes"),
                                            ("bin/ssh", "bin/ssh -o BatchMode=yes"),
+                                           ('"D:/a b/ssh.exe" -i key', '"D:/a b/ssh.exe" -i key -o BatchMode=yes'),
+                                           ("'a b/ssh' -i key", "'a b/ssh' -i key -o BatchMode=yes"),
+                                           ("'D:\\a b\\ssh.exe'", "'D:\\a b\\ssh.exe' -o BatchMode=yes"),
+                                           ('"a b/plink" -i ssh', '"a b/plink" -i ssh'),
                                            ("plink -i ssh deploy-key", "plink -i ssh deploy-key")):
                     ws.run(adapter, extra_env={"GIT_SSH_COMMAND": configured})
                     self.assertEqual(ws.ls_remote_calls()[-1][1]["GIT_SSH_COMMAND"], passed)

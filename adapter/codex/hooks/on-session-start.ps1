@@ -861,7 +861,7 @@ function Get-RemoteTagRefs([string]$url) {
   $savedSshCommand = $env:GIT_SSH_COMMAND
   $sshCommand = if ($savedSshCommand) { $savedSshCommand } else { [string](& git -C $dir config --get core.sshCommand 2>$null) }
   if (-not $sshCommand -and -not $env:GIT_SSH) { $sshCommand = 'ssh' }
-  if ($sshCommand -cmatch '^([^ ]*/)?ssh(\.exe)?( |$)') { $env:GIT_SSH_COMMAND = "$sshCommand -o BatchMode=yes" }
+  if ($sshCommand -cmatch '^("([^"]*[/\\])?ssh(\.exe)?"|''([^'']*[/\\])?ssh(\.exe)?''|([^ "'']*[/\\])?ssh(\.exe)?)( |$)') { $env:GIT_SSH_COMMAND = "$sshCommand -o BatchMode=yes" }
   & git -C $dir ls-remote --tags --sort=-v:refname -- $url 2>$null
   $env:GIT_SSH_COMMAND = $savedSshCommand
 }

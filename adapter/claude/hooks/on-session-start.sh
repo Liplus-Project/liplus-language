@@ -166,10 +166,10 @@ fi
 # leave exactly `<owner>/<repo>` resolves to the upstream repository.
 # LI_PLUS_REPO_URLS = where the `tag` channel asks for tags, first answer wins:
 # the LI_PLUS_REPO value itself, other hosts and local paths included; a relative
-# path is taken from the workspace root. An HTTPS github.com value, an unset one,
-# and a github.com value that does not resolve give the URL of LI_PLUS_REPO_SLUG;
-# a resolved git+ssh github.com value is followed by its HTTPS form, for a host
-# without an ssh key.
+# path is taken from the workspace root. An unset value and a
+# `https://github.com/` one, resolved or not, give the URL of LI_PLUS_REPO_SLUG.
+# So does an unresolved `git@github.com:` value; a resolved one is followed by its
+# HTTPS form, for a host without an ssh key.
 # Mirrored in both codex ports.
 LI_PLUS_REPO_SLUG="Liplus-Project/liplus-language"
 LI_PLUS_REPO_VAL=""
@@ -1024,16 +1024,22 @@ fi
 # Keep the call from waiting for input: terminal prompts and credential dialogs
 # are off, and ssh gets a failing askpass. OpenSSH reads SSH_ASKPASS_REQUIRE from
 # 8.4 on (readpass.c: in tag V_8_4_P1, not in V_8_3_P1), so an ssh command,
-# configured or default, also gets BatchMode. Another configured program (GIT_SSH,
-# plink) may not take that option and runs as configured.
+# configured or default, also gets BatchMode. GIT_SSH and a command naming
+# another program run as configured: git itself passes OpenSSH options only to
+# the variant it takes for OpenSSH (git-config(1), ssh.variant).
 remote_tag_refs() (
   dir="$PROJECT_ROOT"
   if [ "$LI_PLUS_MODE_VAL" != "api" ] && [ -d "$LIPLUS_DIR" ]; then dir="$LIPLUS_DIR"; fi
   export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never GIT_ASKPASS=false SSH_ASKPASS=false SSH_ASKPASS_REQUIRE=force
   ssh_command="${GIT_SSH_COMMAND:-$(git -C "$dir" config --get core.sshCommand 2>/dev/null)}"
   [ -n "$ssh_command${GIT_SSH:-}" ] || ssh_command="ssh"
-  case "${ssh_command%% *}" in
-    ssh|ssh.exe|*/ssh|*/ssh.exe) export GIT_SSH_COMMAND="$ssh_command -o BatchMode=yes" ;;
+  case "$ssh_command" in
+    \"*) ssh_program="${ssh_command#?}"; ssh_program="${ssh_program%%\"*}" ;;
+    \'*) ssh_program="${ssh_command#?}"; ssh_program="${ssh_program%%\'*}" ;;
+    *) ssh_program="${ssh_command%% *}" ;;
+  esac
+  case "${ssh_program##*[/\\]}" in
+    ssh|ssh.exe) export GIT_SSH_COMMAND="$ssh_command -o BatchMode=yes" ;;
   esac
   git -C "$dir" ls-remote --tags --sort=-v:refname -- "$1" 2>/dev/null
 )

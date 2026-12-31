@@ -799,8 +799,13 @@ remote_tag_refs() (
   export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never GIT_ASKPASS=false SSH_ASKPASS=false SSH_ASKPASS_REQUIRE=force
   ssh_command="${GIT_SSH_COMMAND:-$(git -C "$dir" config --get core.sshCommand 2>/dev/null)}"
   [ -n "$ssh_command${GIT_SSH:-}" ] || ssh_command="ssh"
-  case "${ssh_command%% *}" in
-    ssh|ssh.exe|*/ssh|*/ssh.exe) export GIT_SSH_COMMAND="$ssh_command -o BatchMode=yes" ;;
+  case "$ssh_command" in
+    \"*) ssh_program="${ssh_command#?}"; ssh_program="${ssh_program%%\"*}" ;;
+    \'*) ssh_program="${ssh_command#?}"; ssh_program="${ssh_program%%\'*}" ;;
+    *) ssh_program="${ssh_command%% *}" ;;
+  esac
+  case "${ssh_program##*[/\\]}" in
+    ssh|ssh.exe) export GIT_SSH_COMMAND="$ssh_command -o BatchMode=yes" ;;
   esac
   git -C "$dir" ls-remote --tags --sort=-v:refname -- "$1" 2>/dev/null
 )

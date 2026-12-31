@@ -145,22 +145,15 @@ class LanguageContractEmissionTestCase(unittest.TestCase):
                 values = language_values(self.run_hook(adapter))
                 self.assertEqual(values, {BASE_KEY: UNSET, PROJ_KEY: "en"})
 
-    def test_pre_bootstrap_session_emits_no_block(self) -> None:
-        """Before the clone is resolved the hooks exit ahead of the emission.
-
-        Pinned because the adapter contract text carries a branch for exactly
-        this state (banner absent -> ask human, same as `unset`); if a later
-        change started emitting here, that branch would become unreachable
-        prose while the values it promises are still not resolvable.
-        """
-        self.write_config("ja", "en")
+    def test_pre_bootstrap_session_carries_the_values(self) -> None:
+        """No clone and no sentinel: the hooks exit early, after the block (#2447)."""
         for adapter in ADAPTERS:
             with self.subTest(adapter=adapter):
                 workspace = Workspace()
                 self.addCleanup(workspace.cleanup)
                 workspace.write(workspace.workspace, "Li+config.md", config_text("ja", "en"))
                 workspace.liplus.rmdir()  # unresolved Li+ source
-                self.assertEqual(language_values(workspace.run(adapter)), {})
+                self.assertEqual(language_values(workspace.run(adapter)), {BASE_KEY: "ja", PROJ_KEY: "en"})
 
     def test_every_session_entry_point_carries_the_values(self) -> None:
         """resume / clear / compact need the values as much as startup does.

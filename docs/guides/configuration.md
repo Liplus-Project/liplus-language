@@ -39,7 +39,7 @@ Li+ 本体リポジトリを URL 形式で指定します。デフォルト値�
 
 Li+ファイル（`rules/**/*.md`、`skills/**/SKILL.md`、Li+update.md 等）の取得先として使用されます。フォークや組織内プライベートコピーを使う場合はここを変更します。受容する host 形式は `USER_REPOn` と同じです。
 
-セッション開始 hook も、更新要否の判定（対象タグ）、api モードの tarball 取得、cold-start 素材（リリース・issue）の問い合わせ先をこの値から解決します。解決できるのは github.com の HTTPS / git+ssh 形式で、未設定や解決できない値、github.com 以外の host、local path では `Liplus-Project/liplus-language` に問い合わせます（要求は [Adapter 要求](requirements-adapter) の R-10、#2237）。
+セッション開始 hook も、更新要否の判定（対象タグ）、api モードの tarball 取得、cold-start 素材（リリース・issue）の問い合わせ先をこの値から解決します。解決できるのは github.com の HTTPS / git+ssh 形式で、未設定や解決できない値、github.com 以外の host、local path では `Liplus-Project/liplus-language` に問い合わせます。例外は `LI_PLUS_CHANNEL=tag` の対象タグで、github.com 以外の host や local path でも、この値が指すリポジトリに直接問い合わせます。`git@github.com` の値で答えが無ければ、同じリポジトリの HTTPS の URL にも問い合わせます（要求は [Adapter 要求](requirements-adapter) の R-10、#2237）。
 
 ### LI_PLUS_MODE
 
@@ -58,7 +58,7 @@ Li+リポジトリからLi+ファイルを取得する方法を指定します�
 |----|------|
 | `latest` | Latestリリースのタグを使用（安定版のみ） |
 | `release` | Pre-release含む最新リリースのタグを使用 |
-| `tag` | GitHub Release 未作成の tag も含む、tag 名のバージョン順で最新の git tag を使用（`git ls-remote --tags --sort=-v:refname` で解決。api / clone どちらのモードでも使える） |
+| `tag` | GitHub Release 未作成の tag も含む、tag 名のバージョン順で最新の git tag を使用（`git ls-remote --tags --sort=-v:refname` を `LI_PLUS_REPO` の値に対して実行して解決。api / clone どちらのモードでも使える） |
 
 包含関係: `tag` ⊇ `release` ⊇ `latest`。
 

@@ -15,7 +15,13 @@ What is pinned:
   repository the `release` channel lookup and the cold-start releases / issue
   search / dependency query name (`Li+update.md` Phase 2.5 canonical comparison
   form). The `latest` channel lookup is observed with the bare HTTPS form, and
-  the api-mode tarball and `tag` channel `ls-remote` with the git+ssh form.
+  the api-mode tarball with the git+ssh form.
+- the `tag` channel lookup, for the values listed in its tests and in both modes,
+  asks the URLs `docs/requirements/adapter.md` R-10 names. With real local
+  repositories in clone mode, the tag of the clone's `origin` does not reach the
+  output, and an absent configured repository gives `target=unknown` (#2447).
+- the environment that lookup hands to git, with and without a configured ssh
+  command. Whether a prompt appears is not observed.
 - an unset key, a commented-out key, another host, a local path and a URL that
   does not reduce to `<owner>/<repo>` all leave the hooks on the upstream
   repository.
@@ -24,9 +30,10 @@ What is pinned:
   a blocker there is named `#<n>`, and an upstream blocker from that fork seat
   keeps its `owner/repo`.
 
-`gh` and, for the api-mode `tag` channel, `git` are stubs that record their
-argument vectors, so the run stays offline and the assertions read which
-repository each call named, not what it returned.
+`gh` and, where a test asks for it, `git` are stubs that record their argument
+vectors, so the run stays offline and the assertions read which repository each
+call named, not what it returned. The remaining `tag` channel tests ask local
+bare repositories through the real git.
 """
 
 from __future__ import annotations
@@ -35,6 +42,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -56,7 +64,16 @@ from test_on_session_start_observation_surface import (
 UPSTREAM = "Liplus-Project/liplus-language"
 FORK = "alice/liplus-fork"
 TAG = "build-2099-01-01.1"
+OTHER_TAG = "build-2099-12-31.9"
 REAL_GIT = shutil.which("git")
+PROMPT_ENV = {
+    "GIT_TERMINAL_PROMPT": "0",
+    "GCM_INTERACTIVE": "never",
+    "GIT_ASKPASS": "false",
+    "SSH_ASKPASS": "false",
+    "SSH_ASKPASS_REQUIRE": "force",
+    "GIT_SSH_COMMAND": "ssh -o BatchMode=yes",
+}
 
 FORK_URLS = (
     "https://github.com/alice/liplus-fork",
@@ -98,19 +115,21 @@ class TargetRepoWorkspace(Workspace):
             self._write_recording_stub(
                 "git",
                 self.git_log,
-                "if argv[:1] != ['ls-remote']:\n"
+                "if 'ls-remote' not in argv:\n"
                 f"    sys.exit(subprocess.run([{REAL_GIT!r}] + argv).returncode)\n",
             )
 
     def _write_recording_stub(self, name: str, log: Path, tail: str) -> None:
         stub_py = self.stub_bin / f"{name}_stub.py"
         stub_py.write_text(
-            "import json, subprocess, sys\n"
+            "import json, os, subprocess, sys\n"
             "from pathlib import Path\n"
             "argv = sys.argv[1:]\n"
             f"response = Path({str(self.response)!r})\n"
             f"with open({str(log)!r}, 'a', encoding='utf-8') as handle:\n"
             "    handle.write(json.dumps(argv) + '\\n')\n"
+            f"with open({str(log) + '.env'!r}, 'a', encoding='utf-8') as handle:\n"
+            f"    handle.write(json.dumps({{k: os.environ.get(k) for k in {PROMPT_ENV!r}}}) + '\\n')\n"
             + tail,
             encoding="utf-8",
         )
@@ -161,6 +180,11 @@ class TargetRepoWorkspace(Workspace):
 
     def git_calls(self) -> list[list[str]]:
         return self._read(self.git_log)
+
+    def ls_remote_calls(self) -> list[tuple[list[str], dict[str, str]]]:
+        """Argument vector and prompt-related environment of each `ls-remote`."""
+        environments = self._read(self.root / f"{self.git_log.name}.env")
+        return [(argv, env) for argv, env in zip(self.git_calls(), environments) if "ls-remote" in argv]
 
 
 def repos_named(calls: list[list[str]]) -> dict[str, set[str]]:
@@ -243,10 +267,93 @@ class TargetRepoTestCase(unittest.TestCase):
                 ws.configure(f"LI_PLUS_REPO=git@github.com:{FORK}.git", channel="tag", mode="api")
                 ws.run(adapter)
                 self.assert_every_call_names(ws, FORK, ("tarball",))
-                ls_remote = [argv for argv in ws.git_calls() if argv[:1] == ["ls-remote"]]
-                self.assertTrue(ls_remote, "the tag channel asks the remote")
-                for argv in ls_remote:
-                    self.assertEqual(argv[-1], f"https://github.com/{FORK}", argv)
+                self.assertEqual([argv[-1] for argv, _env in ws.ls_remote_calls()],
+                                 [f"git@github.com:{FORK}.git", f"https://github.com/{FORK}"])
+
+    def test_tag_channel_asks_the_configured_value_without_prompts(self) -> None:
+        # Value -> what `ls-remote` is asked, in order, while nothing answers.
+        cases = {
+            None: [f"https://github.com/{UPSTREAM}"],
+            "https://github.com/alice": [f"https://github.com/{UPSTREAM}"],
+            f"https://GitHub.com/{FORK}.git": [f"https://github.com/{FORK}"],
+            f"git@github.com:{FORK}.git": [f"git@github.com:{FORK}.git", f"https://github.com/{FORK}"],
+            f"ssh://git@github.com/{FORK}.git": [f"ssh://git@github.com/{FORK}.git"],
+            "https://gitlab.com/alice/liplus-fork": ["https://gitlab.com/alice/liplus-fork"],
+            "git@git.example:alice/liplus-fork.git": ["git@git.example:alice/liplus-fork.git"],
+        }
+        for adapter in ADAPTERS:
+            for mode in ("clone", "api"):
+                for value, asked in cases.items():
+                    with self.subTest(adapter=adapter, mode=mode, value=value):
+                        ws = self.new_workspace(stub_git=True)
+                        ws.configure(None if value is None else f"LI_PLUS_REPO={value}", channel="tag", mode=mode)
+                        output = ws.run(adapter, extra_env={
+                            name: "" for name in (*PROMPT_ENV, "GIT_SSH")} | {"GIT_CONFIG_GLOBAL": os.devnull})
+                        self.assertIn("target=unknown", output)
+                        calls = ws.ls_remote_calls()
+                        self.assertEqual([argv[-1] for argv, _env in calls], asked)
+                        for _argv, env in calls:
+                            self.assertEqual(env, PROMPT_ENV)
+
+    def test_tag_channel_keeps_a_configured_ssh_command(self) -> None:
+        for adapter in ADAPTERS:
+            with self.subTest(adapter=adapter):
+                ws = self.new_workspace(stub_git=True)
+                ws.configure("LI_PLUS_REPO=git@git.example:alice/liplus-fork.git", channel="tag")
+                for configured, passed in (("ssh -i deploy-key", "ssh -i deploy-key -o BatchMode=yes"),
+                                           ("bin/ssh", "bin/ssh -o BatchMode=yes"),
+                                           ('"D:/a b/ssh.exe" -i key', '"D:/a b/ssh.exe" -i key -o BatchMode=yes'),
+                                           ("'a b/ssh' -i key", "'a b/ssh' -i key -o BatchMode=yes"),
+                                           ("'D:\\a b\\ssh.exe'", "'D:\\a b\\ssh.exe' -o BatchMode=yes"),
+                                           ('"a b/plink" -i ssh', '"a b/plink" -i ssh'),
+                                           ("plink -i ssh deploy-key", "plink -i ssh deploy-key")):
+                    ws.run(adapter, extra_env={"GIT_SSH_COMMAND": configured})
+                    self.assertEqual(ws.ls_remote_calls()[-1][1]["GIT_SSH_COMMAND"], passed)
+
+    def local_repositories(self, ws: TargetRepoWorkspace) -> Path:
+        """`configured.git` tagged TAG; the clone and the workspace around it tagged otherwise."""
+        def git(*args: str) -> None:
+            subprocess.run(["git", *args], check=True, capture_output=True)
+
+        for name, tag in (("configured", TAG), ("other", OTHER_TAG)):
+            work = ws.root / f"{name}-work"
+            git("init", str(work))
+            ws.tag_clone(work, tag)
+            git("clone", "--bare", str(work), str(ws.root / f"{name}.git"))
+        shutil.rmtree(ws.liplus)
+        git("clone", str(ws.root / "other.git"), str(ws.liplus))
+        git("init", str(ws.workspace))
+        git("-C", str(ws.workspace), "remote", "add", "origin", str(ws.root / "other.git"))
+        return ws.root / "configured.git"
+
+    def test_tag_channel_reads_the_configured_repository_not_origin(self) -> None:
+        for adapter in ADAPTERS:
+            for clone_state in ("own-git", "no-git-directory"):
+                for form in ("file", "path", "home", "relative") if clone_state == "own-git" else ("file",):
+                    with self.subTest(adapter=adapter, clone_state=clone_state, form=form):
+                        ws = self.new_workspace()
+                        configured = self.local_repositories(ws)
+                        if clone_state == "no-git-directory":
+                            (ws.liplus / ".git").rename(ws.root / "moved-git")
+                        if form == "home":
+                            configured.rename(ws.home / "configured.git")
+                        value = {"file": configured.as_uri(), "path": configured.as_posix(),
+                                 "home": "~/configured.git", "relative": "../configured.git"}[form]
+                        ws.configure(f"LI_PLUS_REPO={value}", channel="tag")
+                        output = ws.run(adapter)
+                        self.assertNotIn(OTHER_TAG, output)
+                        # The fixture's sentinel is TAG, so a target of TAG raises no tag reason.
+                        self.assertNotIn("sentinel-tag(", output)
+
+    def test_unanswered_tag_lookup_stays_unknown(self) -> None:
+        for adapter in ADAPTERS:
+            with self.subTest(adapter=adapter):
+                ws = self.new_workspace()
+                self.local_repositories(ws)
+                ws.configure(f"LI_PLUS_REPO={(ws.root / 'absent.git').as_uri()}", channel="tag")
+                output = ws.run(adapter)
+                self.assertIn(f"sentinel-tag(adapter={TAG},target=unknown)", output)
+                self.assertNotIn(OTHER_TAG, output)
 
     def test_dependency_surface_reads_the_resolved_repository_as_home(self) -> None:
         nodes = [

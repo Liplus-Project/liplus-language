@@ -135,15 +135,16 @@ if (Test-Path -LiteralPath $configFile) {
 # ---------- target repository (#2237) ----------
 # Every GitHub call below asks the repository LI_PLUS_REPO names, so a seat on a
 # fork compares against its own tags. Mirrors the claude port, which holds the
-# accepted URL forms and the upstream fallback: scheme and host match
+# accepted URL forms, the upstream fallback and the tag URLs: scheme and host match
 # case-insensitively (`-match`), one trailing `/` then one trailing `.git` is
 # dropped, and the rest must be exactly `<owner>/<repo>` (`-cmatch`).
 $liplusRepo = 'Liplus-Project/liplus-language'
+$repoUrl = ''
+$repoPath = $null
 if (Test-Path -LiteralPath $configFile) {
   $rl = Select-String -Encoding UTF8 -LiteralPath $configFile -CaseSensitive -Pattern '^\s*LI_PLUS_REPO\s*=\s*(.*)$' -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($rl) {
     $repoUrl = $rl.Matches[0].Groups[1].Value.Trim()
-    $repoPath = $null
     if ($repoUrl -match '^https://github\.com/(.*)$') { $repoPath = $matches[1] }
     elseif ($repoUrl -match '^git@github\.com:(.*)$') { $repoPath = $matches[1] }
     if ($null -ne $repoPath) {
@@ -152,6 +153,17 @@ if (Test-Path -LiteralPath $configFile) {
       if ($repoPath -cmatch '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$') { $liplusRepo = $repoPath }
     }
   }
+}
+$liplusRepoUrls = @("https://github.com/$liplusRepo")
+if ($null -ne $repoPath) {
+  if ($repoUrl -match '^git@' -and $repoPath -ceq $liplusRepo) { $liplusRepoUrls = @($repoUrl) + $liplusRepoUrls }
+} elseif ($repoUrl.StartsWith('~/', [System.StringComparison]::Ordinal)) {
+  $repoHome = if ($env:HOME) { $env:HOME } else { $HOME }
+  $liplusRepoUrls = @("$repoHome/$($repoUrl.Substring(2))")
+} elseif ($repoUrl -match '^[/\\]|:') {
+  $liplusRepoUrls = @($repoUrl)
+} elseif ($repoUrl) {
+  $liplusRepoUrls = @("$projectRoot/$repoUrl")
 }
 $liplusRepoOwner = $liplusRepo.Split('/')[0]
 $liplusRepoName = $liplusRepo.Split('/')[1]
@@ -592,6 +604,50 @@ if (Test-Path -LiteralPath $adapterFile) {
   if ($line) { $adapterTag = $line.Matches[0].Groups[1].Value }
 }
 
+# ===================================================================
+# Language contract values (every matcher)
+# ===================================================================
+# Issue #1575. The contract text is always in context (adapter AGENTS.md) but
+# Li+config.md is not, so the values are emitted here, with an unresolved value
+# rendered as 'unset'. Emitted on every matcher and on the pre-bootstrap guard
+# below (#2447); the installed-rules guard is the one exit that carries no
+# language block, and the adapter Workspace_Language_Contract routes that state
+# to the same ask-human branch as 'unset'. The startup-only axis 3 check reuses
+# the values.
+# -CaseSensitive is required for parity with the two bash ports, whose `sed`
+# extraction is case-sensitive; without it PowerShell resolves a lowercase key
+# spelling that the bash ports leave unset, and one Li+config.md would yield
+# two different language contracts depending on the host adapter.
+#
+# This applies to EVERY Li+config.md / sentinel-tag extraction in this file, not
+# only to the language pair below. It was stated here when the language keys were
+# pinned (#1581) but left unapplied to the other three (#1632 F5): with
+# `li_plus_channel=tag` spelled lowercase, `.ps1` resolved `tag` and queried
+# `git ls-remote` while `.sh` left it unset and fell back to the `release`
+# default and `gh release list` — so LI_PLUS_UPDATE_STATUS differed by host for
+# one and the same workspace. The four sites are: the language pair below, the
+# adapter sentinel tag, LI_PLUS_CHANNEL, and the legacy-schema probe.
+# Memory-file scans elsewhere in this file match `^## ` and carry no letters, so
+# the flag would be inert there.
+$baseLang = ''
+$projLang = ''
+if (Test-Path -LiteralPath $configFile) {
+  $bl = Select-String -Encoding UTF8 -LiteralPath $configFile -CaseSensitive -Pattern '^\s*LI_PLUS_BASE_LANGUAGE\s*=\s*(.*)$' -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($bl) { $baseLang = $bl.Matches[0].Groups[1].Value.Trim() }
+  $pl = Select-String -Encoding UTF8 -LiteralPath $configFile -CaseSensitive -Pattern '^\s*LI_PLUS_PROJECT_LANGUAGE\s*=\s*(.*)$' -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($pl) { $projLang = $pl.Matches[0].Groups[1].Value.Trim() }
+}
+function Emit-LanguageContract {
+  $emitBase = if ($baseLang) { $baseLang } else { 'unset' }
+  $emitProj = if ($projLang) { $projLang } else { 'unset' }
+  Emit '━━━ Li+ language contract ━━━'
+  Emit "LI_PLUS_BASE_LANGUAGE=$emitBase"
+  Emit "LI_PLUS_PROJECT_LANGUAGE=$emitProj"
+  Emit 'Resolved from Li+config.md at session start. Definitions, scope and precedence: Workspace_Language_Contract (adapter AGENTS.md).'
+  Emit '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
+  Emit ''
+}
+
 # ---------- guard: no clone and no sentinel yet (pre-bootstrap) ----------
 # api mode holds no clone by design, so a missing clone is not "unresolved" there.
 # With a sentinel tag, a missing clone is a $sourceFailure below (#2444).
@@ -600,6 +656,8 @@ if (-not $adapterTag -and $liplusMode -cne 'api' -and -not (Test-Path -LiteralPa
   Emit 'LI_PLUS_UPDATE_STATUS=needed reason=liplus-source-unresolved'
   Emit "$liplusRepoName clone not found under workspace root. Run the Li+config / Li+update walkthrough."
   Emit '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
+  Emit ''
+  Emit-LanguageContract
   Flush-Json
   exit 0
 }
@@ -790,35 +848,22 @@ if (Test-Path -LiteralPath $rulesRoot) {
   }
 }
 
-# ===================================================================
-# Language contract values (every matcher)
-# ===================================================================
-# Issue #1575. Resolved outside the startup-only block below because the values
-# must be in context on every session entry point, the same way the always-on
-# rules above are re-injected on every matcher. The startup-only axis 3 check
-# reuses what this block resolved.
-# -CaseSensitive is required for parity with the two bash ports, whose `sed`
-# extraction is case-sensitive; without it PowerShell resolves a lowercase key
-# spelling that the bash ports leave unset, and one Li+config.md would yield
-# two different language contracts depending on the host adapter.
-#
-# This applies to EVERY Li+config.md / sentinel-tag extraction in this file, not
-# only to the language pair below. It was stated here when the language keys were
-# pinned (#1581) but left unapplied to the other three (#1632 F5): with
-# `li_plus_channel=tag` spelled lowercase, `.ps1` resolved `tag` and queried
-# `git ls-remote` while `.sh` left it unset and fell back to the `release`
-# default and `gh release list` — so LI_PLUS_UPDATE_STATUS differed by host for
-# one and the same workspace. The four sites are: the language pair below, the
-# adapter sentinel tag, LI_PLUS_CHANNEL, and the legacy-schema probe.
-# Memory-file scans elsewhere in this file match `^## ` and carry no letters, so
-# the flag would be inert there.
-$baseLang = ''
-$projLang = ''
-if (Test-Path -LiteralPath $configFile) {
-  $bl = Select-String -Encoding UTF8 -LiteralPath $configFile -CaseSensitive -Pattern '^\s*LI_PLUS_BASE_LANGUAGE\s*=\s*(.*)$' -ErrorAction SilentlyContinue | Select-Object -First 1
-  if ($bl) { $baseLang = $bl.Matches[0].Groups[1].Value.Trim() }
-  $pl = Select-String -Encoding UTF8 -LiteralPath $configFile -CaseSensitive -Pattern '^\s*LI_PLUS_PROJECT_LANGUAGE\s*=\s*(.*)$' -ErrorAction SilentlyContinue | Select-Object -First 1
-  if ($pl) { $projLang = $pl.Matches[0].Groups[1].Value.Trim() }
+# Tags of one $liplusRepoUrls entry; mirrors the claude port, which holds the
+# rationale. The prompt variables stay set for the rest of this process.
+function Get-RemoteTagRefs([string]$url) {
+  $dir = $projectRoot
+  if ($liplusMode -cne 'api' -and (Test-Path -LiteralPath $liplusDir -PathType Container)) { $dir = $liplusDir }
+  $env:GIT_TERMINAL_PROMPT = '0'
+  $env:GCM_INTERACTIVE = 'never'
+  $env:GIT_ASKPASS = 'false'
+  $env:SSH_ASKPASS = 'false'
+  $env:SSH_ASKPASS_REQUIRE = 'force'
+  $savedSshCommand = $env:GIT_SSH_COMMAND
+  $sshCommand = if ($savedSshCommand) { $savedSshCommand } else { [string](& git -C $dir config --get core.sshCommand 2>$null) }
+  if (-not $sshCommand -and -not $env:GIT_SSH) { $sshCommand = 'ssh' }
+  if ($sshCommand -cmatch '^("([^"]*[/\\])?ssh(\.exe)?"|''([^'']*[/\\])?ssh(\.exe)?''|([^ "'']*[/\\])?ssh(\.exe)?)( |$)') { $env:GIT_SSH_COMMAND = "$sshCommand -o BatchMode=yes" }
+  & git -C $dir ls-remote --tags --sort=-v:refname -- $url 2>$null
+  $env:GIT_SSH_COMMAND = $savedSshCommand
 }
 
 # ===================================================================
@@ -857,11 +902,9 @@ if ($matcher -ceq 'startup') {
     'tag' {
       # ls-remote is the only source of truth (stale local clone must not emit a
       # false "unnecessary"). On failure leave empty -> forces "needed".
-      # api mode has no clone to ask, so it asks the repository URL directly.
-      if ($liplusMode -ceq 'api') {
-        $remote = git ls-remote --tags --sort=-v:refname "https://github.com/$liplusRepo" 2>$null
-      } else {
-        $remote = git -C $liplusDir ls-remote --tags --sort=-v:refname origin 2>$null
+      foreach ($tagUrl in $liplusRepoUrls) {
+        $remote = Get-RemoteTagRefs $tagUrl
+        if ($remote) { break }
       }
       if ($remote) {
         $targetTag = ($remote -split "`n" |
@@ -945,24 +988,7 @@ if ($matcher -ceq 'startup') {
 }
 
 # --- emit language contract values (every matcher) ---
-# Issue #1575: the contract text is always in context (adapter AGENTS.md) but
-# its values were not, because resolving them was written as "read
-# Li+config.md" and that file is not auto-loaded. Emitting the values the hook
-# already holds removes the read step without baking anything into a generated
-# file. Emitted on every path that reaches here, with an unresolved value
-# rendered as 'unset', so inside a bootstrapped session the block's absence
-# never has to be distinguished from an unresolved value. The unresolved-source
-# guard exits well before this point and emits no language marker at all; the
-# adapter Workspace_Language_Contract routes that state to the same ask-human
-# branch as 'unset'.
-$emitBase = if ($baseLang) { $baseLang } else { 'unset' }
-$emitProj = if ($projLang) { $projLang } else { 'unset' }
-Emit '━━━ Li+ language contract ━━━'
-Emit "LI_PLUS_BASE_LANGUAGE=$emitBase"
-Emit "LI_PLUS_PROJECT_LANGUAGE=$emitProj"
-Emit 'Resolved from Li+config.md at session start. Definitions, scope and precedence: Workspace_Language_Contract (adapter AGENTS.md).'
-Emit '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
-Emit ''
+Emit-LanguageContract
 
 # ===================================================================
 # Cold-start material gathering

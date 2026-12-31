@@ -514,6 +514,9 @@ class Workspace:
         # suite (#2062). A test that needs another partition passes the key
         # through `extra_env`, which is applied below and wins.
         env.pop("LI_PLUS_AGENT_KEY", None)
+        # Transports outside this list are refused by git (git(1), GIT_ALLOW_PROTOCOL),
+        # so the `tag` channel lookup of these runs opens no connection.
+        env["GIT_ALLOW_PROTOCOL"] = "file"
         if adapter == "claude_sh":
             env["HOME"] = posix_path(self.home)
             env["CLAUDE_PROJECT_DIR"] = posix_path(self.workspace)

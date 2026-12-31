@@ -177,7 +177,8 @@ case "$LI_PLUS_REPO_VAL" in
   [Gg][Ii][Tt]@[Gg][Ii][Tt][Hh][Uu][Bb].[Cc][Oo][Mm]:*)
     [ "$REPO_PATH" != "$LI_PLUS_REPO_SLUG" ] || LI_PLUS_REPO_URLS=("$LI_PLUS_REPO_VAL" "${LI_PLUS_REPO_URLS[@]}") ;;
   "~/"*) LI_PLUS_REPO_URLS=("$HOME/${LI_PLUS_REPO_VAL#*/}") ;;
-  *) LI_PLUS_REPO_URLS=("$LI_PLUS_REPO_VAL") ;;
+  *:*|/*|\\*) LI_PLUS_REPO_URLS=("$LI_PLUS_REPO_VAL") ;;
+  *) LI_PLUS_REPO_URLS=("$PROJECT_ROOT/$LI_PLUS_REPO_VAL") ;;
 esac
 LI_PLUS_REPO_OWNER="${LI_PLUS_REPO_SLUG%%/*}"
 LI_PLUS_REPO_NAME="${LI_PLUS_REPO_SLUG#*/}"
@@ -796,8 +797,11 @@ remote_tag_refs() (
   dir="$PROJECT_ROOT"
   if [ "$LI_PLUS_MODE_VAL" != "api" ] && [ -d "$LIPLUS_DIR" ]; then dir="$LIPLUS_DIR"; fi
   export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never GIT_ASKPASS=false SSH_ASKPASS=false SSH_ASKPASS_REQUIRE=force
-  [ -n "${GIT_SSH_COMMAND:-}${GIT_SSH:-}$(git -C "$dir" config --get core.sshCommand 2>/dev/null)" ] \
-    || export GIT_SSH_COMMAND="ssh -o BatchMode=yes"
+  ssh_command="${GIT_SSH_COMMAND:-$(git -C "$dir" config --get core.sshCommand 2>/dev/null)}"
+  [ -n "$ssh_command${GIT_SSH:-}" ] || ssh_command="ssh"
+  case "${ssh_command%% *}" in
+    ssh|ssh.exe|*/ssh|*/ssh.exe) export GIT_SSH_COMMAND="$ssh_command -o BatchMode=yes" ;;
+  esac
   git -C "$dir" ls-remote --tags --sort=-v:refname -- "$1" 2>/dev/null
 )
 

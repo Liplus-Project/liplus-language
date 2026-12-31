@@ -165,10 +165,11 @@ fi
 # `.git` dropped. Unset, another host, a local path, or anything that does not
 # leave exactly `<owner>/<repo>` resolves to the upstream repository.
 # LI_PLUS_REPO_URLS = where the `tag` channel asks for tags, first answer wins:
-# the LI_PLUS_REPO value itself, whatever host or path it names. An HTTPS
-# github.com value, an unset one, and a github.com value that does not resolve
-# give the URL of LI_PLUS_REPO_SLUG; a resolved git+ssh github.com value is
-# followed by its HTTPS form, for a host without an ssh key.
+# the LI_PLUS_REPO value itself, other hosts and local paths included; a relative
+# path is taken from the workspace root. An HTTPS github.com value, an unset one,
+# and a github.com value that does not resolve give the URL of LI_PLUS_REPO_SLUG;
+# a resolved git+ssh github.com value is followed by its HTTPS form, for a host
+# without an ssh key.
 # Mirrored in both codex ports.
 LI_PLUS_REPO_SLUG="Liplus-Project/liplus-language"
 LI_PLUS_REPO_VAL=""
@@ -192,7 +193,8 @@ case "$LI_PLUS_REPO_VAL" in
   [Gg][Ii][Tt]@[Gg][Ii][Tt][Hh][Uu][Bb].[Cc][Oo][Mm]:*)
     [ "$REPO_PATH" != "$LI_PLUS_REPO_SLUG" ] || LI_PLUS_REPO_URLS=("$LI_PLUS_REPO_VAL" "${LI_PLUS_REPO_URLS[@]}") ;;
   "~/"*) LI_PLUS_REPO_URLS=("$HOME/${LI_PLUS_REPO_VAL#*/}") ;;
-  *) LI_PLUS_REPO_URLS=("$LI_PLUS_REPO_VAL") ;;
+  *:*|/*|\\*) LI_PLUS_REPO_URLS=("$LI_PLUS_REPO_VAL") ;;
+  *) LI_PLUS_REPO_URLS=("$PROJECT_ROOT/$LI_PLUS_REPO_VAL") ;;
 esac
 LI_PLUS_REPO_OWNER="${LI_PLUS_REPO_SLUG%%/*}"
 LI_PLUS_REPO_NAME="${LI_PLUS_REPO_SLUG#*/}"
@@ -1019,15 +1021,20 @@ fi
 # Asked by URL, never through a remote name: git may answer from a repository
 # enclosing the clone directory (#2447). The directory only supplies the clone's
 # own git settings (credentials, ssh command).
-# Nothing here may wait for input: terminal prompts and credential dialogs are
-# off, and ssh gets a failing askpass. An ssh older than 8.4 ignores
-# SSH_ASKPASS_REQUIRE, so BatchMode is added where no ssh command is configured.
+# Keep the call from waiting for input: terminal prompts and credential dialogs
+# are off, and ssh gets a failing askpass. OpenSSH reads SSH_ASKPASS_REQUIRE from
+# 8.4 on (readpass.c: in tag V_8_4_P1, not in V_8_3_P1), so an ssh command,
+# configured or default, also gets BatchMode. Another configured program (GIT_SSH,
+# plink) may not take that option and runs as configured.
 remote_tag_refs() (
   dir="$PROJECT_ROOT"
   if [ "$LI_PLUS_MODE_VAL" != "api" ] && [ -d "$LIPLUS_DIR" ]; then dir="$LIPLUS_DIR"; fi
   export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never GIT_ASKPASS=false SSH_ASKPASS=false SSH_ASKPASS_REQUIRE=force
-  [ -n "${GIT_SSH_COMMAND:-}${GIT_SSH:-}$(git -C "$dir" config --get core.sshCommand 2>/dev/null)" ] \
-    || export GIT_SSH_COMMAND="ssh -o BatchMode=yes"
+  ssh_command="${GIT_SSH_COMMAND:-$(git -C "$dir" config --get core.sshCommand 2>/dev/null)}"
+  [ -n "$ssh_command${GIT_SSH:-}" ] || ssh_command="ssh"
+  case "${ssh_command%% *}" in
+    ssh|ssh.exe|*/ssh|*/ssh.exe) export GIT_SSH_COMMAND="$ssh_command -o BatchMode=yes" ;;
+  esac
   git -C "$dir" ls-remote --tags --sort=-v:refname -- "$1" 2>/dev/null
 )
 

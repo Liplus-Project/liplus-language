@@ -160,8 +160,10 @@ if ($null -ne $repoPath) {
 } elseif ($repoUrl.StartsWith('~/', [System.StringComparison]::Ordinal)) {
   $repoHome = if ($env:HOME) { $env:HOME } else { $HOME }
   $liplusRepoUrls = @("$repoHome/$($repoUrl.Substring(2))")
-} elseif ($repoUrl) {
+} elseif ($repoUrl -match '^[/\\]|:') {
   $liplusRepoUrls = @($repoUrl)
+} elseif ($repoUrl) {
+  $liplusRepoUrls = @("$projectRoot/$repoUrl")
 }
 $liplusRepoOwner = $liplusRepo.Split('/')[0]
 $liplusRepoName = $liplusRepo.Split('/')[1]
@@ -847,7 +849,7 @@ if (Test-Path -LiteralPath $rulesRoot) {
 }
 
 # Tags of one $liplusRepoUrls entry; mirrors the claude port, which holds the
-# rationale. The variables stay set for the rest of this process.
+# rationale. The prompt variables stay set for the rest of this process.
 function Get-RemoteTagRefs([string]$url) {
   $dir = $projectRoot
   if ($liplusMode -cne 'api' -and (Test-Path -LiteralPath $liplusDir -PathType Container)) { $dir = $liplusDir }
@@ -856,10 +858,12 @@ function Get-RemoteTagRefs([string]$url) {
   $env:GIT_ASKPASS = 'false'
   $env:SSH_ASKPASS = 'false'
   $env:SSH_ASKPASS_REQUIRE = 'force'
-  if (-not $env:GIT_SSH_COMMAND -and -not $env:GIT_SSH -and -not (& git -C $dir config --get core.sshCommand 2>$null)) {
-    $env:GIT_SSH_COMMAND = 'ssh -o BatchMode=yes'
-  }
+  $savedSshCommand = $env:GIT_SSH_COMMAND
+  $sshCommand = if ($savedSshCommand) { $savedSshCommand } else { [string](& git -C $dir config --get core.sshCommand 2>$null) }
+  if (-not $sshCommand -and -not $env:GIT_SSH) { $sshCommand = 'ssh' }
+  if ($sshCommand -cmatch '^([^ ]*/)?ssh(\.exe)?( |$)') { $env:GIT_SSH_COMMAND = "$sshCommand -o BatchMode=yes" }
   & git -C $dir ls-remote --tags --sort=-v:refname -- $url 2>$null
+  $env:GIT_SSH_COMMAND = $savedSshCommand
 }
 
 # ===================================================================

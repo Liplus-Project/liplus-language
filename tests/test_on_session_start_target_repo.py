@@ -16,10 +16,12 @@ What is pinned:
   search / dependency query name (`Li+update.md` Phase 2.5 canonical comparison
   form). The `latest` channel lookup is observed with the bare HTTPS form, and
   the api-mode tarball with the git+ssh form.
-- the `tag` channel asks the `LI_PLUS_REPO` value in both modes, whatever host or
-  path it names, and never the clone's `origin` or its local tags; no answer
-  leaves the target unknown (#2447).
-- that call runs with every prompt switched off.
+- the `tag` channel lookup, for the values listed in its tests and in both modes,
+  asks the URLs `docs/requirements/adapter.md` R-10 names. With real local
+  repositories in clone mode, the tag of the clone's `origin` does not reach the
+  output, and an absent configured repository gives `target=unknown` (#2447).
+- the environment that lookup hands to git, with and without a configured ssh
+  command. Whether a prompt appears is not observed.
 - an unset key, a commented-out key, another host, a local path and a URL that
   does not reduce to `<owner>/<repo>` all leave the hooks on the upstream
   repository.
@@ -297,9 +299,11 @@ class TargetRepoTestCase(unittest.TestCase):
             with self.subTest(adapter=adapter):
                 ws = self.new_workspace(stub_git=True)
                 ws.configure("LI_PLUS_REPO=git@git.example:alice/liplus-fork.git", channel="tag")
-                ws.run(adapter, extra_env={"GIT_SSH_COMMAND": "ssh -i deploy-key"})
-                self.assertEqual([env["GIT_SSH_COMMAND"] for _argv, env in ws.ls_remote_calls()],
-                                 ["ssh -i deploy-key"])
+                for configured, passed in (("ssh -i deploy-key", "ssh -i deploy-key -o BatchMode=yes"),
+                                           ("bin/ssh", "bin/ssh -o BatchMode=yes"),
+                                           ("plink -i ssh deploy-key", "plink -i ssh deploy-key")):
+                    ws.run(adapter, extra_env={"GIT_SSH_COMMAND": configured})
+                    self.assertEqual(ws.ls_remote_calls()[-1][1]["GIT_SSH_COMMAND"], passed)
 
     def local_repositories(self, ws: TargetRepoWorkspace) -> Path:
         """`configured.git` tagged TAG; the clone and the workspace around it tagged otherwise."""
@@ -320,7 +324,7 @@ class TargetRepoTestCase(unittest.TestCase):
     def test_tag_channel_reads_the_configured_repository_not_origin(self) -> None:
         for adapter in ADAPTERS:
             for clone_state in ("own-git", "no-git-directory"):
-                for form in ("file", "path", "home") if clone_state == "own-git" else ("file",):
+                for form in ("file", "path", "home", "relative") if clone_state == "own-git" else ("file",):
                     with self.subTest(adapter=adapter, clone_state=clone_state, form=form):
                         ws = self.new_workspace()
                         configured = self.local_repositories(ws)
@@ -329,7 +333,7 @@ class TargetRepoTestCase(unittest.TestCase):
                         if form == "home":
                             configured.rename(ws.home / "configured.git")
                         value = {"file": configured.as_uri(), "path": configured.as_posix(),
-                                 "home": "~/configured.git"}[form]
+                                 "home": "~/configured.git", "relative": "../configured.git"}[form]
                         ws.configure(f"LI_PLUS_REPO={value}", channel="tag")
                         output = ws.run(adapter)
                         self.assertNotIn(OTHER_TAG, output)

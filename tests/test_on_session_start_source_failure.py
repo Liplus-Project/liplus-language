@@ -211,10 +211,12 @@ class SourceFailureTestCase(unittest.TestCase):
 
     def test_missing_clone_stops(self) -> None:
         for adapter in ADAPTERS:
-            for matcher in ("startup", "resume"):
-                with self.subTest(adapter=adapter, matcher=matcher):
+            for matcher, file_in_its_place in (("startup", False), ("resume", False), ("startup", True)):
+                with self.subTest(adapter=adapter, matcher=matcher, file_in_its_place=file_in_its_place):
                     ws = self.clone_workspace()
                     ws.liplus.rename(ws.root / "moved-clone")
+                    if file_in_its_place:
+                        ws.liplus.write_text("not a directory\n", encoding="utf-8")
                     self.assert_stopped(
                         ws, adapter, ws.run(adapter, matcher=matcher), matcher,
                         f"Installed sentinel tag {TAG} is known, but the liplus-language clone was not found under "

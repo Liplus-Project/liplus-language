@@ -595,7 +595,7 @@ if (Test-Path -LiteralPath $adapterFile) {
 # ---------- guard: no clone and no sentinel yet (pre-bootstrap) ----------
 # api mode holds no clone by design, so a missing clone is not "unresolved" there.
 # With a sentinel tag, a missing clone is a $sourceFailure below (#2444).
-if (-not $adapterTag -and $liplusMode -cne 'api' -and -not (Test-Path -LiteralPath $liplusDir)) {
+if (-not $adapterTag -and $liplusMode -cne 'api' -and -not (Test-Path -LiteralPath $liplusDir -PathType Container)) {
   Emit '━━━ Li+ update status ━━━'
   Emit 'LI_PLUS_UPDATE_STATUS=needed reason=liplus-source-unresolved'
   Emit "$liplusRepoName clone not found under workspace root. Run the Li+config / Li+update walkthrough."
@@ -678,7 +678,7 @@ if ($liplusMode -ceq 'api') {
       $sourceFailure = "Installed sentinel tag is known, but its source tree is missing or incomplete at .liplus-extract/$adapterTag/. Check gh, tar and the network."
     }
   }
-} elseif ($adapterTag -and -not (Test-Path -LiteralPath $liplusDir)) {
+} elseif ($adapterTag -and -not (Test-Path -LiteralPath $liplusDir -PathType Container)) {
   $sourceFailure = "Installed sentinel tag $adapterTag is known, but the $liplusRepoName clone was not found under the workspace root. The Li+config / Li+update walkthrough places it."
 } elseif ($adapterTag -and -not (Get-Command git -ErrorAction SilentlyContinue)) {
   $sourceFailure = "Installed sentinel tag $adapterTag is known, but git was not found, so its source cannot be read. Install git or put it on PATH."

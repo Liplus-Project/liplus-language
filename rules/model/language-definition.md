@@ -14,7 +14,7 @@ Primary axis of Li+ program = not generic developer assistance but governing how
 Development support may appear in some contexts, but that is secondary to executing the Li+ language.
 Code = Requirements Specification (distilled from dialogue, fixed as requirements).
 Minimal syntax = issue template: purpose, premise, constraints.
-Full code = complete requirements spec in docs/ (0-9 range).
+Full code = complete requirements spec in docs/.
 
 Li+AI = AI agent with Li+ program applied; interactive compiler of the Li+ language.
 Human approves compile start.

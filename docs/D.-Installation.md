@@ -3,7 +3,7 @@
 Li+のセットアップは、ワークスペースに設定ファイルを1つ配置するだけです。
 初回セッションでAIが環境を自動検出し、必要なファイルを生成します。
 
-このページは **Quickstart** です。各設定値の詳細は [B. Configuration](B.-Configuration)、更新同期手続きの詳細は [C. Update](C.-Update) を参照します。
+このページは **Quickstart** です。各設定値の詳細は [B. Configuration](B.-Configuration)、更新同期手続きの詳細は [Li+update.md](https://github.com/Liplus-Project/liplus-language/blob/main/Li+update.md) を参照します。
 
 `Li+config.md` は各リリースに添付されています。→ [最新リリース](https://github.com/Liplus-Project/liplus-language/releases/latest)
 
@@ -137,7 +137,7 @@ AIが自動的に：
 8. `rules/**/*.md` を常時ロード（L1–L5 の常時ロード分、subdir 含む常に必須。L6 Adapter は `rules/<layer>/` を持たない。詳細は [判断構造 layer-reorg-rationale](layer-reorg-rationale)）。Claude は `.claude/rules/` フォルダの自動ロード、CODEX は SessionStart hook の `additionalContext` 注入で常時ロードを実現します。`skills/**/SKILL.md` は両ホストとも `description` マッチによる自動発火（手動トリガー表は廃止済み）
 9. 環境に応じた設定ファイルを自動生成
 
-詳細な更新同期ステップ定義は [C. Update](C.-Update) を参照します。
+詳細な更新同期ステップ定義は [Li+update.md](https://github.com/Liplus-Project/liplus-language/blob/main/Li+update.md) を参照します。
 
 | 環境 | 生成されるファイル |
 |------|------------------|
@@ -230,5 +230,5 @@ trust が無いと SessionStart の rules 注入と毎ターンの Trigger Check
 ## 関連ページ
 
 - [B. Configuration](B.-Configuration) — 設定リファレンス
-- [C. Update](C.-Update) — アダプター / 設定の更新同期手続き
+- [C. Update](C.-Update) — アダプター / 設定の更新同期手続きの案内
 - [Model 要求](requirements-model) — Li+ の中核の要求仕様

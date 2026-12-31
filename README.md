@@ -109,7 +109,7 @@ Guideline: Claude Sonnet 5.5 or above, or GPT-6.1 or above on Codex. Only enviro
 | [Adapter requirements](https://github.com/Liplus-Project/liplus-language/wiki/requirements-adapter) | Adapter layer requirements |
 | [A. Concept](https://github.com/Liplus-Project/liplus-language/wiki/A.-Concept) | Overview, navigation, Lin/Lay comments, runtime environment (pointer to Compatibility, trial history) |
 | [B. Configuration](https://github.com/Liplus-Project/liplus-language/wiki/B.-Configuration) | Configuration reference |
-| [C. Update](https://github.com/Liplus-Project/liplus-language/wiki/C.-Update) | Adapter / configuration sync procedure |
+| [C. Update](https://github.com/Liplus-Project/liplus-language/wiki/C.-Update) | Guide to the adapter / configuration sync procedure |
 | [D. Installation](https://github.com/Liplus-Project/liplus-language/wiki/D.-Installation) | Quickstart setup |
 | [DiDD (Dialogue-Driven Development)](https://github.com/Liplus-Project/liplus-language/wiki/DiDD) | Umbrella naming for the three drivers — dialogue / structure / reality |
 | [E. Li+language](https://github.com/Liplus-Project/liplus-language/wiki/E.-Li+language) | Design theory: Li+ language definition and trinity |

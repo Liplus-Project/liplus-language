@@ -2,7 +2,7 @@
 
 **Li+config.md** は、Li+のユーザー設定ファイルです。ワークスペース直下に配置し、ユーザーが直接編集します。
 
-アダプター / 設定の同期手続きは **Li+update.md** に分離されており、本ファイルは設定値の保持のみを担います。同期フローの詳細は [C. Update](C.-Update) を参照します。
+アダプター / 設定の同期手続きは **Li+update.md** に分離されており、本ファイルは設定値の保持のみを担います。同期フローの詳細は [Li+update.md](https://github.com/Liplus-Project/liplus-language/blob/main/Li+update.md) を参照します。
 
 このページは **設定リファレンス** です。Quickstart は [D. Installation](D.-Installation) を参照します。
 
@@ -67,7 +67,7 @@ Li+リポジトリからLi+ファイルを取得する方法を指定します�
 `tag` は CD や手動で tag を切っただけで GitHub Release を未作成の段階の挙動を workspace で検証したい場合に使います。
 
 `LI_PLUS_MODE=clone` の場合、AI は起動時にこの設定から対象タグを解決し、clone の checkout 位置（HEAD / working tree）には触れずに、そのタグの tree を `git archive` で読み取り専用に取り出してソースとして使います。
-clone の checkout 位置は他セッションと共有されうるため、比較も移動も行いません（詳細は [C. Update](C.-Update) の Phase 3.2）。
+clone の checkout 位置は他セッションと共有されうるため、比較も移動も行いません（詳細は [Li+update.md](https://github.com/Liplus-Project/liplus-language/blob/main/Li+update.md) の Phase 3.2）。
 
 `LI_PLUS_MODE=api` の場合は、同じタグの tree を GitHub から tarball で取得して `.liplus-extract/<タグ>/` に展開し、そこをソースとして使います。取得元が違うだけで、生成される `.claude`（Codex では `AGENTS.md` / `.agents` / `.codex`）の中身と hook の振る舞いは clone モードと同じです。
 
@@ -182,7 +182,7 @@ helper は当たったディレクトリが state dir の体裁（`events.json` 
 
 ## 更新同期フロー
 
-アダプター / 設定の更新同期手続きの詳細は [C. Update](C.-Update) を参照します。
+アダプター / 設定の更新同期手続きの詳細は [Li+update.md](https://github.com/Liplus-Project/liplus-language/blob/main/Li+update.md) を参照します。
 
 ---
 

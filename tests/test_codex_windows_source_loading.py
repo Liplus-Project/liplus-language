@@ -159,14 +159,42 @@ class WindowsSourceLoadingTest(unittest.TestCase):
                     self.assertNotIn("WORKING-TREE-MUST-NOT", output)
                     self.assertNotIn("LI_PLUS_UPDATE_STATUS=unnecessary", output)
 
-    def test_unresolved_tag_keeps_existing_fallback(self):
+    def test_no_sentinel_keeps_existing_fallback(self):
         for label, runtime in self.ports():
             with self.subTest(runtime=label):
                 ws = self.fixture()
-                ws.write(ws.workspace, "AGENTS.md", "# --- Li+ BEGIN (missing-tag) ---\n")
+                (ws.workspace / "AGENTS.md").unlink()
                 output = self.run_hook(ws, runtime)
                 self.assertIn("WORKING-TREE-MUST-NOT-EMIT", output)
-                self.assertNotIn("extraction failed", output)
+                self.assertNotIn("liplus-source-unresolved", output)
+
+    def test_unresolvable_tag_stops_without_working_tree(self):
+        # The wrapper hides git from the lookup the hook makes before calling it.
+        hide_git = ("function Get-Command { if ($args[0] -ceq 'git') { return }; "
+                    "Microsoft.PowerShell.Core\\Get-Command @args }")
+        cases = {
+            "missing-tag": ("missing-tag", "", "missing-tag is not in the liplus-language clone. To get it, "
+                            "run from the workspace root: git -C liplus-language fetch --tags\n"),
+            "no-git": ("fixture-tag", hide_git, "fixture-tag is known, but git was not found, so its source "
+                       "cannot be read. Install git or put it on PATH.\n"),
+            "no-repository": ("fixture-tag", "", "fixture-tag is known, but git cannot read liplus-language as a "
+                              "repository of its own. To see what git finds there, run from the workspace root: "
+                              "git -C liplus-language rev-parse --show-toplevel\n"),
+        }
+        for label, runtime in self.ports():
+            for case, (tag, wrapper, diagnostic) in cases.items():
+                with self.subTest(runtime=label, case=case):
+                    ws = self.fixture()
+                    ws.write(ws.workspace, "AGENTS.md", f"# --- Li+ BEGIN ({tag}) ---\n")
+                    if case == "no-repository":
+                        (ws.liplus / ".git").rename(ws.root / "moved-git")
+                    output = self.run_hook(ws, runtime, wrapper=wrapper).replace("\r\n", "\n")
+                    self.assertIn("reason=liplus-source-unresolved", output)
+                    self.assertIn("Installed sentinel tag " + diagnostic, output)
+                    self.assertIn("日本語本文 café 雪", output)
+                    self.assertIn("LI_PLUS_BASE_LANGUAGE=日本語", output)
+                    self.assertNotIn("WORKING-TREE-MUST-NOT", output)
+                    self.assertNotIn("LI_PLUS_UPDATE_STATUS=unnecessary", output)
 
     def test_partial_extraction_missing_required_files_stops(self):
         for label, runtime in self.ports():

@@ -304,12 +304,13 @@ Adapter, rules, skills, and hooks generation. Rules/skills generation doubles as
   (cold-start anchor literal, Decision-Structure index head, rules tree enumeration, and the
   promotion-candidate keyword scan's rules/skills body text) resolve against a `git archive`
   extraction of the LI_PLUS_REPO clone pinned at the adapter's own installed sentinel tag,
-  not the clone's working tree (the working tree is read only while the sentinel tag is unresolved:
-  no sentinel, tag not in the clone, or no git). In api mode the same reads resolve against
+  not the clone's working tree (the working tree is read only while there is no
+  sentinel yet). In api mode the same reads resolve against
   `{workspace_root}/.liplus-extract/{sentinel_tag}/`, which the hook fills from the GitHub tarball
   (Phase 3.2 api mode step 1) when it is absent; a missing clone is not treated as pre-bootstrap
-  there. When the tag is resolved and its tree cannot be extracted, or in api mode fetched, whole, the
-  hook emits `needed reason=liplus-source-unresolved` and leaves out what is built from that tree: the
+  there. When there is a sentinel tag and its tree cannot be extracted (no clone, no git, a clone git cannot
+  read, a tag not in the clone, a failed extraction), or in api mode fetched, whole, the hook emits
+  `needed reason=liplus-source-unresolved` and leaves out what is built from that tree: the
   Decision-Structure index head, the rules tree and the keyword scan. The anchor is then read from the
   installed `.claude/rules/`, and everything else still comes out. Synthesis is performed
   by the AI through Character_Instance, not by the hook itself.
@@ -645,11 +646,11 @@ condition in 6.2. See `docs/D.-Installation.md` for the step-by-step.
   `docs/records/Decision-Structure.md` and `skills/*/SKILL.md` from a
   `git archive` extraction of the LI_PLUS_REPO clone pinned at the adapter's own
   installed sentinel tag — not from the clone's working tree (mirrors Li+update.md
-  Phase 3.2; the working tree is read only while the sentinel tag is unresolved:
-  no sentinel, tag not in the clone, or no git). In api
+  Phase 3.2; the working tree is read only while there is no sentinel yet). In api
   mode it reads them from `{workspace_root}/.liplus-extract/{sentinel_tag}/`
   instead, filled from the GitHub tarball when absent, the same way the Claude
-  hook does. When the tag is resolved and its tree cannot be extracted, or in api
+  hook does. When there is a sentinel tag and its tree cannot be extracted (no clone, no git,
+  a clone git cannot read, a tag not in the clone, a failed extraction), or in api
   mode fetched, whole, it emits `needed reason=liplus-source-unresolved` and leaves
   out what is built from that tree: the Decision Structure index head and the
   keyword overlap with `skills/`. Everything else still comes out. It emits the rules bodies as

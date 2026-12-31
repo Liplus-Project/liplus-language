@@ -224,10 +224,12 @@ class ApiModeSessionStartTestCase(unittest.TestCase):
                 leftovers = [p.name for p in ws.extract_root.iterdir() if p.name != TAG]
                 self.assertEqual(leftovers, [], "no partial extraction may be left behind")
 
-    def test_clone_mode_without_clone_keeps_its_exit(self) -> None:
+    def test_clone_mode_without_clone_or_sentinel_keeps_its_exit(self) -> None:
         for adapter in ADAPTERS:
             with self.subTest(adapter=adapter):
                 ws = self.new_workspace("clone")
+                (ws.workspace / ".claude/CLAUDE.md").unlink()
+                (ws.workspace / "AGENTS.md").unlink()
                 output = ws.run(adapter)
                 if adapter == "claude_sh":
                     self.assertEqual(output.strip(), "", "claude exits silently pre-bootstrap")

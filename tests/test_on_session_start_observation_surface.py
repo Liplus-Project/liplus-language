@@ -458,6 +458,19 @@ class Workspace:
             f"{token} anchor body.\n{h2}",
         )
 
+    def tag_clone(self, clone: Path, *tags: str) -> None:
+        """Commit a minimal Li+ source in `clone` and put `tags` on it.
+
+        With a sentinel tag planted, the hooks read the source at that tag.
+        """
+        self.write(clone / "rules/evolution", "cold-start-synthesis.md", "# Cold-start Synthesis\n")
+        self.write(clone / "docs/records", "Decision-Structure.md", "# Decision Structure\n")
+        self.write(clone / "skills/probe", "SKILL.md", "# Probe\n")
+        identity = ("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid")
+        for args in (("init",), ("add", "."), (*identity, "commit", "-m", "Fixture"),
+                     *(("tag", tag) for tag in tags)):
+            subprocess.run(["git", "-C", str(clone), *args], check=True, capture_output=True)
+
     def slug_memory(self, path: Path) -> Path:
         """`~/.claude/projects/<slug>/memory` for an arbitrary directory.
 

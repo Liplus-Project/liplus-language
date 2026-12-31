@@ -277,6 +277,7 @@ class TargetRepoTestCase(unittest.TestCase):
             with self.subTest(adapter=adapter, clone="fork-named"):
                 ws = self.new_workspace()
                 ws.configure("LI_PLUS_REPO=https://github.com/alice/liplus-fork")
+                ws.tag_clone(ws.workspace / "liplus-fork", TAG)
                 out = ws.run(adapter)
                 self.assertNotIn("liplus-source-unresolved", out)
                 self.assertIn("search", repos_named(ws.gh_calls()))

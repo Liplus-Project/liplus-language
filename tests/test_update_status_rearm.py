@@ -90,6 +90,10 @@ class PromptHook(Fixture):
 class ReleaseTagWorkspace(Workspace):
     """Session-start fixture whose `gh release ...` answers with TARGET_TAG."""
 
+    def __init__(self) -> None:
+        super().__init__()
+        self.tag_clone(self.liplus, ADAPTER_TAG, TARGET_TAG)
+
     def _write_gh_stub(self) -> None:
         unix_stub = self.stub_bin / "gh"
         unix_stub.write_text(

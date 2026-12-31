@@ -608,9 +608,10 @@ if ($liplusMode -cne 'api' -and -not (Test-Path -LiteralPath $liplusDir)) {
 # $adapterTag is read from this file's own rendered sentinel, so a
 # workspace mid-way between two tags still reads the tag its OWN installed
 # hook was generated from, not whatever tag happens to be newest.
-# An unresolved tag (or missing git/sentinel) retains the pre-#1982 fallback.
-# Once resolved, an extraction failure sets $sourceFailure rather than reading the
-# working tree (#2441): the update status is `needed
+# No sentinel yet (a pre-Li+update session) keeps $sourceRoot on $liplusDir.
+# With a sentinel tag, no git, a clone git cannot read, a tag not in the clone
+# (#2444), and an extraction that fails or comes out incomplete (#2441) each set
+# $sourceFailure rather than reading the working tree: the update status is `needed
 # reason=liplus-source-unresolved` on every matcher, the sections built from the
 # source stay empty, and everything else is emitted as usual.
 # In api mode a sentinel tag whose tree cannot be fetched does the same.
@@ -675,9 +676,18 @@ if ($liplusMode -ceq 'api') {
       $sourceFailure = "Installed sentinel tag is known, but its source tree is missing or incomplete at .liplus-extract/$adapterTag/. Check gh, tar and the network."
     }
   }
-} elseif ($adapterTag -and (Test-Path -LiteralPath (Join-Path $liplusDir '.git')) -and (Get-Command git -ErrorAction SilentlyContinue)) {
-  & git -C $liplusDir rev-parse --verify "$adapterTag^{commit}" 2>$null | Out-Null
-  if ($LASTEXITCODE -eq 0) {
+} elseif ($adapterTag -and -not (Get-Command git -ErrorAction SilentlyContinue)) {
+  $sourceFailure = "Installed sentinel tag $adapterTag is known, but git was not found, so its source cannot be read. Install git or put it on PATH."
+} elseif ($adapterTag) {
+  $clonePrefix = & git -C $liplusDir rev-parse --show-prefix 2>$null
+  $cloneReadable = $LASTEXITCODE -eq 0 -and -not $clonePrefix
+  if ($cloneReadable) { & git -C $liplusDir rev-parse --verify "$adapterTag^{commit}" 2>$null | Out-Null }
+  if (-not $cloneReadable) {
+    # A non-empty prefix: git answered from a repository enclosing the clone directory.
+    $sourceFailure = "Installed sentinel tag $adapterTag is known, but git cannot read $liplusRepoName as a repository. To see why, run from the workspace root: git -C $liplusRepoName status"
+  } elseif ($LASTEXITCODE -ne 0) {
+    $sourceFailure = "Installed sentinel tag $adapterTag is not in the $liplusRepoName clone. To get it, run from the workspace root: git -C $liplusRepoName fetch --tags"
+  } else {
     $candidateTmp = Join-Path ([System.IO.Path]::GetTempPath()) ('liplus-tree-' + [System.Guid]::NewGuid().ToString('N'))
     $archiveFile = Join-Path $candidateTmp 'source.tar'
     $archiveOk = $false

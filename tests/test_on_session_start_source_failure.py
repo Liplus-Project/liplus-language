@@ -2,9 +2,10 @@
 
 Claim source: docs/requirements/adapter.md R-10. Target = the three
 `adapter/*/hooks/on-session-start.*` implementations. The Windows-specific
-extraction failures of the PowerShell port are in
+extraction failures of the PowerShell port, and its run without git, are in
 test_codex_windows_source_loading.py; here it is run on the tag whose own tree
-lacks a required file, and in api mode.
+lacks a required file, on a tag or a clone git cannot resolve (#2444), and in
+api mode.
 
 The failing `git archive` and `tar` are stubs placed first on the hook's PATH,
 so these cases observe the bash ports only.
@@ -41,6 +42,17 @@ CONFIG = (
 OBSERVATION = (
     "## observation: source-failure-probe\npr: 1\nexpires: 2099-01-01\n"
     "next_check: 2020-01-01\nverdict_state: pending\n"
+)
+# git answers `detected dubious ownership` under the first variable; the other two
+# keep a `safe.directory` of the host running the suite from lifting it.
+REFUSED_CLONE_ENV = {
+    "GIT_TEST_ASSUME_DIFFERENT_OWNER": "1",
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_CONFIG_GLOBAL": os.devnull,
+}
+NO_GIT_BASH_ENV = (
+    'command() { if [ "$1" = -v ] && [ "$2" = git ]; then return 1; fi; builtin command "$@"; }\n'
+    "git() { return 127; }\n"
 )
 MATCHERS = {
     "claude_sh": ("startup", "resume", "clear", "compact", "fork"),
@@ -91,10 +103,11 @@ class SourceFailureTestCase(unittest.TestCase):
         path.write_text("#!/bin/sh\n" + body, encoding="utf-8")
         os.chmod(path, 0o755)
 
-    def assert_stopped(self, ws: Workspace, adapter: str, output: str, matcher: str = "startup") -> None:
+    def assert_stopped(self, ws: Workspace, adapter: str, output: str, matcher: str = "startup",
+                       diagnostic: str = "extraction failed") -> None:
+        output = output.replace("\r\n", "\n")
         self.assertIn(REASON, output)
-        self.assertIn("source tree is missing" if "LI_PLUS_MODE=api" in
-                      (ws.workspace / "Li+config.md").read_text(encoding="utf-8") else "extraction failed", output)
+        self.assertIn(diagnostic, output)
         self.assertNotIn(WORKING_TREE, output)
         self.assertNotIn("LI_PLUS_UPDATE_STATUS=unnecessary", output)
         self.assertNotIn(TAGGED, output, "a partly extracted tree is not read")
@@ -160,11 +173,48 @@ class SourceFailureTestCase(unittest.TestCase):
                 self.stub(ws, "tar", "cat >/dev/null\nexit 9\n")
                 self.assertIsNone(no_new_material_marker(ws.run(adapter)))
 
-    def test_unresolved_tag_keeps_the_working_tree(self) -> None:
+    def test_tag_not_in_the_clone_stops_and_names_the_fetch(self) -> None:
+        for adapter in ADAPTERS:
+            for matcher in MATCHERS[adapter]:
+                with self.subTest(adapter=adapter, matcher=matcher):
+                    ws = self.clone_workspace()
+                    self.configure(ws, "clone", tag="missing-tag")
+                    self.assert_stopped(
+                        ws, adapter, ws.run(adapter, matcher=matcher), matcher,
+                        "Installed sentinel tag missing-tag is not in the liplus-language clone. To get it, "
+                        "run from the workspace root: git -C liplus-language fetch --tags\n")
+
+    def test_clone_git_cannot_read_stops(self) -> None:
+        for adapter in ADAPTERS:
+            for case in ("refused", "no-git-directory", "inside-another-repository"):
+                with self.subTest(adapter=adapter, case=case):
+                    ws = self.clone_workspace()
+                    if case != "refused":
+                        (ws.liplus / ".git").rename(ws.root / "moved-git")
+                    if case == "inside-another-repository":
+                        subprocess.run(["git", "-C", str(ws.workspace), "init"], check=True, capture_output=True)
+                    output = ws.run(adapter, extra_env=REFUSED_CLONE_ENV if case == "refused" else None)
+                    self.assert_stopped(
+                        ws, adapter, output,
+                        diagnostic=f"Installed sentinel tag {TAG} is known, but git cannot read liplus-language as a "
+                                   "repository. To see why, run from the workspace root: git -C liplus-language status\n")
+
+    def test_host_without_git_stops(self) -> None:
         for adapter in BASH_ADAPTERS:
             with self.subTest(adapter=adapter):
                 ws = self.clone_workspace()
-                self.configure(ws, "clone", tag="missing-tag")
+                hide_git = ws.write(ws.root, "no-git.sh", NO_GIT_BASH_ENV)
+                self.assert_stopped(
+                    ws, adapter, ws.run(adapter, extra_env={"BASH_ENV": posix_path(hide_git)}),
+                    diagnostic=f"Installed sentinel tag {TAG} is known, but git was not found, so its source cannot "
+                               "be read. Install git or put it on PATH.\n")
+
+    def test_no_sentinel_keeps_the_working_tree(self) -> None:
+        for adapter in ADAPTERS:
+            with self.subTest(adapter=adapter):
+                ws = self.clone_workspace()
+                (ws.workspace / ".claude/CLAUDE.md").unlink()
+                (ws.workspace / "AGENTS.md").unlink()
                 output = ws.run(adapter)
                 self.assertIn(f"{WORKING_TREE} index", output)
                 self.assertNotIn("liplus-source-unresolved", output)
@@ -183,7 +233,8 @@ class SourceFailureTestCase(unittest.TestCase):
                             ws.tarball.unlink()
                         else:
                             ws.write(ws.extract_root / TAG / "rules/model", "probe.md", "partial\n")
-                        self.assert_stopped(ws, adapter, ws.run(adapter, matcher=matcher), matcher)
+                        self.assert_stopped(ws, adapter, ws.run(adapter, matcher=matcher), matcher,
+                                            "source tree is missing")
 
 
 if __name__ == "__main__":

@@ -637,10 +637,10 @@ fi
 # ADAPTER_TAG is read from this file's own rendered sentinel, so a
 # workspace mid-way between two tags still reads the tag its OWN installed
 # hook was generated from, not whatever tag happens to be newest.
-# An unresolved tag (no sentinel yet on a pre-Li+update session, tag not fetched
-# locally, or no git on PATH) keeps SOURCE_ROOT on LIPLUS_DIR, the pre-#1982
-# behavior. Once the tag resolves, an extraction that fails or comes out
-# incomplete sets SOURCE_FAILURE (#2441): the update status is `needed
+# No sentinel yet (a pre-Li+update session) keeps SOURCE_ROOT on LIPLUS_DIR.
+# With a sentinel tag, no git, a clone git cannot read, a tag not in the clone
+# (#2444), and an extraction that fails or comes out incomplete (#2441) each set
+# SOURCE_FAILURE: the update status is `needed
 # reason=liplus-source-unresolved` on every matcher, the sections built from the
 # source stay empty, everything else is emitted as usual, and the working tree is
 # not read in the tag's place.
@@ -677,8 +677,16 @@ if [ "$LI_PLUS_MODE_VAL" = "api" ]; then
     source_tree_complete "$SOURCE_ROOT" \
       || SOURCE_FAILURE="Installed sentinel tag is known, but its source tree is missing or incomplete at .liplus-extract/$ADAPTER_TAG/. Check gh, tar and the network."
   fi
-elif [ -n "$ADAPTER_TAG" ] && [ -e "$LIPLUS_DIR/.git" ] && command -v git >/dev/null 2>&1 \
-    && git -C "$LIPLUS_DIR" rev-parse --verify "$ADAPTER_TAG^{commit}" >/dev/null 2>&1; then
+elif [ -z "$ADAPTER_TAG" ]; then
+  :
+elif ! command -v git >/dev/null 2>&1; then
+  SOURCE_FAILURE="Installed sentinel tag $ADAPTER_TAG is known, but git was not found, so its source cannot be read. Install git or put it on PATH."
+elif ! CLONE_PREFIX=$(git -C "$LIPLUS_DIR" rev-parse --show-prefix 2>/dev/null) || [ -n "$CLONE_PREFIX" ]; then
+  # A non-empty prefix: git answered from a repository enclosing the clone directory.
+  SOURCE_FAILURE="Installed sentinel tag $ADAPTER_TAG is known, but git cannot read $LI_PLUS_REPO_NAME as a repository. To see why, run from the workspace root: git -C $LI_PLUS_REPO_NAME status"
+elif ! git -C "$LIPLUS_DIR" rev-parse --verify "$ADAPTER_TAG^{commit}" >/dev/null 2>&1; then
+  SOURCE_FAILURE="Installed sentinel tag $ADAPTER_TAG is not in the $LI_PLUS_REPO_NAME clone. To get it, run from the workspace root: git -C $LI_PLUS_REPO_NAME fetch --tags"
+else
   GIT_TREE_TMP=$(mktemp -d 2>/dev/null || echo "/tmp/liplus-tree-$$")
   trap 'rm -rf "$GIT_TREE_TMP" 2>/dev/null' EXIT
   SOURCE_ROOT="$GIT_TREE_TMP"

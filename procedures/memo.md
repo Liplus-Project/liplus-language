@@ -48,6 +48,7 @@ At the date (`review_by` today or earlier), re-read the memo's body and its rela
 - close as Not planned, leaving the reason and a link (`rules/task/task.md` Task Issue Rules). A ticket is archived, with the reason as the revision reason.
 
 Extension: once per memo, by rewriting the `review_by` line (a ticket: its `review_by` field) and leaving a one-line reason comment (a ticket: the revision reason). A memo already extended once takes one of the three exits.
+A ticket marked `operating_rule` (`rules/evolution/memory-entry-format.md` Destinations, Human preference) is outside the exits and the one-extension limit: while the preference still holds, set a new `review_by`; once it no longer does, archive it with the reason.
 A surfaced memo with no readable `review_by` line: write one by estimate, or review it now.
 A memo labelled `blocked` or at status `In progress` is not closed on the date alone.
 

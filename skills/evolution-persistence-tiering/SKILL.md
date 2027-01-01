@@ -24,7 +24,7 @@ Fires on a native memory write only. A write whose storage another rule already 
 Judgment signals:
 - **Not seat memory**: design judgment, requirements, spec-class guidance -> `docs/` or an issue judgment comment; a settled judgment -> an issue judgment comment; semantic duplicate of `rules/` / `skills/` / `docs/` / issue judgment comments / wiki -> link to it instead; know-how on this machine that works for every seat -> where `rules/operations/main-agent-procedures.md` Memo store sends it
 - **Seat memory**: a preference or work note only this seat needs, and what Memo store sends here
-- **Ambiguous** between this seat and every seat -> seat memory. Whether every seat needs it is settled by `rules/evolution/promotion-judgment.md`, not at write time.
+- **Ambiguous** between this seat and every seat -> seat memory. Whether every seat needs it is settled by `rules/evolution/promotion-judgment.md`, not at write time. A preference or rule the human stated is outside this line: `rules/evolution/memory-entry-format.md` Destinations, Human preference settles it at write time.
 
 Routing after judgment:
 - seat memory -> write it, under the host's rules

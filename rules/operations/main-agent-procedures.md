@@ -135,7 +135,7 @@ Before writing a memo, Read `.liplus/procedures/memo.md` in the workspace and fo
 Before reviewing a surfaced memo, before claiming a memo or an issue, and when filing or growing an issue (to search the memo store on its topic), Read `.liplus/procedures/memo.md` in the workspace and follow it.
 Actor = the agent holding the session a memo is surfaced in, and the agent filing or growing a related issue.
 
-A memo at its `review_by` date is promoted, folded or closed, or extended once with a reason. One labelled `blocked` or at status `In progress` is not closed on the date alone.
+A memo at its `review_by` date is promoted, folded or closed, or extended once with a reason; a ticket marked `operating_rule` instead gets a new date for as long as it still holds. One labelled `blocked` or at status `In progress` is not closed on the date alone.
 Claim only the memo about to be reviewed, before starting. A claim comment on an issue names the session and a lock deadline. Another session's earlier claim comment whose lock deadline has not passed -> withdraw.
 
 </memo-review>

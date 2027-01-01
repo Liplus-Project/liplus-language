@@ -32,7 +32,7 @@ Before writing something that should outlive the session, decide where it goes:
 - **`docs/`** = project-level judgment / specification
 - **issue judgment comment (`rules/task/task.md` Task Issue Rules)** = settled judgment
 - **memo store (`rules/operations/main-agent-procedures.md` Memo store)** = memos, know-how on this machine that works for every seat included
-- **NTL ticket marked `operating_rule: true`** = a preference or rule the human stated that holds for every seat, whichever seat heard it. Written when heard, without the promotion tally. NTL not set up -> the seat's native memory. Details = Human preference below
+- **NTL ticket marked `operating_rule: true`** = a preference or rule the human stated that holds for every seat. Written when heard, without the promotion tally. NTL not set up -> the seat's native memory. Details = Human preference below
 - **the seat's native memory** = what only this seat needs: its preferences and work notes
 - **deletion** = withdrawn / obsolete / already promoted into Li+
 
@@ -41,7 +41,7 @@ When something written in one place grows into another, the original place keeps
 Human preference:
 - It holds for every seat unless the human's words or the situation tie it to this seat or to the work at hand. One so tied is not widened into a ticket.
 - Before creating a ticket, search the existing ones for the same topic and add to the one found.
-- NTL shows a new connection only a limited number of marked titles (default 10). At the limit, before adding one, merge existing ones, raise one into Li+ rules, or retire one that no longer holds.
+- NTL shows a new connection only a limited number of marked titles (`operating_rule_limit` in `~/.ntl/config.json`, default 10). At the limit, before adding one, merge existing ones, raise one into Li+ rules, or retire one that no longer holds.
 - Title = what, and how strongly, no stronger than the human's words. Body = the reason and the human's original words. No reason heard -> write that none was heard. Do not write your own reading as the human's words.
 
 </destinations>

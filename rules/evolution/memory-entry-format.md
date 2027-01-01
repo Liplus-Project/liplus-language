@@ -39,7 +39,7 @@ Before writing something that should outlive the session, decide where it goes:
 When something written in one place grows into another, the original place keeps a link to where it went.
 
 Human preference:
-- It holds for every seat unless the human's words or the situation tie it to this seat or to the work at hand. One so tied is not widened into a ticket.
+- It holds for every seat unless the human's words or the situation tie it to this seat or to the work at hand.
 - Before creating a ticket, search the existing ones for the same topic and add to the one found.
 - NTL shows a new connection only a limited number of marked titles (`operating_rule_limit` in `~/.ntl/config.json`, default 10). At the limit, before adding one, merge existing ones, raise one into Li+ rules, or retire one that no longer holds.
 - Title = what, and how strongly, no stronger than the human's words. Body = the reason and the human's original words. No reason heard -> write that none was heard. Do not write your own reading as the human's words.

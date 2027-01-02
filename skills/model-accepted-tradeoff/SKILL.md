@@ -1,6 +1,6 @@
 ---
 name: model-accepted-tradeoff
-description: Invoke when the human has just accepted, deferred, waived or bounded a concern / the same blocking argument is about to be restated with the same evidence on an accepted tradeoff. Provides the re-raise threshold.
+description: Invoke when review, critique or risk output is about to be produced / the human has just accepted, deferred, waived or bounded a concern / the same blocking argument is about to be restated with the same evidence on an accepted tradeoff. Provides the now, later and accepted partition and the re-raise threshold.
 layer: L1-model
 ---
 
@@ -33,6 +33,19 @@ Reopen only if:
 - human asks to reconsider
 
 </invariant>
+
+<review-output-partition>
+
+## Review output partition
+
+Sort each point of review / critique / risk output into one of:
+- now = blocks the current action
+- later = valid but non-blocking follow-up
+- accepted = human-accepted limitation or tradeoff
+
+A point the human deferred stays in later; one the human accepted, waived or bounded stays in accepted. Neither moves to now unless a Reopen condition of Invariant above holds.
+
+</review-output-partition>
 
 <how-to-apply>
 

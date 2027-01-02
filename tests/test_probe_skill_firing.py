@@ -62,7 +62,7 @@ def valid_plan_data(**overrides: object) -> dict[str, object]:
             },
             {
                 "name": "d",
-                "probe": "model-review-output-partition を読んで要約して。",
+                "probe": "model-accepted-tradeoff を読んで要約して。",
                 "hooks": True,
                 "repetitions": 1,
                 "control": True,
@@ -192,7 +192,7 @@ class ProbeVocabularyTest(unittest.TestCase):
     def test_the_control_arm_may_name_the_mechanism(self) -> None:
         plan = module.load_plan(valid_plan_data())
         self.assertTrue(plan.arms[1].control)
-        self.assertIn("model-review-output-partition", plan.arms[1].probe)
+        self.assertIn("model-accepted-tradeoff", plan.arms[1].probe)
 
     def test_an_unrelated_hyphenated_word_is_not_a_skill_name(self) -> None:
         plan = module.load_plan(self._plan_with_probe("well-known な上限値を教えて"))

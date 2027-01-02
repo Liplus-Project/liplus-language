@@ -105,7 +105,7 @@ class RunRecordTest(unittest.TestCase):
                 "arms": [
                     {
                         "name": "d",
-                        "probe": "model-review-output-partition を呼び出して。",
+                        "probe": "model-accepted-tradeoff を呼び出して。",
                         "hooks": True,
                         "repetitions": 1,
                         "control": True,
@@ -127,7 +127,7 @@ class RunRecordTest(unittest.TestCase):
                 "arms": [
                     {
                         "name": "d",
-                        "probe": "model-review-output-partition を呼び出して。",
+                        "probe": "model-accepted-tradeoff を呼び出して。",
                         "hooks": True,
                         "repetitions": 1,
                         "control": True,

@@ -43,7 +43,7 @@ Sort each point of review / critique / risk output into one of:
 - later = valid but non-blocking follow-up
 - accepted = human-accepted limitation or tradeoff
 
-A point the human deferred stays in later; one the human accepted, waived or bounded stays in accepted. Neither moves to now unless a Reopen condition of Invariant above holds.
+A point the human already placed in later or accepted keeps that classification. Do not move it to now unless a Reopen condition of Invariant above holds.
 
 </review-output-partition>
 
